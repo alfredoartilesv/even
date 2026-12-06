@@ -5,8 +5,8 @@ import { Icon, type IconName } from "../../ui/icons";
 import { SheetClose } from "../../ui/layout";
 
 /**
- * The phone's sections (Today, Food, Prep, Coach: Activity, Journal and You open from Today and
- * You), fixed to the bottom within thumb reach, with the Add button in the middle. Each tab's icon
+ * The phone's sections (Today, Food, Activity or Meal prep as the owner chose in You > About, and
+ * Coach: the rest open from Today and You), fixed to the bottom within thumb reach, with the Add button in the middle. Each tab's icon
  * is in its area's colour, and the open one gets a soft pill of it (android.css).
  */
 export function TabBar({ tab, onTab, tabs = TABS, onAdd }: { tab: Tab; onTab: (t: Tab) => void; tabs?: TabItem[]; onAdd?: () => void }) {

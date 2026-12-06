@@ -266,7 +266,7 @@ test("synced numbers: one kind at a time with counts, headline number first, sle
     v("sleep_durationInSeconds", "sleep", 23100),
     v("daily_steps", "activity", 9500),
   ];
-  const html = renderToStaticMarkup(h(SyncedNumbers, { metrics }));
+  const html = renderToStaticMarkup(h(SyncedNumbers, { db: {} as never, day: TODAY, metrics }));
   assert.match(html, /4 numbers from Garmin Forerunner/);
   assert.match(html, />Activity 1</);
   assert.match(html, />Sleep 3</);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createLogger } from "../../core/log";
 import { newestOnly } from "../../core/newest";
 import type { SqlDriver } from "../../db/driver";
-import { BalanceRing, BarChart, MiniBars, StatTile } from "../../ui/charts";
+import { BalanceRing, BarChart, MiniBars } from "../../ui/charts";
 import { fmtDay, fmtDayLong, plural, timeZone, today } from "../../ui/common";
 import { Icon } from "../../ui/icons";
 import { MacroLegend, ringMacros } from "../../ui/nutrition";
@@ -18,6 +18,7 @@ import { skipTupper } from "../../domain/mealprep/skips";
 import { loadDashboard, pinnedAnchor, shiftSpan, spanRange, type Dashboard, type Span } from "../../domain/dashboard/dashboard";
 import { nextUp, slotAt, type NextUp } from "../../domain/dashboard/today";
 import { PinnedCharts } from "./PinnedCharts";
+import { hm, Recovery } from "./Recovery";
 import { appleHealthSupported } from "../../platform/health";
 
 const log = createLogger("dashboard");
@@ -90,10 +91,11 @@ const SPANS: Choice<Span>[] = [
 
 const int = (n: number) => Math.round(n).toLocaleString();
 /** "6 h 23", as the board writes a night's sleep. */
-const hm = (seconds: number) => `${Math.floor(seconds / 3600)} h ${String(Math.round((seconds % 3600) / 60)).padStart(2, "0")}`;
 const utc = (day: string) => new Date(`${day}T12:00:00Z`);
 const short = (day: string, opts: Intl.DateTimeFormatOptions) => utc(day).toLocaleDateString(undefined, { ...opts, timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Under the ring's number: what it counts down from, so "1,090" reads as left of the day's target (UX audit, 6 Dec 2026). */
+export const ringCaption = (target: number | null) => (target !== null ? `kcal left of ${int(target)}` : "kcal left");
 const SLOT_LABEL = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" } as const;
 const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack", "prep"];
 
@@ -345,6 +347,10 @@ function DayView({
               ? "You are on pace, with plenty of room left."
               : "Nicely balanced, with a little room left."
             : "Within the target this day.";
+  // Before the first meal of today the owner wants last night, not "1,090 kcal left" of nothing
+  // eaten (the UX audit, 6 Dec 2026: Garmin, Oura and WHOOP all open the morning on recovery).
+  const morning = isToday && eaten === null;
+  const recovery = <Recovery d={d} weekRestingHr={shown.week?.body.restingHr.avg ?? null} lead={morning} />;
   const actions = (
     <TodayActions
       checkIn={dayCheckInLine(d.journal.notes.find((n) => n.day === day) ?? null, isToday)}
@@ -361,8 +367,10 @@ function DayView({
           recovery, then Check in and Activities. */}
       <div className="today-grid">
         <div className="today-col left">
+          {morning && recovery}
           <section className="card balance-card" aria-label="Balance">
-            <BalanceRing eaten={eaten} target={target} caption="kcal left" macros={macros} />
+            {/* "of 2,300" says what the ring counts against, apart from the deficit against what was burned below. */}
+            <BalanceRing eaten={eaten} target={target} caption={ringCaption(target)} macros={macros} />
             <div className="balance-side">
               <p className="balance-line">{heroLine}</p>
               <MacroLegend macros={macros} />
@@ -384,24 +392,7 @@ function DayView({
                 onChanged={onChanged}
               />
             )}
-            <section className="card today-tiles recovery" aria-label="Recovery">
-              <StatTile
-                label="Sleep"
-                value={d.body.sleep.total !== null ? hm(d.body.sleep.total) : null}
-                note={d.body.sleepScore.total !== null ? `score ${int(d.body.sleepScore.total)}` : undefined}
-              />
-              <StatTile
-                label="Body Battery"
-                value={d.body.bodyBatteryHigh.total !== null ? int(d.body.bodyBatteryHigh.total) : null}
-                note={d.body.bodyBatteryLow.total !== null ? `low ${int(d.body.bodyBatteryLow.total)}` : undefined}
-              />
-              <StatTile
-                label="Resting HR"
-                value={d.body.restingHr.total !== null ? int(d.body.restingHr.total) : null}
-                unit="bpm"
-                note={shown.week && shown.week.body.restingHr.avg !== null ? `7-day avg ${int(shown.week.body.restingHr.avg)}` : undefined}
-              />
-            </section>
+            {!morning && recovery}
             {/* Check in and Activities in the right column, under recovery (the owner's ask, 15 Nov 2026). */}
             {actions}
           </div>
@@ -430,7 +421,8 @@ function EnergyRow({ eaten, burned, isToday }: { eaten: number | null; burned: n
         <dd>{burned !== null ? `${int(burned)} kcal` : "–"}</dd>
       </div>
       <div>
-        <dt className="muted small">{diff === null ? "Balance" : diff > 0 ? "Excess" : "Deficit"}</dt>
+        {/* "vs burned": this is against the watch, not the target the ring counts down from. */}
+        <dt className="muted small">{diff === null ? "Balance" : diff > 0 ? "Excess vs burned" : "Deficit vs burned"}</dt>
         <dd className={diff === null ? undefined : diff > 0 ? "energy-excess" : "energy-deficit"}>{diff !== null ? `${int(Math.abs(diff))} kcal` : "–"}</dd>
       </div>
     </dl>

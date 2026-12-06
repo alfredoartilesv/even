@@ -1745,17 +1745,67 @@ a.button {
 .synced-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
+  gap: 0.25rem 0.5rem;
   margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
 }
-.synced-grid dt {
+/* Each number is a button that opens its page: a full-width target of at least 48px, the name over the value. */
+.synced-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.synced-cell:hover,
+.synced-cell.open {
+  background: var(--accent-soft);
+}
+.synced-cell .muted {
   overflow-wrap: anywhere;
 }
-.synced-grid dd {
-  margin: 0;
-  font-weight: 600;
+.synced-cell strong {
   font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
+}
+.synced-chevron {
+  display: inline-flex;
+  color: var(--muted);
+  transform: rotate(90deg);
+  transition: transform var(--normal) var(--ease);
+}
+.synced-cell.open .synced-chevron {
+  transform: rotate(-90deg);
+}
+/* An open number's page: its sentence and close button, then 30 days of bars. */
+.metric-detail {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.metric-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.metric-detail-head p {
+  margin: 0;
+}
+/* The chart sits in the numbers' card already: no second frame around it. */
+.metric-detail figure.viz {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 .synced .viz-stack-wrap {
   margin-bottom: 0.75rem;
@@ -5327,6 +5377,32 @@ body {
   border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
 
+/*
+ * Today before the first meal (6 Dec 2026): last night leads, with a sentence over the same three
+ * figures, and the balance card follows it.
+ */
+.recovery-lead {
+  display: grid;
+  gap: 0.6rem;
+}
+.recovery-lead h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.recovery-line {
+  margin: 0;
+  font-weight: 500;
+}
+.recovery-lead .today-tiles.recovery {
+  padding: 0.4rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+@media (max-width: 59.99rem) {
+  .today-col.left > .recovery-lead {
+    order: 0;
+  }
+}
+
 /* Eaten, burned and the deficit or excess, under the macros on Today's balance card. */
 .energy-row {
   display: grid;
@@ -5336,13 +5412,15 @@ body {
   padding-top: 0.65rem;
   border-top: 1px solid var(--line);
 }
+/* Labels wrap rather than cut ("Deficit vs burned" at 390px), and the values stay on one line by keeping to the bottom. */
 .energy-row div {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 .energy-row dt {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .energy-row dd {
   margin: 0.1rem 0 0;

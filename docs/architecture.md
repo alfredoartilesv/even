@@ -216,6 +216,16 @@ The owner handed over a new design (the Even boards and an addendum: start-up sc
 
 Not done from the boards yet: a "Delete everything" action in Privacy and data (it needs its own design for the encrypted database and the keys), and the measurement form in Journal still logs each measurement in its own unit.
 
+### 6e. Decision 6 Dec 2026: UX top five
+
+The owner approved five changes from the UX audit of 6 Dec 2026, which compared Even with Garmin, Oura and WHOOP. Chosen by the owner:
+
+- **Last night first.** Today leads with a "Last night" card until the first meal of the day is logged. One sentence puts sleep, Body Battery and resting heart rate against the 7-day average, with their three tiles under it. Later in the day the tile row stays where it was.
+- **Calorie wording.** The ring's caption reads "kcal left of <target>". The energy row says "Deficit vs burned" or "Excess vs burned", because burned is the watch's figure and not the target the ring counts down from.
+- **Tab bar.** The phone's bar holds Today, Food, Add, a fourth button, and Coach. The fourth button is Activity or Meal prep, chosen by the owner in You > About ("Tab bar"). Activity is the default. The choice is stored per device in `localStorage` (`even.tabSlot`, `ui/tabSlot.ts`), like the theme: a display choice, no data.
+- **Links in You.** On the phone, You lists the sections the bar leaves out: Journal, and whichever of Activity or Meal prep is not in the bar. On the web, You lists none of them, because the side menu has every section.
+- **Activity numbers.** Each watch number on Activity is a button. It opens a 30-day bar chart of that number and one sentence on where the day sits against the owner's usual range: the middle half (25th to 75th percentile) of the earlier days in the 30-day window. A usual range needs at least 7 days; with fewer, the sentence says there are not enough days yet. It is worked out on the device from the days already synced, so nothing is sent.
+
 ## 7. Rejected options and why
 
 | Option | Reason rejected |
