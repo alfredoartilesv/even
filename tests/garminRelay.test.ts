@@ -55,6 +55,13 @@ test("the relay passes on exactly the calls the Garmin sync makes, nothing else"
   assert.ok(!garminRelayAllowed("GET", "/anything-else"));
 });
 
+test("an allowed call bent by encoding, case, extra slashes or trailing bytes is not an allowed call", () => {
+  for (const p of ["/usersummary-service/v2/dailysummaries", "/hrv-service/hrv/daily/2026-10-01/2026-10-28"]) {
+    for (const bent of [`${p}/`, `${p}%2F..%2Fuserprofile-service`, `${p}%3Fx=1`, `${p}%00`, `${p}\n`, `/${p}`, p.replace("/", "/./"), p.toUpperCase()])
+      assert.ok(!garminRelayAllowed("GET", bent), bent);
+  }
+});
+
 test("a signed-in browser syncs through the relay: Garmin gets the Garmin credential, never the device token", async () => {
   asked.length = 0;
   const g = api("good-key");
@@ -88,6 +95,8 @@ test("the relay refuses other paths and a missing credential, and says when Garm
     server.fetchFn(`${server.base}${GARMIN_RELAY_PATH}${path}`, { headers: { authorization: `Bearer ${session.token}`, ...headers } });
   assert.equal((await call("/userprofile-service/socialProfile", { "x-garmin-authorization": "Bearer t" })).status, 404);
   assert.equal((await call("/userprofile-service/userprofile/settings")).status, 400);
+  const traversal = "/hrv-service/hrv/daily/2026-10-01/2026-10-28%2F..%2F..%2Fuserprofile-service%2FsocialProfile";
+  assert.equal((await call(traversal, { "x-garmin-authorization": "Bearer t" })).status, 404, "an encoded ../ stays inside the pattern");
   assert.equal(asked.length, 0);
   down = true;
   try {
