@@ -13,7 +13,7 @@ import { greeting } from "../src/domain/dashboard/greeting";
 import { MEAL_PREP_VIEWS } from "../src/screens/mealprep/MealPrepScreen";
 import { FOOD_VIEWS } from "../src/screens/food/FoodScreen";
 import { ConnectorSettings } from "../src/screens/cloudsync/ConnectorSettings";
-import { ADMIN_MENU, SETTINGS_MENU } from "../src/screens/settings/SettingsScreen";
+import { ADMIN_MENU, SETTINGS_MENU, youLinkShown } from "../src/screens/settings/SettingsScreen";
 import { Ring } from "../src/ui/charts";
 import { ChipGroup, RangePicker, ScaleRating, Switch } from "../src/ui/controls";
 import { Icon, ICON_NAMES } from "../src/ui/icons";
@@ -106,7 +106,7 @@ test("icons: every one is a hidden 24 px line drawing in the current color", () 
 
 const navState = (over: Partial<SideNavState>): SideNavState => ({ docked: false, open: false, rail: false, setOpen: noop, toggleRail: noop, ...over });
 
-test("Android tab bar: Today, Food, Add, Prep and Coach, each with an icon in its area and a short label, the open one aria-current", () => {
+test("Android tab bar: Today, Food, Add, Activity and Coach by default, each with an icon in its area and a short label, the open one aria-current", () => {
   assert.deepEqual(
     TABS.map((t) => t.label),
     ["Today", "Food and drinks", "Meal prep", "Activity", "Journal", "Coach", "You"],
@@ -116,6 +116,18 @@ test("Android tab bar: Today, Food, Add, Prep and Coach, each with an icon in it
   assert.equal((html.match(/<svg/g) ?? []).length, 5);
   assert.match(html, /data-area="food" class="active" aria-current="page"><svg[^]*?<span>Food<\/span>/);
   assert.match(html, /<span>Food<\/span><\/button><button type="button" class="tabbar-add" aria-label="Add" aria-haspopup="dialog">/, "Add sits in the middle");
+  assert.match(html, /tabbar-add[^]*<span>Activity<\/span>[^]*<span>Coach<\/span>/, "Activity, then Coach, after Add");
+  assert.doesNotMatch(html, />Prep<|>Journal<|>You</);
+});
+
+test("Android tab bar with Meal prep chosen for the fourth button: Today, Food, Add, Prep and Coach, Activity left to You", () => {
+  const prep = visibleTabs(true, "prep");
+  assert.deepEqual(
+    prep.filter((t) => t.phone).map((t) => t.id),
+    ["today", "food", "prep", "coach"],
+  );
+  const html = renderToStaticMarkup(h(TabBar, { tab: "today", onTab: noop, tabs: prep, onAdd: noop }));
+  assert.match(html, /tabbar-add[^]*<span>Prep<\/span>[^]*<span>Coach<\/span>/);
   assert.doesNotMatch(html, />Activity<|>Journal<|>You</);
 });
 
@@ -191,20 +203,31 @@ test("food and drinks: the log and drinks; meal prep: plan, stock, shopping, rec
   );
 });
 
-test("You menu: every page once, Activity and Journal as links, each with an icon and a description, Debug logs only under Admin", () => {
+test("You menu: every page once, Activity, Meal prep and Journal as links, each with an icon and a description, Debug logs only under Admin", () => {
   const items = SETTINGS_MENU.flatMap((g) => g.items);
-  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "activity", "connections", "friends", "journal", "privacy", "profile", "sync", "targets"]);
+  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "activity", "connections", "friends", "journal", "prep", "privacy", "profile", "sync", "targets"]);
   assert.deepEqual(
     ADMIN_MENU.items.map((i) => i.id),
     ["admin", "logs"],
   );
   for (const i of [...items, ...ADMIN_MENU.items]) assert.ok(i.description && ICON_NAMES.includes(i.icon), i.id);
   const html = renderToStaticMarkup(h(MenuList<string>, { groups: SETTINGS_MENU, onOpen: noop }));
-  assert.equal((html.match(/class="menu-row"/g) ?? []).length, 9);
+  assert.equal((html.match(/class="menu-row"/g) ?? []).length, 10);
   assert.match(html, /<h2 class="menu-title">Your health<\/h2>/);
   assert.doesNotMatch(html, /Debug logs/);
   const admin = renderToStaticMarkup(h(MenuList<string>, { groups: [...SETTINGS_MENU, ADMIN_MENU], onOpen: noop }));
   assert.match(admin, /<span class="menu-label">Debug logs<\/span><span class="menu-desc muted small">/);
+});
+
+test("You on the phone links to the sections the tab bar leaves out, Meal prep or Activity, and Journal; the web's side menu lists them all, so none", () => {
+  const links = (navListsAll: boolean, slot: "activity" | "prep") =>
+    SETTINGS_MENU.flatMap((g) => g.items)
+      .map((i) => i.id)
+      .filter((id) => youLinkShown(id, navListsAll, slot) && (id === "activity" || id === "journal" || id === "prep"));
+  assert.deepEqual(links(false, "activity"), ["prep", "journal"]);
+  assert.deepEqual(links(false, "prep"), ["activity", "journal"]);
+  assert.deepEqual(links(true, "activity"), []);
+  assert.ok(youLinkShown("profile", true, "activity") && youLinkShown("about", false, "prep"), "pages of You always show");
 });
 
 test("SectionHeader and QuickActions: headings with an optional link, actions as labelled icon buttons", () => {
@@ -332,7 +355,7 @@ test("web app: waits for the sync session, asks to connect without one, and lets
 test("each target brings its navigation: Android the tab bar without a gate, the web app the side menu behind its gate, listing every section", () => {
   const entry = (t: string) => readFileSync(resolve(import.meta.dirname, "../src/apps", t, "main.tsx"), "utf8");
   assert.match(entry("web"), /startApp\(\{ gate: \(state\) => connectGate\(state, notice\), Frame: SideNavFrame, navListsAll: true \}\)/);
-  assert.match(entry("android"), /startApp\(\{ Frame: TabBarFrame \}\);/);
+  assert.match(entry("android"), /startApp\(\{ Frame: TabBarFrame, tabBar: true \}\);/);
   // The other target's navigation (and its styles) never reach a build.
   assert.doesNotMatch(entry("android"), /SideNav|web\.css/);
   assert.doesNotMatch(entry("web"), /TabBar|android\.css/);
@@ -369,6 +392,14 @@ test("with Coach off the tab bar and the side menu keep it, greyed out and not c
     ["coach"],
   );
   assert.deepEqual(visibleTabs(true), TABS);
+  for (const slot of ["activity", "prep"] as const)
+    assert.deepEqual(
+      visibleTabs(false, slot)
+        .filter((t) => t.disabled)
+        .map((t) => t.id),
+      ["coach"],
+      slot,
+    );
   const bar = renderToStaticMarkup(h(TabBar, { tab: "today", onTab: noop, tabs: off, onAdd: noop }));
   assert.match(bar, /<button[^>]*disabled=""[^>]*>.*?Coach/);
   const side = renderToStaticMarkup(h(SideNav, { tab: "today", onTab: noop, nav: navState({ docked: true }), account: null, tabs: off }));

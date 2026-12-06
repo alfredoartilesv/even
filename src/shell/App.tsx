@@ -43,6 +43,7 @@ import { throttle } from "../core/throttle";
 import { persistLogs } from "../domain/logs/store";
 import { DEFAULT_LOG_LEVEL } from "./logging";
 import { visibleTabs, type Tab } from "./tabs";
+import { storedTabSlot, TAB_SLOT_EVENT, type TabSlot } from "../ui/tabSlot";
 import { coachOn } from "../domain/chat/mode";
 import { loadIdentity } from "../domain/settings/profile";
 import { needsFirstRun } from "../domain/settings/onboarding";
@@ -75,6 +76,7 @@ export function App({ target }: { target: Target }) {
   const [version, setVersion] = useState(0);
   // Coach, once this device has its own API key saved and it is not switched off (domain/chat/mode.ts).
   const [chatOn, setChatOn] = useState(false);
+  const [slot, setSlot] = useState<TabSlot>(storedTabSlot);
   const [status, setStatus] = useState<LastSync | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const autoSynced = useRef(false);
@@ -129,6 +131,12 @@ export function App({ target }: { target: Target }) {
   useEffect(() => {
     if (!chatOn && tab === "coach") setTab("today");
   }, [chatOn, tab]);
+  // You > About's tab bar choice redraws the bar at once.
+  useEffect(() => {
+    const onSlot = () => setSlot(storedTabSlot());
+    window.addEventListener(TAB_SLOT_EVENT, onSlot);
+    return () => window.removeEventListener(TAB_SLOT_EVENT, onSlot);
+  }, []);
   // The open section's colour for the whole page, the page wash behind the shell included (ui/areas.css).
   useEffect(() => {
     document.body.dataset.area = firstRun || dbStatus.state !== "ready" ? "today" : tab;
@@ -424,7 +432,7 @@ export function App({ target }: { target: Target }) {
   return (
     <Frame
       tab={tab}
-      tabs={visibleTabs(chatOn)}
+      tabs={visibleTabs(chatOn, slot)}
       add={add}
       account={session ? { email: session.email, name: who.name, photo: who.photo, signOut: () => signOut(session) } : null}
       onTab={(t) => {
@@ -508,6 +516,8 @@ export function App({ target }: { target: Target }) {
                 secrets={secretStore}
                 isNative={isNative}
                 navListsAll={target.navListsAll}
+                tabBar={target.tabBar}
+                slot={slot}
                 version={version}
                 page={settingsPage}
                 onPage={setSettingsPage}

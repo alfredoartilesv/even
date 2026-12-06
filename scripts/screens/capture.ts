@@ -167,16 +167,18 @@ interface Screen {
 }
 
 /**
- * A section, from Android's tab bar or the web app's side menu (by its data-area). Activity,
- * Journal and You are not in the phone's tab bar: You opens from the picture on Today, the other
- * two from You's menu.
+ * A section, from Android's tab bar or the web app's side menu (by its data-area). Meal prep,
+ * Journal and You are not in the phone's default tab bar: You opens from the picture on Today, the
+ * other two from You's menu.
  */
 const section = async (p: Page, id: string) => {
   const direct = `.tabbar [data-area="${id}"], .sidenav [data-area="${id}"]`;
   if (await p.evaluate<boolean>(`!!document.querySelector(${JSON.stringify(direct)})`)) return p.click(direct);
   await p.click('.tabbar [data-area="today"]');
   await p.click(".profile-button");
-  if (id !== "you") await p.click(".menu-row", id === "activity" ? "Activity and sleep" : "Journal");
+  const row = { activity: "Activity and sleep", prep: "Meal prep", journal: "Journal" }[id];
+  if (id !== "you" && !row) throw new Error(`No way into section ${id}`);
+  if (row) await p.click(".menu-row", row);
 };
 const sub = (p: Page, label: string) => p.click(".tabs.sub button", label);
 /** A page of You from its menu (back to the menu first when a page is open). */
@@ -213,15 +215,26 @@ const SCREENS: Screen[] = [
     go: (p) => p.click(".segmented button", "Month"),
   },
   {
-    id: "profile",
+    id: "activity",
     tab: "Activity",
     title: "Activity",
     about:
-      "Opened from the picture on the Dashboard (or Your activity): name and body numbers, then Activity or Goals. Activity: the last 30 days against the 30 before, your sports, and the workouts from the Garmin sync or export: a sport filter, training time per week for 12 weeks (tap a week for its sessions), totals per sport (tap one to filter), longest sessions, and every session by month, ten at a time. A session opens to what the watch measured beyond the basics: max heart rate, climb, training effect, VO2 max (one opened here).",
+      "In the tab bar (or Meal prep there instead, as chosen in You > About). The last 7 days and last night's sleep, then every number the watch sent today: a tap on one opens its last 30 days and where today sits against your usual range. Then the last 30 days against the 30 before, your sports, and the workouts from the Garmin sync or export: a sport filter, training time per week for 12 weeks (tap a week for its sessions), totals per sport (tap one to filter), longest sessions, and every session by month, ten at a time. A session opens to what the watch measured beyond the basics: max heart rate, climb, training effect, VO2 max (one opened here).",
     go: async (p) => {
       await p.click(".segmented button", "Day");
       await section(p, "activity");
       await p.click("details.workout-more > summary");
+    },
+  },
+  {
+    id: "activity-number",
+    tab: "Activity",
+    title: "A watch number",
+    about:
+      "A number from the watch, tapped: its last 30 days as bars with today picked, and one sentence on where today sits against your usual range (the middle half of the days before). Worked out on the phone; the close button or another tap folds it away.",
+    go: async (p) => {
+      await p.click(".synced-cell");
+      await p.waitFor("!!document.querySelector('.metric-detail')", "a watch number's page");
     },
   },
   {
@@ -741,8 +754,18 @@ ${["radius-sm", "radius", "radius-pill"].map((r) => `<tr><td><code>--${r}</code>
  * the wide screens). One Vite server at a time: each builds its own target (vite.config.ts).
  */
 async function serve(mode: "android" | "web", screens: Screen[]) {
-  const server = await createServer({ configFile: join(ROOT, "scripts/screens/vite.config.ts"), mode, logLevel: "warn", server: { port: 5190 } });
+  // A cache per mode, and every screen transformed before Chrome opens: with one shared cache the
+  // web run re-optimized the Android run's dependencies and reloaded the page mid-capture, and a
+  // dependency first met in a lazy screen did the same ("Failed to fetch dynamically imported module").
+  const server = await createServer({
+    configFile: join(ROOT, "scripts/screens/vite.config.ts"),
+    mode,
+    logLevel: "warn",
+    cacheDir: join(ROOT, `node_modules/.vite-screens-${mode}`),
+    server: { port: 5190, warmup: { clientFiles: [`./src/apps/${mode}/main.tsx`, "./src/screens/**/*.tsx", "./src/shell/*.tsx"] } },
+  });
   await server.listen();
+  await server.waitForRequestsIdle();
   const url = server.resolvedUrls?.local[0];
   try {
     if (!url) throw new Error("Vite did not start");
