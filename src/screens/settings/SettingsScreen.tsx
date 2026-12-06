@@ -16,18 +16,23 @@ import { ProfileSettings } from "./ProfileSettings";
 import { backupDue, hints, useSettingsSummary } from "./summary";
 import { SettingsOverview } from "./SettingsOverview";
 import type { SecretStore } from "../../domain/settings/secrets";
+import type { TabSlot } from "../../ui/tabSlot";
 
 export type SettingsPage = "targets" | "profile" | "sync" | "friends" | "connections" | "privacy" | "logs" | "about" | "admin";
 
-/** Rows in You that open another section (Activity, Journal) rather than a page of You. */
-export type YouLink = "activity" | "journal";
+/** Rows in You that open another section (Activity, Meal prep, Journal) rather than a page of You. */
+export type YouLink = "activity" | "journal" | "prep";
 
 interface Props {
   db: SqlDriver;
   secrets: SecretStore;
   isNative: boolean;
-  /** The target's navigation already lists Activity and Journal (the web), so the menu leaves them out. */
+  /** The target's navigation already lists every section (the web), so the menu leaves out the links to them. */
   navListsAll?: boolean;
+  /** The target has a tab bar (Android): About offers the choice of its fourth button. */
+  tabBar?: boolean;
+  /** Which section is in the tab bar's fourth button, so You links to the other one. Held by the shell. */
+  slot?: TabSlot;
   /** Bumped when data changes, so the menu shows a new profile picture. */
   version: number;
   /** The open page, or null for the menu. Owned by the app shell, so other tabs can open a page (Edit profile, Connect Claude). */
@@ -40,7 +45,7 @@ interface Props {
   /** This device's sync connection, or null (docs/users.md). */
   session: SyncSession | null;
   onSession: (s: SyncSession | null) => void;
-  /** Activity and Journal are sections of their own; their rows here open them. */
+  /** Activity, Meal prep and Journal are sections of their own; their rows here open them. */
   onLink: (to: YouLink) => void;
   /** The goals as You > Targets (MeScreen with only its goals). */
   targets: ReactNode;
@@ -56,6 +61,7 @@ export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouL
       { id: "targets", label: "Targets", description: "Calories, protein, steps, drinks and your other goals", icon: "flame" },
       { id: "friends", label: "Friends", description: "Who sees which daily numbers", icon: "user" },
       { id: "activity", label: "Activity and sleep", description: "Workouts, steps and sleep from Garmin", icon: "pulse" },
+      { id: "prep", label: "Meal prep", description: "Plan, stock, shopping, recipes", icon: "mealprep" },
       { id: "journal", label: "Journal", description: "Check-ins and measurements", icon: "book" },
     ],
   },
@@ -86,7 +92,14 @@ export const ADMIN_MENU: { title: string; items: MenuItem<SettingsPage | YouLink
 };
 
 const LABEL = Object.fromEntries([...SETTINGS_MENU, ADMIN_MENU].flatMap((g) => g.items.map((i) => [i.id, i.label]))) as Record<SettingsPage | YouLink, string>;
-const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "activity" || id === "journal";
+const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "activity" || id === "journal" || id === "prep";
+
+/**
+ * Whether You lists a row. The web's side menu has every section, so You leaves out the links to
+ * them (the owner's call, 8 Nov 2026). On the phone You is the only way into the sections the tab
+ * bar leaves out, so it lists all but the one in the bar's fourth button (ui/tabSlot.ts).
+ */
+export const youLinkShown = (id: SettingsPage | YouLink, navListsAll: boolean, slot: TabSlot): boolean => !isLink(id) || (!navListsAll && id !== slot);
 
 /**
  * A menu of pages: who you are, where data comes from and goes, what is kept and shared, the app
@@ -99,6 +112,8 @@ export function SettingsScreen({
   secrets,
   isNative,
   navListsAll = false,
+  tabBar = false,
+  slot = "activity",
   version,
   page,
   onPage,
@@ -136,10 +151,8 @@ export function SettingsScreen({
   const status = summary ? (hints(summary) as Partial<Record<SettingsPage | YouLink, string>>) : {};
   const groups = menu.map((g) => ({
     ...g,
-    // Activity and Journal have their own place in the web's side menu, so You lists them only where
-    // the navigation has no room for them, Android's tab bar (the owner's call, 8 Nov 2026).
     items: g.items
-      .filter((i) => !navListsAll || !isLink(i.id))
+      .filter((i) => youLinkShown(i.id, navListsAll, slot))
       .map((i) => ({
         ...i,
         hint: status[i.id],
@@ -213,7 +226,7 @@ export function SettingsScreen({
     ) : page === "admin" ? (
       admin && session && <AdminSettings session={session} />
     ) : (
-      <AboutSettings db={db} onPrivacy={() => onPage("privacy")} />
+      <AboutSettings db={db} onPrivacy={() => onPage("privacy")} tabBar={tabBar} />
     );
   }
 }

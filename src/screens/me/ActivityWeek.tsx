@@ -21,13 +21,13 @@ const STAGES = [
 export function ActivityWeek({ db, version }: { db: SqlDriver; version: number }) {
   const [d, setD] = useState<Dashboard | null>(null);
   const [night, setNight] = useState<DayValue[]>([]);
+  const day = today();
   useEffect(() => {
-    const day = today();
     void Promise.all([loadDashboard(db, "last7", day, day), dayValues(db, day)]).then(([w, v]) => {
       setD(w);
       setNight(v);
     });
-  }, [db, version]);
+  }, [db, version, day]);
   if (!d) return null;
   const sleep = night.find((v) => v.metric === "sleep_durationInSeconds");
   const score = night.find((v) => v.metric === "sleep_overallSleepScore");
@@ -81,7 +81,7 @@ export function ActivityWeek({ db, version }: { db: SqlDriver; version: number }
         </section>
       </div>
       {/* Every number the watch sent today, moved here from Today (the board keeps Today to the essentials). */}
-      {night.length > 0 && <SyncedNumbers metrics={night} />}
+      {night.length > 0 && <SyncedNumbers db={db} day={day} metrics={night} />}
     </div>
   );
 }

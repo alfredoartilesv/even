@@ -68,4 +68,6 @@ export interface Target {
    * You does not repeat them. Android's tab bar has no room for them and You keeps them.
    */
   navListsAll?: boolean;
+  /** The frame has a tab bar (Android), so You > About offers which section takes its fourth button (ui/tabSlot.ts). */
+  tabBar?: boolean;
 }

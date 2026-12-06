@@ -41,7 +41,7 @@
  *                 cobalt, Journal plum, Coach violet, You slate. The shell sets data-area on the
  *                 page and areas.css points --accent at the area's own,
  *                 so every button, chip, switch, link and title follows without a change.
- *   --nav-ink     the one bold surface: the wide side menu, Loading, the phone's Add button
+ *   --nav-ink     the one bold surface: the wide side menu, the phone's Add button
  *   --on-nav, --on-nav-muted, --nav-active  text and the open row on it
  *
  * Series colors are the validated categorical palette (dataviz reference instance), checked with
@@ -332,8 +332,12 @@ code { font-size: 0.9em; }
 <h2 id="activity">Activity</h2>
 <div class="grid">
 <figure>
-  <div class="shot"><img class="light" src="img/light-profile.webp" alt="Activity: Activity (light)" loading="lazy"><img class="dark" src="img/dark-profile.webp" alt="Activity: Activity (dark)" loading="lazy"></div>
-  <figcaption><strong>Activity</strong><span class="muted">Opened from the picture on the Dashboard (or Your activity): name and body numbers, then Activity or Goals. Activity: the last 30 days against the 30 before, your sports, and the workouts from the Garmin sync or export: a sport filter, training time per week for 12 weeks (tap a week for its sessions), totals per sport (tap one to filter), longest sessions, and every session by month, ten at a time. A session opens to what the watch measured beyond the basics: max heart rate, climb, training effect, VO2 max (one opened here).</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-activity.webp" alt="Activity: Activity (light)" loading="lazy"><img class="dark" src="img/dark-activity.webp" alt="Activity: Activity (dark)" loading="lazy"></div>
+  <figcaption><strong>Activity</strong><span class="muted">In the tab bar (or Meal prep there instead, as chosen in You &gt; About). The last 7 days and last night's sleep, then every number the watch sent today: a tap on one opens its last 30 days and where today sits against your usual range. Then the last 30 days against the 30 before, your sports, and the workouts from the Garmin sync or export: a sport filter, training time per week for 12 weeks (tap a week for its sessions), totals per sport (tap one to filter), longest sessions, and every session by month, ten at a time. A session opens to what the watch measured beyond the basics: max heart rate, climb, training effect, VO2 max (one opened here).</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-activity-number.webp" alt="Activity: A watch number (light)" loading="lazy"><img class="dark" src="img/dark-activity-number.webp" alt="Activity: A watch number (dark)" loading="lazy"></div>
+  <figcaption><strong>A watch number</strong><span class="muted">A number from the watch, tapped: its last 30 days as bars with today picked, and one sentence on where today sits against your usual range (the middle half of the days before). Worked out on the phone; the close button or another tap folds it away.</span></figcaption>
 </figure>
 </div>
 <h2 id="you">You</h2>
@@ -392,16 +396,8 @@ code { font-size: 0.9em; }
 <h2 id="food-and-drinks">Food and drinks</h2>
 <div class="grid">
 <figure>
-  <div class="shot"><img class="light" src="img/light-mealprep-log.webp" alt="Food and drinks: Log (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-log.webp" alt="Food and drinks: Log (dark)" loading="lazy"></div>
-  <figcaption><strong>Log</strong><span class="muted">One day's log, today by default (‹ › to any past day, which can be logged to). What is left of the day: calories across the top, protein (still to go), carbs and fat, each with a bar toward its target, and the calories split by macro; daily targets for all four (macros can be filled from the kcal). One tap to eat a meal prep portion from the fridge or a meal eaten often, Log a meal (time optional, with a photo), and the day's entries by meal; an entry's edit can move it to another time or day.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-mealprep-history.webp" alt="Food and drinks: History (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-history.webp" alt="Food and drinks: History (dark)" loading="lazy"></div>
-  <figcaption><strong>History</strong><span class="muted">Seven days at a time: calories per day against the target (tap a bar to open that day in the log), the daily averages against every target, then each day with its kcal and macros and what was left or over.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-mealprep-saved.webp" alt="Food and drinks: Saved meals (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-saved.webp" alt="Food and drinks: Saved meals (dark)" loading="lazy"></div>
-  <figcaption><strong>Saved meals</strong><span class="muted">Favourite meals to log again in one tap, with servings.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-mealprep-log.webp" alt="Food and drinks: Food (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-log.webp" alt="Food and drinks: Food (dark)" loading="lazy"></div>
+  <figcaption><strong>Food</strong><span class="muted">One day's log, today by default (‹ › to any past day, which can be logged to). What is left of the day: calories across the top, protein (still to go), carbs and fat, each with a bar toward its target, and the calories split by macro; daily targets for all four (macros can be filled from the kcal). One tap to eat a meal prep portion from the fridge or a meal eaten often, Log a meal (time optional, with a photo), and the day's entries by meal; an entry's edit can move it to another time or day.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-alcohol.webp" alt="Food and drinks: Drinks (light)" loading="lazy"><img class="dark" src="img/dark-alcohol.webp" alt="Food and drinks: Drinks (dark)" loading="lazy"></div>
@@ -416,7 +412,7 @@ code { font-size: 0.9em; }
 <div class="grid">
 <figure>
   <div class="shot"><img class="light" src="img/light-mealprep-plan.webp" alt="Meal prep: Plan (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-plan.webp" alt="Meal prep: Plan (dark)" loading="lazy"></div>
-  <figcaption><strong>Plan</strong><span class="muted">The second group opens on the tupper plan: days covered and tuppers in stock, tuppers a day (1 or 2), the next defrost, then the next 14 days with the tupper eaten each day (from the fridge or thawed) and the night to take each out of the freezer, the days with nothing folded into one row, and what to cook next with a button that puts it on the shopping list. On a wide screen the days are a two-week calendar beside the shopping list.</span></figcaption>
+  <figcaption><strong>Plan</strong><span class="muted">The second group opens on the tupper plan: days covered and tuppers in stock, tuppers a day (1 or 2), the next defrost, then this week (‹ › for the next three) with the tupper eaten each day (from the fridge or thawed) and the night to take each out of the freezer, the days with nothing folded into one row, and what to cook next with a button that puts it on the shopping list. On a wide screen the days are a two-week calendar beside the shopping list.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-mealprep-stock.webp" alt="Meal prep: Stock (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-stock.webp" alt="Meal prep: Stock (dark)" loading="lazy"></div>
@@ -458,12 +454,8 @@ code { font-size: 0.9em; }
   <figcaption><strong>Shopping on a computer</strong><span class="muted">The list, what was paid and the month's spending side by side, the six months and the shops under them.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-wide-mealprep-saved.webp" alt="Web app: Saved meals on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-mealprep-saved.webp" alt="Web app: Saved meals on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Saved meals on a computer</strong><span class="muted">Saved meals two to a row and the meals eaten most this month, with the form for a new saved meal beside them.</span></figcaption>
-</figure>
-<figure>
   <div class="shot"><img class="light" src="img/light-wide-alcohol.webp" alt="Web app: Drinks on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-alcohol.webp" alt="Web app: Drinks on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Drinks on a computer</strong><span class="muted">Log a drink with the drinks per day of the last week beside the one-off form, four tiles, then the drinks with the favourites beside them.</span></figcaption>
+  <figcaption><strong>Drinks on a computer</strong><span class="muted">Week, month or year with what it adds up to, beside the one-off form and the favourites, then the drinks.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-wide-settings.webp" alt="Web app: You on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-settings.webp" alt="Web app: You on a computer (dark)" loading="lazy"></div>
@@ -498,7 +490,7 @@ code { font-size: 0.9em; }
 <tr><td><code>Icon</code></td><td><code>src/ui/icons.tsx</code></td><td>Tab bar and side menu icons, the chat's attach, microphone and send buttons.</td></tr>
 <tr><td><code>TabBar</code></td><td><code>src/apps/android/TabBar.tsx</code></td><td>Android: the five tabs at the bottom.</td></tr>
 <tr><td><code>SideNav</code></td><td><code>src/apps/web/SideNav.tsx</code></td><td>Web app: the five sections in a side menu, a drawer on a phone held upright, docked on the left on a wider screen.</td></tr>
-<tr><td><code>StatTile, Meter, BarChart, LineChart, CalendarHeatmap</code></td><td><code>src/ui/charts/</code></td><td>Numbers and charts: Dashboard tiles and charts, goals, food history, supermarket spending.</td></tr>
+<tr><td><code>StatTile, Meter, BarChart, LineChart, CalendarHeatmap</code></td><td><code>src/ui/charts/</code></td><td>Numbers and charts: Dashboard tiles and charts, goals, supermarket spending.</td></tr>
 <tr><td><code>StatusBadge, Stepper</code></td><td><code>src/ui/controls.tsx</code></td><td>States as icon and words; portion counts.</td></tr>
 <tr><td><code>CalorieMeter, MacroSplit</code></td><td><code>src/ui/nutrition.tsx</code></td><td>Calories against the target, macro shares (Log food).</td></tr>
 <tr><td><code>StockSummary, PlanDays, PlanStrip, StockAlerts, BatchBar</code></td><td><code>src/ui/mealprep/</code></td><td>Meal prep stock and the tupper plan.</td></tr>

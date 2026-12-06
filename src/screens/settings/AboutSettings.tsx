@@ -7,6 +7,7 @@ import { platformName } from "../../platform/device";
 import { CHAT_MODEL } from "../../domain/chat/engine";
 import { SectionHeader, Segmented, type Choice } from "../../ui/layout";
 import { saveTheme, storedTheme, type Theme } from "../../ui/theme";
+import { saveTabSlot, storedTabSlot, type TabSlot } from "../../ui/tabSlot";
 import { Logo } from "../../ui/logo";
 import { InventoryGrid, PLATFORM } from "./summary";
 
@@ -14,6 +15,11 @@ const THEMES: Choice<Theme>[] = [
   { id: "system", label: "System" },
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
+];
+
+const SLOTS: Choice<TabSlot>[] = [
+  { id: "activity", label: "Activity" },
+  { id: "prep", label: "Meal prep" },
 ];
 
 /** Where the owner's data goes, one line each. */
@@ -24,9 +30,13 @@ const FLOWS: [string, string][] = [
   ["Backups and debug logs", "Only when you export them."],
 ];
 
-/** Which app this is: version, build, where it runs, the facts a bug report needs, where data goes and what is stored. */
-export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void }) {
+/**
+ * Which app this is: version, build, where it runs, the facts a bug report needs, where data goes
+ * and what is stored. Where there is a tab bar (the phone), also which section takes its fourth button.
+ */
+export function AboutSettings({ db, onPrivacy, tabBar = false }: { db: SqlDriver; onPrivacy: () => void; tabBar?: boolean }) {
   const [theme, setTheme] = useState<Theme>(storedTheme);
+  const [slot, setSlot] = useState<TabSlot>(storedTabSlot);
   const [schema, setSchema] = useState<number | null>(null);
   const [device, setDevice] = useState<string | null>(null);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
@@ -59,6 +69,15 @@ export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () 
         </span>
         <Segmented items={THEMES} value={theme} onChange={(t) => (saveTheme(t), setTheme(t))} label="Appearance" />
       </section>
+      {tabBar && (
+        <section className="card span-12 theme-pick" aria-label="Tab bar">
+          <span className="grow">
+            <strong>Tab bar</strong>
+            <span className="muted small block">The section next to Coach at the bottom. The other one opens from You.</span>
+          </span>
+          <Segmented items={SLOTS} value={slot} onChange={(t) => (saveTabSlot(t), setSlot(t))} label="Tab bar" />
+        </section>
+      )}
       <section className="card span-12">
         <div className="about-head">
           <Logo size={48} decorative />
