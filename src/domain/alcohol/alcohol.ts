@@ -2,6 +2,7 @@ import { alcoholGrams, alcoholKcal, KCAL_PER_KG_BODY, standardDrinks, weightWith
 import { createLogger } from "../../core/log.js";
 import { addDays, localDay, tzOffsetMinutes } from "../../core/tz.js";
 import { uuidv7 } from "../../core/uuidv7.js";
+import { latestWeighIn } from "../me/weight.js";
 import type { SqlDriver } from "../../db/driver.js";
 import { deviceId, getSetting, setSetting } from "../../db/settings.js";
 import { withTransaction } from "../../db/tx.js";
@@ -362,31 +363,10 @@ export interface Weight {
   source: "manual" | "synced";
 }
 
-/** Latest weight on or before a day: a manual weigh-in (kg, g or lb) or a synced body weight (grams). */
+/** Latest weight on or before a day, typed or synced, with the owner's corrections applied (me/weight.ts). */
 export async function latestWeight(db: SqlDriver, onOrBefore: string): Promise<Weight | null> {
-  const [m] = await db.all<{ v: number; unit: string | null; day: string }>(
-    `SELECT value_num AS v, unit, local_day AS day FROM manual_measurements
-     WHERE deleted_at IS NULL AND kind = 'weight' AND value_num IS NOT NULL AND local_day <= ?
-     ORDER BY measured_at_ms DESC LIMIT 1`,
-    [onOrBefore],
-  );
-  const [s] = await db.all<{ v: number; unit: string | null; day: string }>(
-    `SELECT value_num AS v, unit, local_day AS day FROM health_samples
-     WHERE metric IN ('body_weightInGrams', 'weight', 'body_weight') AND value_num IS NOT NULL AND local_day <= ?
-     ORDER BY local_day DESC, start_ms DESC LIMIT 1`,
-    [onOrBefore],
-  );
-  const toKg = (v: number, unit: string | null, fallback: "kg" | "g") => {
-    const u = (unit ?? fallback).toLowerCase();
-    if (u.startsWith("g")) return v / 1000;
-    if (u === "lb" || u === "lbs") return v * 0.45359237;
-    return v;
-  };
-  const manual = m ? { kg: toKg(m.v, m.unit, "kg"), day: m.day, source: "manual" as const } : null;
-  const synced = s ? { kg: toKg(s.v, s.unit, "g"), day: s.day, source: "synced" as const } : null;
-  if (!manual) return synced;
-  if (!synced) return manual;
-  return manual.day >= synced.day ? manual : synced;
+  const w = await latestWeighIn(db, onOrBefore);
+  return w ? { kg: w.kg, day: w.day, source: w.source } : null;
 }
 
 export interface WeightWithoutAlcohol {

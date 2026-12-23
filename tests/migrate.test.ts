@@ -44,6 +44,7 @@ test("expected tables exist", async () => {
       "day_notes",
       "drink_entries",
       "drink_types",
+      "energy_snapshots",
       "food_entries",
       "food_photos",
       "goals",
@@ -58,9 +59,12 @@ test("expected tables exist", async () => {
       "metric_catalog",
       "saved_meals",
       "shopping_list_items",
+      "shopping_lists",
+      "shopping_trip_items",
       "shopping_trips",
       "sync_runs",
       "sync_state",
+      "weight_corrections",
     ],
   );
 });
