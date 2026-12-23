@@ -2399,3 +2399,10 @@ button.v-year-tile {
 .v-target-edit span {
   width: 10px;
 }
+.v-run-month .v-run-row {
+  margin: 0;
+  border-top: 0;
+}
+.v-run-row[aria-pressed="true"] {
+  background: var(--v-soft);
+}

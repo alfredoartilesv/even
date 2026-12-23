@@ -318,7 +318,6 @@ function RangeFood({
   weekly: boolean;
   onEntry: (day: string, id: string) => void;
 }) {
-  const [week, setWeek] = useState<number | null>(null);
   const [openTop, setOpenTop] = useState<string | null>(null);
   const [many, setMany] = useState(false);
   const dayList = days.map((d) => d.day);
@@ -332,7 +331,6 @@ function RangeFood({
     s.byMeal.reduce((a, m) => a + m.perDay, 0),
   );
   const top = s.top.slice(0, many ? 15 : 5);
-  const wOn = week !== null ? s.weeks[week] : null;
   const wMax = Math.max(target ?? 0, ...s.weeks.map((w) => w.perDay), 1) * 1.04;
   const dMax = Math.max(6, ...s.drinks.map((x) => x.count));
   const spentAll = s.drinks.reduce((a, x) => a + x.spent, 0);
@@ -377,18 +375,12 @@ function RangeFood({
               <h2 className="v-h2" style={{ margin: 0 }}>
                 Week by week
               </h2>
-              <span className="v-muted v-small">{wOn ? `${fmtDM(wOn.from)} – ${fmtDM(wOn.to)}` : "Kcal a day"}</span>
+              <span className="v-muted v-small">Kcal a day</span>
             </div>
-            {s.weeks.map((w, i) => (
-              <button
-                key={w.from}
-                type="button"
-                className="v-week-row"
-                aria-pressed={week === i}
-                style={{ opacity: wOn && week !== i ? 0.4 : 1 }}
-                onClick={() => setWeek(week === i ? null : i)}
-              >
-                <span style={{ fontWeight: week === i ? 700 : 400 }}>{fmtDM(w.from)}</span>
+            {/* Rows only: picking a week only dimmed the others and told nothing new (the owner, 23 Dec). */}
+            {s.weeks.map((w) => (
+              <div key={w.from} className="v-week-row">
+                <span>{fmtDM(w.from)}</span>
                 <span className="v-week-bar">
                   <span style={{ width: `${(w.perDay / wMax) * 100}%` }}>
                     {w.byMeal.map((m) => (
@@ -398,7 +390,7 @@ function RangeFood({
                   {target !== null && <em style={{ left: `${(target / wMax) * 100}%` }} />}
                 </span>
                 <b>{int(w.perDay)}</b>
-              </button>
+              </div>
             ))}
             <div className="v-week-legend">
               {MEAL_ORDER.filter((k) => k !== "other" && s.byMeal.some((m) => m.kind === k)).map((k) => (
