@@ -1239,3 +1239,91 @@ body:not(:has(.v-tabbar)) .v-toast {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Food, as the canvas draws it: the day's total, its bar, four figures; then the stack. */
+.v-food-big {
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.v-food-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+.v-food-macros {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+}
+.v-stack {
+  position: relative;
+  margin-bottom: 8px;
+}
+.v-stack-block {
+  position: absolute;
+  left: 0;
+  width: 92px;
+  border-radius: 3px;
+}
+.v-stack-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 0 0 122px;
+  border: 0;
+  background: none;
+  color: var(--v-ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  line-height: 17px;
+  cursor: pointer;
+}
+.v-stack-label b {
+  font-weight: 600;
+}
+.v-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.v-stack-target {
+  position: absolute;
+  left: -4px;
+  width: 100px;
+  height: 0;
+  border-top: 2px solid var(--v-ink);
+  pointer-events: none;
+}
+.v-stack-target span {
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* An entry's four numbers in one row: kcal, protein, carbs and fat (a drink: kcal and price). */
+.v-grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}

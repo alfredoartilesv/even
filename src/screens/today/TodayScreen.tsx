@@ -494,7 +494,7 @@ function Balance({
   const lastBurn = burnedPts[burnedPts.length - 1];
   const estimate = isToday && lastBurn && lastBurn[0] > 60 ? (lastBurn[1] * 1440) / lastBurn[0] : null;
   const target = d.targets.kcal;
-  const top = Math.max(1, eatenK, burnedK ?? 0, estimate ?? 0, target ?? 0) * 1.08;
+  const top = Math.max(1, eatenK, burnedK ?? 0, estimate ?? 0, target ?? 0) * 1.18;
   const x = (m: number) => (m / 1440) * W;
   const y = (k: number) => H - (k / top) * H;
   const eatenPath = pts.map((p, i) => `${i ? "L" : "M"}${x(p.minute).toFixed(1)},${y(p.eaten).toFixed(1)}`).join(" ");

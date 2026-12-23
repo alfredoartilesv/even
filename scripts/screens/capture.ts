@@ -242,7 +242,7 @@ const SCREENS: Screen[] = [
     title: "An entry",
     about:
       "Calories, protein, carbs and fat save as they are typed; the day and time open the shared calendar and clock; Change for the name; Remove with Undo.",
-    go: (p) => p.click(".v-list-btn"),
+    go: (p) => p.click(".v-stack-label"),
   },
   {
     id: "food-week",

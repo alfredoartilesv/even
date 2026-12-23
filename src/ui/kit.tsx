@@ -23,6 +23,17 @@ export const WelcomeRings = () => (
   </div>
 );
 
+/** Short lines from a block to its label beside it (Food's stack): decoration, hidden from screen readers. */
+export function LeaderLines({ height, left, lines }: { height: number; left: number; lines: { key: string; from: number; to: number }[] }) {
+  return (
+    <svg width="30" height={height} aria-hidden style={{ position: "absolute", left, top: 0 }}>
+      {lines.map((l) => (
+        <path key={l.key} d={`M3 ${l.from.toFixed(1)}L24 ${l.to.toFixed(1)}`} stroke="var(--v-border)" fill="none" />
+      ))}
+    </svg>
+  );
+}
+
 /** The frame of a chart drawn by a screen: an image with a name, or a group of tappable marks. */
 export function Chart({
   w,

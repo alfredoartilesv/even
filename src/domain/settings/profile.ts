@@ -1,5 +1,4 @@
 // zod/mini: the Dashboard loads the profile at start-up, and full zod was a sixth of that code.
-import { getOwner } from "../account/account";
 import { z } from "zod/mini";
 import {
   ACTIVITY_FACTORS,
@@ -19,6 +18,7 @@ import { createLogger } from "../../core/log.js";
 import type { SqlDriver } from "../../db/driver.js";
 import { getSetting, setSetting } from "../../db/settings.js";
 import { SPORT_IDS } from "../me/sports.js";
+import { getOwner } from "../account/account.js";
 
 /**
  * The owner's profile: what the energy and body calculations need (birth date, sex, height,
