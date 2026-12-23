@@ -425,7 +425,7 @@ export function App({ target }: { target: Target }) {
                   />
                 </PullToRefresh>
               ) : tab === "me" ? (
-                <MeHome db={ready} version={version} onBack={() => go("today")} onChanged={changed} />
+                <MeHome db={ready} version={version} accountName={accountName} onBack={() => go("today")} onChanged={changed} />
               ) : tab === "feel" ? (
                 <FeelScreen db={ready} version={version} onBack={() => openYou(null)} onChanged={changed} />
               ) : tab === "food" ? (
