@@ -62,19 +62,24 @@ export const baseName = (n: string) =>
     .split(",")[0]
     .trim();
 
-export function summarizeRange(items: RangeItem[], days: string[], weekly: boolean): RangeSummary {
+/** Rows by week (4 weeks and longer ranges) or by calendar month (Year, the canvas's board FoodYear). */
+export function summarizeRange(items: RangeItem[], days: string[], weekly: boolean, byMonth = false): RangeSummary {
   const n = Math.max(1, days.length);
   const perKind = (xs: RangeItem[], nd: number) =>
     MEAL_ORDER.map((kind) => ({ kind, perDay: xs.filter((x) => x.kind === kind).reduce((a, x) => a + x.kcal, 0) / nd })).filter((m) => m.perDay > 0);
-  const weeks: RangeSummary["weeks"] = [];
-  for (let i = 0; i < days.length; i += 7) {
-    const ds = days.slice(i, i + 7);
+  const row = (ds: string[]) => {
     const xs = items.filter((x) => x.day >= ds[0] && x.day <= ds[ds.length - 1]);
-    weeks.push({ from: ds[0], to: ds[ds.length - 1], perDay: xs.reduce((a, x) => a + x.kcal, 0) / ds.length, byMeal: perKind(xs, ds.length) });
-  }
+    return { from: ds[0], to: ds[ds.length - 1], perDay: xs.reduce((a, x) => a + x.kcal, 0) / ds.length, byMeal: perKind(xs, ds.length) };
+  };
+  const sevens: string[][] = [];
+  for (let i = 0; i < days.length; i += 7) sevens.push(days.slice(i, i + 7));
+  const months = new Map<string, string[]>();
+  for (const d of days) months.set(d.slice(0, 7), [...(months.get(d.slice(0, 7)) ?? []), d]);
+  const weeks: RangeSummary["weeks"] = (byMonth ? [...months.values()] : sevens).map(row);
   const drinkItems = items.filter((x) => x.kind === "drink");
+  // Drinks stay week by week in Year too: the limit is a weekly one.
   const drinks = weekly
-    ? weeks.map((w) => {
+    ? sevens.map(row).map((w) => {
         const xs = drinkItems.filter((x) => x.day >= w.from && x.day <= w.to);
         return { from: w.from, to: w.to, count: xs.length, spent: xs.reduce((a, x) => a + (x.price ?? 0), 0) };
       })
