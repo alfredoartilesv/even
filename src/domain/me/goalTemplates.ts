@@ -1,6 +1,7 @@
 import type { GoalInput } from "../journal/journal";
 import type { Goal } from "./goals";
 import { fmtDuration } from "./workouts";
+import { DERIVED_METRICS } from "./goals";
 
 /**
  * Ready-made goals the owner fills with one number, and how goal values read. Metric names are
@@ -109,6 +110,60 @@ export const GOAL_TEMPLATES: GoalTemplate[] = [
       targetNum: Math.round(v * 1000),
       unit: "grams",
       period: "week",
+      startDay,
+    }),
+  },
+  {
+    id: "runs",
+    label: "Runs a week",
+    ask: "Runs",
+    defaultValue: 3,
+    min: 1,
+    max: 14,
+    build: (v, startDay) => ({
+      title: `${fmt(v)} runs a week`,
+      targetKind: "sample",
+      metric: DERIVED_METRICS.runs,
+      comparator: ">=",
+      targetNum: v,
+      unit: "runs",
+      period: "week",
+      startDay,
+    }),
+  },
+  {
+    id: "run_km",
+    label: "Km run a week",
+    ask: "Kilometres",
+    defaultValue: 20,
+    min: 1,
+    max: 300,
+    build: (v, startDay) => ({
+      title: `Run ${fmt(v)} km a week`,
+      targetKind: "sample",
+      metric: DERIVED_METRICS.runKm,
+      comparator: ">=",
+      targetNum: Math.round(v * 1000),
+      unit: "meters",
+      period: "week",
+      startDay,
+    }),
+  },
+  {
+    id: "groceries",
+    label: "Groceries a month",
+    ask: "Amount, at most",
+    defaultValue: 300,
+    min: 10,
+    max: 5000,
+    build: (v, startDay) => ({
+      title: `Groceries under ${fmt(v)} a month`,
+      targetKind: "sample",
+      metric: DERIVED_METRICS.groceries,
+      comparator: "<=",
+      targetNum: v,
+      unit: "spent",
+      period: "month",
       startDay,
     }),
   },

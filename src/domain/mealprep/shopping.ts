@@ -78,9 +78,11 @@ export async function listShopping(db: SqlDriver): Promise<ShoppingItem[]> {
  */
 export async function addShoppingItem(
   db: SqlDriver,
-  item: { name: string; quantity: number | null; unit: string | null; mealPrepId?: string | null },
+  item: { name: string; quantity: number | null; unit: string | null; mealPrepId?: string | null; listId?: string | null },
   nowMs: number = Date.now(),
 ): Promise<void> {
+  // Lists have names since 2.0 (lists.ts); an item without one goes on the old unnamed list.
+  const listId = item.listId ?? null;
   const name = item.name.trim();
   if (!name) throw new Error("Give the item a name");
   if (item.quantity !== null && !(item.quantity > 0)) throw new Error("Quantity must be more than 0");
@@ -88,9 +90,9 @@ export async function addShoppingItem(
 
   const [open] = await db.all<{ id: string; quantity: number | null }>(
     `SELECT id, quantity FROM shopping_list_items
-     WHERE deleted_at IS NULL AND checked = 0 AND lower(name) = lower(?) AND unit IS ?
+     WHERE deleted_at IS NULL AND checked = 0 AND lower(name) = lower(?) AND unit IS ? AND list_id IS ?
      ORDER BY created_at LIMIT 1`,
-    [name, unit],
+    [name, unit, listId],
   );
   if (open) {
     const sum = open.quantity === null ? quantity : quantity === null ? open.quantity : open.quantity + quantity;
@@ -99,9 +101,9 @@ export async function addShoppingItem(
     return;
   }
   await db.run(
-    `INSERT INTO shopping_list_items (id, name, quantity, unit, checked, meal_prep_id, created_at, updated_at, origin_device_id)
-     VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)`,
-    [uuidv7(nowMs), name, quantity, unit, item.mealPrepId ?? null, nowMs, nowMs, await deviceId(db, nowMs)],
+    `INSERT INTO shopping_list_items (id, name, quantity, unit, checked, meal_prep_id, list_id, created_at, updated_at, origin_device_id)
+     VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
+    [uuidv7(nowMs), name, quantity, unit, item.mealPrepId ?? null, listId, nowMs, nowMs, await deviceId(db, nowMs)],
   );
   log.debug("shopping item added", { fromRecipe: Boolean(item.mealPrepId) });
 }

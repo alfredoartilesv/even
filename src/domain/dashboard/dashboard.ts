@@ -153,8 +153,12 @@ export function figure(values: (number | null)[]): Figure {
 
 export async function loadDashboard(db: SqlDriver, span: LoadSpan, anchor: string, today: string): Promise<Dashboard> {
   const range = spanRange(span, anchor);
-  const from = range.from;
-  const to = range.to > today ? today : range.to;
+  return loadDashboardRange(db, span, range.from, range.to, today);
+}
+
+/** The same numbers for any run of days (2.0: 4 weeks, a chosen range, a year). Days after today are left out. */
+export async function loadDashboardRange(db: SqlDriver, span: LoadSpan, from: string, upTo: string, today: string): Promise<Dashboard> {
+  const to = upTo > today ? today : upTo;
   const trendFrom = span === "day" ? addDays(from, -(DAY_TREND_DAYS - 1)) : from;
   const [daily, food, drinks, prep, workouts, stock, nutrition, stepGoal, notes, weight, groceries, currency, alcohol] = await Promise.all([
     // One query for every synced number: each is a call to the native plugin.

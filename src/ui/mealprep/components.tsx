@@ -3,6 +3,7 @@ import { StackedBar, StatTile } from "../charts/figures";
 import { seriesColor } from "../charts/frame";
 import { StatusBadge, type Status } from "../controls";
 import { fmtDay, plural } from "../common";
+import { Svg } from "../kit";
 import { addDays } from "../../core/tz";
 import { daysCovered, planRows, timelineDays, type PlanLike, type TimelineDay } from "./timeline";
 
@@ -249,7 +250,7 @@ export function PortionDots({ fridge, freezer, gone }: { fridge: number; freezer
         <span key={i} className={`portion-dot ${k}`} />
       ))}
       <span className="portion-legend muted small">
-        {fridge} fridge · {freezer} freezer
+        {fridge} fridge · {freezer} {Svg.snow} frozen
       </span>
     </div>
   );

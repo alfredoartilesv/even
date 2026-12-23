@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createLogger } from "../../core/log";
 import type { FrameAccount, FrameProps } from "../../shell/target";
 import { DISABLED_HINT, TABS, type Tab, type TabItem } from "../../shell/tabs";
+import { TabBar } from "../../shell/TabBar";
 import { Icon } from "../../ui/icons";
 import { NavMenu } from "../../ui/layout";
 import { Logo } from "../../ui/logo";
@@ -213,6 +214,8 @@ export function SideNavFrame({ tab, onTab, tabs, account, children }: FrameProps
     <div className={`app-frame${nav.rail ? " rail" : ""}`}>
       <SideNav nav={nav} tab={tab} onTab={onTab} tabs={tabs} account={account} />
       <NavMenu value={{ open: nav.open, onOpen: () => nav.setOpen(true) }}>{children}</NavMenu>
+      {/* A narrow window has no docked menu: the three tabs, as on the phone. */}
+      {!nav.docked && <TabBar tab={tab} onTab={onTab} tabs={tabs} />}
     </div>
   );
 }

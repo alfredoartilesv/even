@@ -1,0 +1,905 @@
+/*
+ * The 2.0 look (design canvas, 23 Dec 2026): Hanken Grotesk, ink on white, one blue for links,
+ * orange for food, dark brown for drinks, a light grey for quiet blocks. No section colours: every
+ * area uses ink for its actions. Loaded after palette.css and areas.css, so the older screens pick
+ * up the same colours through the shared tokens.
+ */
+/* The older screens follow the same colours and face. */
+:root,
+[data-area] {
+  --bg: var(--v-bg);
+  --surface: var(--v-bg);
+  --fg: var(--v-ink);
+  --muted: var(--v-muted);
+  --line: var(--v-line);
+  --accent: var(--v-ink);
+  --on-accent: var(--v-on-ink);
+  --accent-soft: var(--v-soft);
+  /* No section colours in 2.0: every area is ink on white. */
+  --area-wash: var(--v-bg);
+  --area-deep: var(--v-ink);
+  --area-line: var(--v-line);
+}
+body {
+  font-family: "Hanken Grotesk Variable", system-ui, sans-serif;
+  background: var(--v-bg);
+  color: var(--v-ink);
+}
+a {
+  color: var(--v-blue);
+}
+
+/* ---- Page ---- */
+.v-page {
+  /* Clear the status bar on top and the fixed tab bar (64px plus the gesture area) below. */
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+  max-width: 560px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.v-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.v-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-left: 8px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.v-head h1.v-title {
+  padding-left: 0;
+}
+.v-icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--v-ink);
+  display: grid;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+  flex: none;
+}
+.v-icon-btn:disabled {
+  color: var(--v-band);
+  cursor: default;
+}
+.v-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--v-danger);
+  color: var(--v-on-danger);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+.v-avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--v-soft);
+  color: var(--v-muted);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.v-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.v-spin {
+  animation: v-spin 1s linear infinite;
+}
+@keyframes v-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-spin {
+    animation: none;
+  }
+}
+
+/* ---- Segmented switch (Today / 7 days / 4 weeks / Year) ---- */
+.v-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--v-soft);
+  border-radius: 12px;
+  padding: 3px;
+  margin-top: 12px;
+}
+.v-seg button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  background: transparent;
+  color: var(--v-muted);
+  cursor: pointer;
+}
+.v-seg button[aria-pressed="true"] {
+  background: var(--v-bg);
+  color: var(--v-ink);
+  box-shadow: var(--shadow);
+}
+.v-datebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px -12px 0;
+}
+.v-datebar .v-date {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--v-ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* ---- Blocks ---- */
+.v-section {
+  padding: 12px 0;
+}
+.v-section + .v-section {
+  position: relative;
+}
+/* The line between sections runs edge to edge, past the page margins, like the tab bar's. */
+.v-section + .v-section::before,
+.v-start-target::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  height: 1px;
+  background: var(--v-line);
+}
+.v-card {
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.v-quiet {
+  background: var(--v-soft);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.v-row-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: 12px;
+  padding: 0 12px;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.v-row-btn .v-grow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-muted {
+  color: var(--v-muted);
+}
+.v-small {
+  font-size: 13px;
+}
+.v-num {
+  font-variant-numeric: tabular-nums;
+}
+.v-big {
+  font-size: 42px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.v-h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--v-muted);
+}
+.v-empty {
+  padding: 24px 0;
+  text-align: center;
+  color: var(--v-muted);
+}
+
+/* ---- Buttons ---- */
+.v-btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.v-btn.v-wide {
+  width: 100%;
+}
+.v-btn.v-small-btn {
+  min-height: 44px;
+  font-size: 15px;
+}
+.v-btn-2 {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v-btn-2.v-danger {
+  color: var(--v-danger);
+  border-color: var(--v-danger);
+}
+.v-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--v-blue);
+  cursor: pointer;
+}
+.v-btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ---- Fields ---- */
+.v-field {
+  display: block;
+  margin-top: 14px;
+  font-size: 15px;
+}
+.v-field input,
+.v-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: var(--v-bg);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 16px;
+}
+.v-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.v-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+/* ---- Sheet ---- */
+.v-sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--v-scrim);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.v-sheet-above {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.v-sheet {
+  background: var(--v-bg);
+  color: var(--v-ink);
+  border-radius: 20px 20px 0 0;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+  max-height: 86vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.v-sheet h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* ---- Toast ---- */
+.v-toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: 528px;
+  margin: 0 auto;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 6px 0 16px;
+  border-radius: 12px;
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.v-toast button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--v-on-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- Calendar and clock ---- */
+.v-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-weight: 600;
+}
+.v-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 6px;
+  text-align: center;
+}
+.v-cal span {
+  font-size: 12px;
+  color: var(--v-muted);
+  padding: 6px 0;
+}
+.v-cal button {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.v-cal button:disabled {
+  color: var(--v-band);
+  cursor: default;
+}
+.v-cal button.v-in {
+  background: var(--v-soft);
+}
+.v-cal button.v-on {
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+  font-weight: 700;
+}
+.v-cal button.v-today {
+  box-shadow: inset 0 0 0 1px var(--v-border);
+}
+.v-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.v-clock .v-unit {
+  display: grid;
+  justify-items: center;
+}
+.v-clock .v-unit b {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  min-width: 56px;
+  text-align: center;
+}
+
+/* ---- Ring and bars ---- */
+.v-ring-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+@media (max-width: 360px) {
+  .v-ring-row {
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+.v-ring {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.v-ring svg {
+  width: 100%;
+  height: 100%;
+}
+.v-ring-mid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.v-ring-mid small {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.v-macros {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.v-macro-top {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+}
+.v-macro-top b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.v-macro-top b small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--v-muted);
+}
+.v-bar {
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+.v-bar > div {
+  height: 5px;
+  background: var(--v-ink);
+}
+.v-bar > div.v-over {
+  background: var(--v-food);
+}
+.v-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 12px;
+  font-size: 13px;
+  color: var(--v-muted);
+}
+.v-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.v-key {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.v-stat {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 76px;
+  gap: 12px;
+  align-items: center;
+  height: 34px;
+  font-size: 14px;
+}
+.v-stat b {
+  text-align: right;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.v-range {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--v-track);
+}
+.v-range > i {
+  position: absolute;
+  top: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--v-band);
+}
+.v-range > em {
+  position: absolute;
+  top: -4px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--v-ink);
+  box-shadow: 0 0 0 2px var(--v-bg);
+}
+
+/* ---- Lists ---- */
+.v-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.v-list > li {
+  border-top: 1px solid var(--v-track);
+}
+.v-list-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 15px;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+}
+.v-list-btn.v-two {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.v-list-btn b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v-chev {
+  display: inline-flex;
+  color: var(--v-muted);
+}
+
+/* ---- Rating rows (How are you?) ---- */
+.v-rate {
+  display: grid;
+  grid-template-columns: 56px repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 15px;
+}
+.v-rate button {
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--v-border);
+  border-radius: 10px;
+  background: var(--v-bg);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v-rate button[aria-pressed="true"] {
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+  border-color: var(--v-ink);
+}
+
+/* ---- Tab bar ---- */
+.v-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  border-top: 1px solid var(--v-line);
+  background: var(--v-bg);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+}
+.v-tabbar button {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--v-muted);
+  cursor: pointer;
+}
+.v-tabbar button[aria-current="page"] {
+  color: var(--v-ink);
+  font-weight: 700;
+}
+
+/* ---- Rows of days or weeks (7 days, 4 weeks) ---- */
+.v-rows button {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px 16px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.v-rows button b {
+  text-align: right;
+}
+.v-meter {
+  position: relative;
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+.v-meter > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--v-food);
+}
+.v-meter > em {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--v-blue);
+}
+.v-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 14px;
+}
+.v-tile {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--v-soft);
+  border: 0;
+  color: var(--v-ink);
+  font: inherit;
+  text-align: left;
+}
+.v-tile span:first-child {
+  font-size: 13px;
+  color: var(--v-muted);
+}
+.v-tile b {
+  font-size: 22px;
+}
+
+/* ---- Meal prep ---- */
+.v-snow {
+  color: var(--v-frozen);
+}
+.v-swatch {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--v-food-soft);
+}
+.v-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid var(--v-border);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.v-check.v-on {
+  background: var(--v-ink);
+  border-color: var(--v-ink);
+  color: var(--v-on-ink);
+}
+.v-strike {
+  text-decoration: line-through;
+  color: var(--v-muted);
+}
+.v-plan-day {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 8px;
+}
+.v-plan-day > span {
+  font-size: 13px;
+  color: var(--v-muted);
+  align-self: center;
+}
+.v-meal {
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--v-line);
+  background: var(--v-bg);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+}
+.v-meal.v-filled {
+  background: var(--v-soft);
+  border-color: transparent;
+}
+.v-meal.v-free {
+  border-style: dashed;
+  color: var(--v-muted);
+}
+
+/* Fridge or freezer after a cook: one slider, the frozen side marked with the snowflake. */
+.v-split input[type="range"] {
+  width: 100%;
+  accent-color: var(--v-ink);
+  min-height: 44px;
+}
+.portion-legend svg,
+.v-split svg {
+  vertical-align: -2px;
+}
+
+/* First use (2.0, boards Start1 to Start4): bars, a big title, the step, and the buttons at the foot. */
+.v-start {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.v-start-bars {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+}
+.v-start-bars span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--v-track);
+}
+.v-start-bars span.on {
+  background: var(--v-ink);
+}
+.v-start-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: 28px;
+}
+.v-start .v-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.v-start-text {
+  margin: 12px 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.v-start-art {
+  margin: auto 0;
+  display: grid;
+  place-items: center;
+}
+.v-start-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 64px;
+  position: relative;
+}
+.v-start-actions {
+  display: grid;
+  gap: 6px;
+  padding-top: 16px;
+}
+.v-start-actions .v-link {
+  min-height: 44px;
+}
+
+/* Lines drawn 100vw wide must never make the page scroll sideways. */
+html,
+body {
+  overflow-x: clip;
+}

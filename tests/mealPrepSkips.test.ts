@@ -5,6 +5,7 @@ import { logFood } from "../src/domain/food/food";
 import { addMove, DEFAULT_MEAL_PREP, getPortionsPerDay, loadStock, logBatch, saveMealPrep, setPortionsPerDay } from "../src/domain/mealprep/mealPrep";
 import { getPrepMeals, planSkips, setDaySkips, setPrepMeals, skipCounts, skipsBetween, skipTupper } from "../src/domain/mealprep/skips";
 import { planDefrost } from "../src/domain/mealprep/stock";
+import { setSlot } from "../src/domain/mealprep/planStore";
 import { migratedDb } from "./helpers";
 
 const TZ = "Europe/Madrid";
@@ -54,15 +55,20 @@ test("a meal the tuppers are for, logged as something else, skips that tupper; a
   assert.deepEqual(await skipsBetween(db, DAY, DAY, await getPrepMeals(db)), new Map([[DAY, { manual: 0, ateOut: ["dinner"] }]]));
 });
 
-test("Next up has nothing to offer once today's tuppers are eaten out or skipped", async () => {
+test("Next up is today's next planned portion, and nothing once today's meals are eaten or left free", async () => {
   const db = await withTuppers();
-  await setPortionsPerDay(db, 1);
-  assert.equal((await nextUp(db, TZ, NOW))?.name, "Chili");
-  await logFood(db, { name: "Menu del dia", meal: "lunch", calories: 800, proteinG: null, carbsG: null, fatG: null, atMs: NOW + 3 * H, timeZone: TZ });
+  const next = await nextUp(db, TZ, NOW);
+  assert.equal(next?.name, "Chili");
+  assert.equal(next?.meal, "lunch");
+  // After 15:00 only dinner is left.
+  assert.equal((await nextUp(db, TZ, NOW + 6 * H))?.meal, "dinner");
+  await setSlot(db, DAY, "lunch", { state: "free", batchId: null }, NOW);
+  await setSlot(db, DAY, "dinner", { state: "free", batchId: null }, NOW);
   assert.equal(await nextUp(db, TZ, NOW), null);
 
   const other = await withTuppers();
-  await skipTupper(other, DAY, DAY, 1, NOW);
+  const [stock] = await loadStock(other);
+  await addMove(other, { batchId: stock.batch.id, kind: "eat", portions: 2, atMs: NOW, timeZone: TZ });
   assert.equal(await nextUp(other, TZ, NOW), null);
 });
 

@@ -1,5 +1,8 @@
 import { lazy, type ComponentType } from "react";
 
+/** Today is in the first bundle: it is what opens. */
+export { TodayScreen } from "../screens/today/TodayScreen";
+
 /**
  * Every screen but the Dashboard, loaded on first use: the app starts with a third of its code
  * (the Claude SDK alone was half the bundle). preloadScreens() fetches the rest once the
@@ -18,23 +21,22 @@ function screen<P extends object>(loader: () => Promise<ComponentType<P>>) {
   return Object.assign(Screen, { load });
 }
 
-export const ChatScreen = screen(() => import("../screens/chat/ChatScreen").then((m) => m.ChatScreen));
 export const MealPrepScreen = screen(() => import("../screens/mealprep/MealPrepScreen").then((m) => m.MealPrepScreen));
-export const FoodScreen = screen(() => import("../screens/food/FoodScreen").then((m) => m.FoodScreen));
+export const FoodHome = screen(() => import("../screens/food/FoodHome").then((m) => m.FoodHome));
+export const MeHome = screen(() => import("../screens/me/MeHome").then((m) => m.MeHome));
+export const FeelScreen = screen(() => import("../screens/feel/FeelScreen").then((m) => m.FeelScreen));
 /** Quick add: the phone's Add sheet and Today's bar on a wide screen (screens/add). */
 export const QuickAdd = screen(() => import("../screens/add/QuickAdd").then((m) => m.QuickAdd));
-export const QuickLog = screen(() => import("../screens/add/QuickLog").then((m) => m.QuickLog));
 /** First run: connect the data and Coach, then units, body and targets (screens/start). */
 export const FirstRun = screen(() => import("../screens/start/FirstRun").then((m) => m.FirstRun));
 export const SettingsScreen = screen(() => import("../screens/settings/SettingsScreen").then((m) => m.SettingsScreen));
 export const TargetsPage = screen(() => import("../screens/me/TargetsPage").then((m) => m.TargetsPage));
 export const MeScreen = screen(() => import("../screens/me/MeScreen").then((m) => m.MeScreen));
-export const JournalScreen = screen(() => import("../screens/journal/JournalScreen").then((m) => m.JournalScreen));
 export const LogsScreen = screen(() => import("../screens/logs/LogsScreen").then((m) => m.LogsScreen));
 /** The web app's first screen; on the phone it is part of You > Sync & devices. */
 export const ConnectPanel = screen(() => import("../screens/cloudsync/ConnectPanel").then((m) => m.ConnectPanel));
 
-const ALL = [ChatScreen, MealPrepScreen, FoodScreen, SettingsScreen, MeScreen, JournalScreen, LogsScreen];
+const ALL = [MealPrepScreen, FoodHome, MeHome, FeelScreen, SettingsScreen, MeScreen, LogsScreen];
 
 /**
  * Fetch the other screens once the Dashboard shows its first numbers (mark even:dashboard-ready),

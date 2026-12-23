@@ -16,6 +16,7 @@ import { logDrink, saveDrinkType } from "../../src/domain/alcohol/alcohol";
 import { addMove, logBatch, saveMealPrep, DEFAULT_MEAL_PREP } from "../../src/domain/mealprep/mealPrep";
 import { addShoppingItem, listShopping, setShoppingChecked } from "../../src/domain/mealprep/shopping";
 import { addTrip } from "../../src/domain/mealprep/spending";
+import { renameList } from "../../src/domain/mealprep/lists";
 import { insertGoal } from "../../src/domain/journal/journal";
 import { addMeasurement, saveDayNote } from "../../src/domain/journal/entries";
 import { saveProfile } from "../../src/domain/settings/profile";
@@ -325,6 +326,8 @@ async function seed(db: SqlDriver) {
     await addShoppingItem(db, { name, quantity, unit }, now);
   }
   for (const i of (await listShopping(db)).slice(0, 2)) await setShoppingChecked(db, i.id, true, now);
+  // 2.0: lists have names.
+  await renameList(db, null, "Weekly shop", now);
 
   // Claude: a dummy key (in the browser's memory store, never sent: the capture sends no message) and one conversation.
   // ?coach=off removes the key (the browser may keep one from an earlier load), to see the app with

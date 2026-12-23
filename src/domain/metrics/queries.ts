@@ -1,5 +1,6 @@
 import type { DailyAgg, MetricCategory } from "./catalog.js";
 import type { SqlDriver } from "../../db/driver.js";
+import { applyOverrides, weightDayOverrides } from "../me/weightOverride.js";
 
 export interface DayValue {
   metric: string;
@@ -81,6 +82,10 @@ export async function dailySeries(db: SqlDriver, metric: string, from: string, t
     }
     s.points.push({ day: r.local_day, value: pickDaily(r, r.daily_agg), partial: r.partial === 1 });
   }
+  const over = await weightDayOverrides(db, metric, from, to);
+  if (over.size)
+    for (const s of bySeries.values())
+      s.points = s.points.flatMap((p) => (!over.has(p.day) ? [p] : over.get(p.day) === null ? [] : [{ ...p, value: over.get(p.day)! }]));
   return [...bySeries.values()];
 }
 
@@ -161,5 +166,7 @@ export async function metricsDays(
     if (!m.values.has(r.day)) m.values.set(r.day, r.v);
     if (r.agg === "sum") m.summed = true;
   }
+  // The owner's corrected weigh-ins win over the scale's (domain/me/weight.ts).
+  for (const [metric, m] of out) applyOverrides(m.values, await weightDayOverrides(db, metric, from, to));
   return out;
 }
