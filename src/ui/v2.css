@@ -1753,3 +1753,6 @@ button.v-year-tile {
   font-size: 16px;
   color: var(--v-ink);
 }
+.v-btn-2.v-wide {
+  width: 100%;
+}
