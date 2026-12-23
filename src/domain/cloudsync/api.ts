@@ -4,6 +4,7 @@ import type {
   AdminDevice,
   AdminInvite,
   AuditEntry,
+  BackupInfo,
   McpGrant,
   ServiceHealth,
   DeviceKind,
@@ -105,6 +106,12 @@ export function syncApi(baseUrl: string, fetchFn: typeof fetch = (...a) => fetch
     pull: (after: number, limit: number) => call<PullResult>("GET", `/v1/pull?${page(after, limit)}`),
     pullNewest: (after: number, before: number | null, limit: number, tbl?: string) =>
       call<PullResult>("GET", `/v1/pull/newest?${page(after, limit)}${before === null ? "" : `&before=${before}`}${tbl ? `&tbl=${tbl}` : ""}`),
+
+    // Backups kept in the account (2.0): the encrypted file, opaque to the server
+    backups: () => call<BackupInfo[]>("GET", "/v1/backups"),
+    putBackup: (blob: string) => call<BackupInfo>("POST", "/v1/backups", { blob }),
+    getBackup: (id: string) => call<{ blob: string }>("GET", `/v1/backups/${encodeURIComponent(id)}`),
+    removeBackup: (id: string) => call<{ ok: true }>("DELETE", `/v1/backups/${encodeURIComponent(id)}`),
 
     friends: () => call<Friend[]>("GET", "/v1/friends"),
     friendInvite: () => call<{ code: string; expiresAt: number }>("POST", "/v1/friends/invites"),

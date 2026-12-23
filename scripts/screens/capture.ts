@@ -167,384 +167,282 @@ interface Screen {
 }
 
 /**
- * A section, from Android's tab bar or the web app's side menu (by its data-area). Meal prep,
- * Journal and You are not in the phone's default tab bar: You opens from the picture on Today, the
- * other two from You's menu.
+ * A tab (2.0: Today, Food, Meal prep): the tab bar on a phone, the side menu on a wide screen.
+ * Weight and activities open from the picture on Today, Settings from the gear.
  */
-const section = async (p: Page, id: string) => {
-  const direct = `.tabbar [data-area="${id}"], .sidenav [data-area="${id}"]`;
-  if (await p.evaluate<boolean>(`!!document.querySelector(${JSON.stringify(direct)})`)) return p.click(direct);
-  await p.click('.tabbar [data-area="today"]');
-  await p.click(".profile-button");
-  const row = { activity: "Activity and sleep", prep: "Meal prep", journal: "Journal" }[id];
-  if (id !== "you" && !row) throw new Error(`No way into section ${id}`);
-  if (row) await p.click(".menu-row", row);
+const tab = async (p: Page, label: string) => {
+  if (await p.evaluate<boolean>("!!document.querySelector('.v-tabbar')")) return p.click(".v-tabbar button", label);
+  await p.click(".sidenav-item", label);
 };
-const sub = (p: Page, label: string) => p.click(".tabs.sub button", label);
-/** A page of You from its menu (back to the menu first when a page is open). */
+const seg = (p: Page, label: string) => p.click(".v-seg button", label);
+/** Back to a screen's parent when its back button is there, so each capture starts from a known place. */
+const back = async (p: Page) => {
+  if (await p.evaluate<boolean>(`!!document.querySelector('[aria-label^="Back to"]')`)) await p.click('[aria-label^="Back to"]');
+};
+const closeSheet = async (p: Page) => {
+  if (await p.evaluate<boolean>("!!document.querySelector('.v-sheet-above')")) await p.click(".v-sheet-above");
+};
+/** A page of Settings from its menu (back to the menu first when a page is open). */
 const settings = async (p: Page, label: string) => {
-  if (await p.evaluate<boolean>(`!!document.querySelector('[aria-label="Back to You"]')`)) await p.click('[aria-label="Back to You"]');
-  await p.click(".menu-row", label);
+  if (await p.evaluate<boolean>(`!!document.querySelector('[aria-label="Back to Settings"]')`)) await p.click('[aria-label="Back to Settings"]');
+  if (!(await p.evaluate<boolean>("!!document.querySelector('.v-settings-row')"))) {
+    await tab(p, "Today");
+    await p.click('[aria-label="Settings"]');
+  }
+  await p.click(".v-settings-row", label);
 };
+const WIDE: Viewport = { width: 1440, height: 900, mobile: false };
+const LAPTOP: Viewport = { width: 1280, height: 800, mobile: false };
+const TABLET: Viewport = { width: 1024, height: 768, mobile: true };
 
 const SCREENS: Screen[] = [
   {
-    id: "dashboard-day",
+    id: "today-day",
     tab: "Today",
-    title: "Day",
+    title: "Today",
     about:
-      "A greeting with the date (‹ › to other days) and the period (Day, Week, Month). Quick add: type what you ate or drank and it is logged here, nothing leaves the device. The calorie balance ring with protein, carbs and fat left; what is next from the meal prep plan, eaten in one tap with undo; recovery from the watch (sleep, resting heart rate, Body Battery); so far today (meals, drinks, weight); steps for the week; what Coach noticed while Coach is on; the pinned charts.",
-    go: (p) => section(p, "today"),
+      "The ring of calories left (food and drinks against the target) beside protein, carbs and fat; tonight's portion from the meal prep plan with I ate it; the latest entry; How are you? (mood and energy, saved at the second tap); the open shopping list; eaten against burned through the day; and steps, sleep, Body Battery and resting heart rate against their usual range.",
+    go: (p) => tab(p, "Today"),
   },
   {
-    id: "dashboard-week",
+    id: "today-week",
     tab: "Today",
-    title: "Week",
-    about:
-      "Last full week: the rings show daily averages; each tile is the daily average with the total and the days with data under it, intensity minutes against 150 a week, recovery as daily averages with a line per day. Steps per day (tap a day to open it) and calories in and out against the calorie target.",
-    go: async (p) => {
-      await p.click(".segmented button", "Week");
-      await p.click('[aria-label="Previous week"]');
-    },
+    title: "7 days",
+    about: "One row per day: calories against the target, steps and sleep. Choose dates opens the calendar: the second day tapped shows the range.",
+    go: (p) => seg(p, "7 days"),
   },
   {
-    id: "dashboard-month",
+    id: "today-month",
     tab: "Today",
-    title: "Month",
-    about: "The same figures for a calendar month: daily averages and totals, and the charts per day.",
-    go: (p) => p.click(".segmented button", "Month"),
+    title: "4 weeks",
+    about: "Week by week, each opening to its days.",
+    go: (p) => seg(p, "4 weeks"),
   },
   {
-    id: "activity",
-    tab: "Activity",
-    title: "Activity",
-    about:
-      "In the tab bar (or Meal prep there instead, as chosen in You > About). The last 7 days and last night's sleep, then every number the watch sent today: a tap on one opens its last 30 days and where today sits against your usual range. Then the last 30 days against the 30 before, your sports, and the workouts from the Garmin sync or export: a sport filter, training time per week for 12 weeks (tap a week for its sessions), totals per sport (tap one to filter), longest sessions, and every session by month, ten at a time. A session opens to what the watch measured beyond the basics: max heart rate, climb, training effect, VO2 max (one opened here).",
-    go: async (p) => {
-      await p.click(".segmented button", "Day");
-      await section(p, "activity");
-      await p.click("details.workout-more > summary");
-    },
+    id: "today-year",
+    tab: "Today",
+    title: "Year",
+    about: "The calendar year as tiles, starting at the first food entry.",
+    go: (p) => seg(p, "Year"),
   },
   {
-    id: "activity-number",
-    tab: "Activity",
-    title: "A watch number",
-    about:
-      "A number from the watch, tapped: its last 30 days as bars with today picked, and one sentence on where today sits against your usual range (the middle half of the days before). Worked out on the phone; the close button or another tap folds it away.",
-    go: async (p) => {
-      await p.click(".synced-cell");
-      await p.waitFor("!!document.querySelector('.metric-detail')", "a watch number's page");
-    },
-  },
-  {
-    id: "profile-goals",
-    tab: "You",
-    title: "Targets",
-    about:
-      "How many goals are met of those with data today; the daily nutrition targets (set in the food log) together in one card, each with today against its limit and the last days met; every other goal with its progress, last 7 days and streak, delete behind an icon; Add a goal folded away.",
-    go: async (p) => {
-      await section(p, "you");
-      await settings(p, "Targets");
-    },
-  },
-  {
-    id: "journal-checkin",
-    tab: "Journal",
-    title: "Check-in",
-    about:
-      "How is today: mood and energy as word chips (Very low to Very good) beside a note for the day, saved with its button; mood and energy over 30 days; the last 30 days of notes, tap one to open it.",
-    go: (p) => section(p, "journal"),
-  },
-  {
-    id: "journal-measurements",
-    tab: "Journal",
-    title: "Measurements",
-    about:
-      "Add weight, body fat, waist, blood pressure, resting heart rate, glucose, a supplement or a symptom, with the day and time. One card per kind with the latest value and a trend; open it for the 90-day chart and every entry, with delete and undo.",
-    go: async (p) => {
-      await p.click(".segmented button", "Measurements");
-      await p.click(".kind-head", "Weight");
-    },
-  },
-  {
-    id: "chat",
-    tab: "Coach",
-    title: "Conversation",
-    about:
-      "A conversation with Claude. History lists past chats; New starts one. Permissions and changes Claude wants to save are asked in line, with undo afterwards.",
-    go: async (p) => {
-      await section(p, "coach");
-      await p.waitFor("!!document.querySelector('.composer')", "the chat");
-      await p.click(".topbar button", "History");
-      await p.click(".chat-list .link");
-    },
-  },
-  {
-    id: "chat-billing-error",
-    tab: "Coach",
-    title: "Error: out of API credits",
-    about:
-      "When the Anthropic account has no credit left, the chat shows a plain card instead of the API's JSON: Add credits (the Console billing page), Try again, Claude settings, Dismiss. The raw reply and request id stay under Technical details. Captured with a stubbed reply: no request leaves the PC.",
-    go: async (p) => {
-      await p.click(".topbar button", "New");
-      await p.evaluate<boolean>(
-        `(() => { const t = document.querySelector('textarea[aria-label="Message"]'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set; set.call(t, "How did I sleep this week?"); t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`,
-      );
-      await p.click('[aria-label="Send"]');
-      await p.waitFor("!!document.querySelector('.card.chat-error')", "the chat error card");
-      await p.click(".card.chat-error summary", "Technical details");
-    },
-  },
-  {
-    id: "chat-photo",
-    tab: "Coach",
-    title: "New chat, adding a photo or a file",
-    about:
-      "Quick prompts to start from. The paperclip offers Take a photo (the camera), Attach an image (the gallery, several at once) or Attach a file (a PDF or a CSV, TXT or JSON file). The microphone dictates into the message box where the phone has a speech recognizer.",
-    go: async (p) => {
-      await p.click(".topbar button", "New");
-      await p.click('[aria-label="Add a photo or a file"]');
-    },
-  },
-  {
-    id: "mealprep-log",
-    tab: "Food and drinks",
+    id: "food-day",
+    tab: "Food",
     title: "Food",
     about:
-      "One day's log, today by default (‹ › to any past day, which can be logged to). What is left of the day: calories across the top, protein (still to go), carbs and fat, each with a bar toward its target, and the calories split by macro; daily targets for all four (macros can be filled from the kcal). One tap to eat a meal prep portion from the fridge or a meal eaten often, Log a meal (time optional, with a photo), and the day's entries by meal; an entry's edit can move it to another time or day.",
-    go: (p) => section(p, "food"),
+      "The day's total against the target with the macros, then every entry stacked by its calories, food in orange and drinks in brown. Tap one to change its numbers (they save by themselves), its day and time, or remove it with Undo. Search finds anything logged and opens its day.",
+    go: async (p) => {
+      await seg(p, "Today");
+      await tab(p, "Food");
+    },
   },
   {
-    id: "mealprep-plan",
-    tab: "Meal prep",
-    title: "Plan",
+    id: "food-entry",
+    tab: "Food",
+    title: "An entry",
     about:
-      "The second group opens on the tupper plan: days covered and tuppers in stock, tuppers a day (1 or 2), the next defrost, then this week (‹ › for the next three) with the tupper eaten each day (from the fridge or thawed) and the night to take each out of the freezer, the days with nothing folded into one row, and what to cook next with a button that puts it on the shopping list. On a wide screen the days are a two-week calendar beside the shopping list.",
-    go: (p) => section(p, "prep"),
+      "Calories, protein, carbs and fat save as they are typed; the day and time open the shared calendar and clock; Change for the name; Remove with Undo.",
+    go: (p) => p.click(".v-stack-label"),
   },
   {
-    id: "mealprep-stock",
+    id: "food-week",
+    tab: "Food",
+    title: "7 days",
+    about: "Calories and macros a day; a tap opens that day.",
+    go: async (p) => {
+      await closeSheet(p);
+      await seg(p, "7 days");
+    },
+  },
+  {
+    id: "mealprep-ready",
     tab: "Meal prep",
-    title: "Stock",
+    title: "Ready",
     about:
-      "Fridge, freezer and days covered as tiles, what needs doing (eat soon, defrosting), the next 14 days as a strip colored by batch (Plan › opens them day by day), then each batch with a bar of where its portions are and Eat / Freeze / Defrost for a chosen number. Eating writes the food log.",
-    go: (p) => sub(p, "Stock"),
+      "Lunch and dinner for five days: the portion that spoils first goes first, frozen ones (the snowflake) fill the rest with the day to take them out. Tap a free meal to fill it, a planned one for its portion, hold and drag one to another day. Spare lists portions with no meal; Cook next puts a recipe on a shopping list.",
+    go: async (p) => {
+      await seg(p, "Day");
+      await tab(p, "Meal prep");
+      await seg(p, "Ready");
+    },
+  },
+  {
+    id: "mealprep-portion",
+    tab: "Meal prep",
+    title: "A portion",
+    about:
+      "In the fridge or frozen first, its macros and what it leaves for today, then I ate it (also in Food), Freeze or Thaw, Leave free and Throw away, each with Undo.",
+    go: (p) => p.click(".v-meal.v-filled"),
   },
   {
     id: "mealprep-recipes",
     tab: "Meal prep",
     title: "Recipes",
     about:
-      "Recipes with what a portion holds, shelf life, tags and ingredients, and Edit, Cook (records a batch into Stock) and Duplicate. Set batches with the steppers and add every ingredient to the shopping list in one go; the result links on to the list or to Stock.",
-    go: (p) => sub(p, "Recipes"),
+      "Each recipe with what a portion holds and how long it keeps. I cooked it saves at once, 4 in the fridge and the rest frozen; Fridge or freezer moves the split with a slider.",
+    go: async (p) => {
+      await closeSheet(p);
+      await seg(p, "Recipes");
+    },
   },
   {
     id: "mealprep-shopping",
     tab: "Meal prep",
     title: "Shopping",
     about:
-      "The supermarket in the order it happens: the shopping list (add, tick off, share, Add from recipes), what was paid (supermarket, amount, day; saving clears the ticked items), then the month's spending against the month before, per supermarket, the last six months, and each shop with delete and undo.",
-    go: (p) => sub(p, "Shopping"),
+      "Several lists with a name, each saying how many things are left to buy; New list, then the year's spending with a bar per month and the trips, each ready to change.",
+    go: (p) => seg(p, "Shopping"),
   },
   {
-    id: "alcohol",
-    tab: "Food and drinks",
-    title: "Drinks",
-    about:
-      "Log a drink first: favourites with how often each was had in 7 days and a +1, and a one-off drink for anything else (a phone opens its form, a wide screen keeps it beside). Then the period's drinks, kcal, money and weight without alcohol, and the drinks logged, each with a pencil to change it and a bin. On a wide screen the favourites sit beside the list; on a phone Favourites › opens them.",
-    go: async (p) => {
-      await section(p, "food");
-      await sub(p, "Drinks");
-    },
-  },
-  {
-    id: "alcohol-favourites",
-    tab: "Food and drinks",
-    title: "Drinks: Favourites",
-    about: "The favourites on a phone: each with Edit, New favourite and the currency. Drinks already logged keep their own values.",
-    go: (p) => p.click("button", "Manage ›"),
-  },
-  {
-    id: "add",
+    id: "weight",
     tab: "Today",
-    title: "Add",
+    title: "Weight",
     about:
-      "The ink green button in the middle of the tab bar: a sheet with the places to log food, a drink, a check-in or a weight, and Tell Coach while Coach is on. Escape, the scrim or a choice closes it.",
+      "From the picture on Today. The month or year as a line and every weigh-in; tap one to change its kilos, day or time, or remove it. A correction wins over Garmin, also after the next sync.",
     go: async (p) => {
-      await section(p, "today");
-      await p.click(".tabbar-add");
+      await tab(p, "Today");
+      await p.click('[aria-label="Your weight and activities"]');
+      await seg(p, "Weight");
     },
+  },
+  {
+    id: "activities",
+    tab: "Today",
+    title: "Activities",
+    about: "7 days, 4 weeks or the year: each run as pace against distance, and every workout; a tap opens what the watch measured.",
+    go: (p) => seg(p, "Activities"),
   },
   {
     id: "settings-menu",
-    tab: "You",
-    title: "You: Menu",
-    about: "Every page in three groups, each row saying what is inside; the Profile row shows the profile picture. Tapping Settings again comes back here.",
+    tab: "Settings",
+    title: "Settings",
+    about:
+      "From the gear on Today: Profile, Targets, How I feel and Friends, then Connections, Sync and devices, Privacy and data, and About, each saying where it stands. A banner asks for a backup when one is due.",
     go: async (p) => {
-      await p.click(".sheet-scrim");
-      await section(p, "you");
+      await back(p);
+      await p.click('[aria-label="Settings"]');
     },
   },
   {
-    id: "settings-profile",
-    tab: "You",
-    title: "Profile",
+    id: "settings-targets",
+    tab: "Settings",
+    title: "Targets",
     about:
-      "Google account, the profile picture (chosen from the phone), the owner's profile and the estimates it allows (BMI, BMR, daily energy, calorie and protein targets).",
-    go: (p) => settings(p, "Profile"),
+      "Calories, macros, steps and drinks with minus and plus, saved by themselves; then goals to choose from, sleep, runs and km a week, groceries a month among them.",
+    go: (p) => settings(p, "Targets"),
   },
   {
-    id: "settings-connections",
-    tab: "You",
-    title: "Connections",
-    about:
-      "One card per connection, the Garmin sync built like the Claude one: how to get a key, then Connect (checked with Garmin before it is saved), or once connected the key, last sync and Disconnect; the 3-day reminder switch, Garmin history (import the export ZIP on the phone, what was imported per kind), and Claude: API key (the Chat tab) or Claude connector (Claude's own apps on the Claude plan; the Chat tab is hidden), here on the API key. How-tos fold away.",
-    go: (p) => settings(p, "Connections"),
+    id: "settings-feel",
+    tab: "Settings",
+    title: "How I feel",
+    about: "A month at a time, mood over energy for each day; tap a day to change it.",
+    go: (p) => settings(p, "How I feel"),
   },
   {
     id: "settings-privacy",
-    tab: "You",
-    title: "Privacy & data",
+    tab: "Settings",
+    title: "Privacy and data",
     about:
-      "What Claude may see as four switches, what was sent (the last 5), what is stored on the phone (empty kinds in one line), and the encrypted backup with its age, then restore. Password fields have Show and Clear buttons.",
-    go: (p) => settings(p, "Privacy and data"),
-  },
-  {
-    id: "settings-about",
-    tab: "You",
-    title: "About",
-    about: "The Even logo and name, app version, build, platform, database schema and chat model.",
-    go: (p) => settings(p, "About"),
-  },
-  {
-    id: "menu",
-    tab: "Web app",
-    web: true,
-    title: "Side menu (phone)",
-    about:
-      "The five sections in a side menu. On a phone held upright it is out of sight: the menu button at the top of each tab slides it in over the page, and a choice, a tap outside or Escape closes it.",
+      "What Claude may see, what was sent, and the backup: Never, Daily, Weekly or Monthly, kept in the Even account encrypted on the phone, Back up now, Restore and the password.",
     go: async (p) => {
-      await section(p, "today");
-      await p.click(".menu-button");
+      await back(p);
+      await settings(p, "Privacy and data");
     },
   },
   {
-    id: "wide-dashboard-day",
+    id: "settings-about",
+    tab: "Settings",
+    title: "About",
+    about: "The Even logo and name, app version, build, platform and database schema.",
+    go: (p) => settings(p, "About"),
+  },
+  {
+    id: "wide-today",
     tab: "Web app",
     web: true,
     title: "Today on a computer",
     about:
-      "From 48rem wide the menu stays docked on the left, with its labels from 75rem; the button at its top narrows it to icons and back, and the choice is kept. The Dashboard sets the period controls in one row and its sections in two columns.",
-    viewport: { width: 1440, height: 900, mobile: false },
-    go: async (p) => {
-      await section(p, "today");
-      await p.click(".segmented button", "Day");
-    },
+      "From 52rem of page the header is one row (who and the buttons, the period, the dates) and the day two columns: the ring, tonight's portion, How are you and Shopping on the left; eaten against burned and the watch numbers on the right.",
+    viewport: WIDE,
+    go: (p) => tab(p, "Today"),
   },
   {
-    id: "wide-dashboard-week",
+    id: "laptop-today",
     tab: "Web app",
     web: true,
-    title: "Week on a computer",
-    about: "The week's charts sit in the first column under the rings, recovery and the rest beside them.",
-    viewport: { width: 1440, height: 900, mobile: false },
-    go: async (p) => {
-      await p.click(".segmented button", "Week");
-    },
+    title: "Today on a laptop",
+    about: "1280 by 800: the same two columns, the day above the fold.",
+    viewport: LAPTOP,
+    go: (p) => tab(p, "Today"),
   },
   {
-    id: "wide-chat",
+    id: "tablet-today",
     tab: "Web app",
     web: true,
-    title: "Coach on a computer",
-    about: "The conversations on the left, the chat in the middle, and on the right today's numbers, what Claude may see and the last send.",
-    viewport: { width: 1440, height: 900, mobile: false },
-    go: async (p) => {
-      await section(p, "coach");
-    },
+    title: "Today on a tablet",
+    about: "1024 by 768: the menu narrows to icons and the page keeps its two columns.",
+    viewport: TABLET,
+    go: (p) => tab(p, "Today"),
   },
   {
-    id: "wide-mealprep-plan",
+    id: "wide-food",
     tab: "Web app",
     web: true,
-    title: "Tupper plan on a computer",
-    about:
-      "The four tiles in a row, the next 14 days as a two-week calendar (the days with nothing spread over their columns), Cook next beside the shopping list.",
-    viewport: { width: 1440, height: 900, mobile: false },
+    title: "Food on a computer",
+    about: "The day's total and macros with the add panel always open on the left (no Add sheet), the entries stacked by calories on the right.",
+    viewport: WIDE,
+    go: (p) => tab(p, "Food"),
+  },
+  {
+    id: "wide-mealprep",
+    tab: "Web app",
+    web: true,
+    title: "Meal prep on a computer",
+    about: "The five days run across like a week planner, lunch and dinner as rows; Spare and Cook next under them.",
+    viewport: WIDE,
     go: async (p) => {
-      await section(p, "prep");
-      await sub(p, "Plan");
+      await tab(p, "Meal prep");
+      await seg(p, "Ready");
     },
   },
   {
-    id: "wide-mealprep-shopping",
+    id: "wide-shopping",
     tab: "Web app",
     web: true,
     title: "Shopping on a computer",
-    about: "The list, what was paid and the month's spending side by side, the six months and the shops under them.",
-    viewport: { width: 1440, height: 900, mobile: false },
+    about: "The lists and the spending on the left; the one with something to buy opens beside them.",
+    viewport: WIDE,
+    go: (p) => seg(p, "Shopping"),
+  },
+  {
+    id: "wide-weight",
+    tab: "Web app",
+    web: true,
+    title: "Weight on a computer",
+    about: "The line on the left, every weigh-in beside it.",
+    viewport: WIDE,
     go: async (p) => {
-      await sub(p, "Shopping");
+      await p.click(".sidenav-item", "Activities and weight");
+      await seg(p, "Weight");
     },
   },
   {
-    id: "wide-alcohol",
+    id: "wide-feel",
     tab: "Web app",
     web: true,
-    title: "Drinks on a computer",
-    about: "Week, month or year with what it adds up to, beside the one-off form and the favourites, then the drinks.",
-    viewport: { width: 1440, height: 900, mobile: false },
-    go: async (p) => {
-      await section(p, "food");
-      await sub(p, "Drinks");
-    },
+    title: "How I feel on a computer",
+    about: "Last month beside this one, so a bad week across the turn of a month reads in one look.",
+    viewport: WIDE,
+    go: (p) => p.click(".sidenav-item", "How I feel"),
   },
   {
     id: "wide-settings",
     tab: "Web app",
     web: true,
-    title: "You on a computer",
-    about: "The menu stays on the left with where each page stands; beside it every page at a glance until one is picked.",
-    viewport: { width: 1440, height: 900, mobile: false },
-    go: async (p) => {
-      await section(p, "you");
-    },
-  },
-  {
-    id: "wide-settings-about",
-    tab: "Web app",
-    web: true,
-    title: "About on a computer",
-    about: "A page opens beside the menu, which marks it.",
-    viewport: { width: 1440, height: 900, mobile: false },
-    go: async (p) => {
-      await p.click(".menu-row", "About");
-    },
-  },
-  {
-    id: "tablet-dashboard",
-    tab: "Web app",
-    web: true,
-    title: "Today on a tablet",
-    about:
-      "Between 48rem and 75rem the docked menu shows icons only (the labels stay for screen readers and show on hover); from 60rem the Dashboard has two columns.",
-    viewport: { width: 1024, height: 768, mobile: true },
-    go: async (p) => {
-      await section(p, "today");
-      await p.click(".segmented button", "Day");
-    },
-  },
-  {
-    id: "landscape-dashboard",
-    tab: "Web app",
-    web: true,
-    title: "Phone on its side",
-    about: "A phone turned on its side is wide enough for the docked menu as icons; the Dashboard stays in one column.",
-    viewport: { width: 844, height: 390, mobile: true },
-    go: async (p) => {
-      await section(p, "today");
-    },
+    title: "Settings on a computer",
+    about: "The menu on the left, Targets and the overview beside it until a page is picked.",
+    viewport: WIDE,
+    go: (p) => p.click(".sidenav-you"),
   },
 ];
 
@@ -574,7 +472,7 @@ async function capture(url: string, screens: Screen[]) {
       const p = page(chrome);
       await p.resize(PHONE);
       await chrome.send("Page.navigate", { url });
-      await p.waitFor("!!document.querySelector('.tabbar, .sidenav') && document.body.innerText.includes('Steps')", "the app");
+      await p.waitFor("!!document.querySelector('.v-tabbar, .sidenav') && !!document.querySelector('.v-ring, .v-empty')", "the app");
       await sleep(800);
       for (const s of screens) {
         await p.resize(s.viewport ?? PHONE);

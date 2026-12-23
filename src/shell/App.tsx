@@ -5,28 +5,25 @@ import { deviceFetch, garminFetch, isNative } from "../platform/device";
 import type { SqlDriver } from "../db/driver";
 import { openDatabase } from "../platform/openDatabase";
 import { takeOverOnReload } from "../platform/tabLock";
-import { DashboardScreen } from "../screens/dashboard/DashboardScreen";
 import type { MealPrepView } from "../screens/mealprep/MealPrepScreen";
-import type { FoodView } from "../screens/food/FoodScreen";
 import type { SettingsPage } from "../screens/settings/SettingsScreen";
-import { ProfileButton } from "../screens/dashboard/ProfileButton";
-import type { JournalView } from "../screens/journal/JournalScreen";
 import {
-  ChatScreen,
+  FeelScreen,
   FirstRun,
-  FoodScreen,
-  TargetsPage,
-  JournalScreen,
+  FoodHome,
   LogsScreen,
   MealPrepScreen,
+  MeHome,
   MeScreen,
   preloadScreens,
   QuickAdd,
-  QuickLog,
   SettingsScreen,
+  TargetsPage,
+  TodayScreen,
 } from "./screens";
+import { NoticeProvider } from "../ui/kit";
 import type { AddActions, Target } from "./target";
-import { disconnect, loadSession, type SyncSession } from "../domain/cloudsync/session";
+import { disconnect, loadSession, sessionApi, type SyncSession } from "../domain/cloudsync/session";
 import { today } from "../ui/common";
 import { loadGarminKey, removeLegacySecrets } from "../domain/settings/secrets";
 import { secretStore } from "../platform/secureStore";
@@ -43,11 +40,8 @@ import { throttle } from "../core/throttle";
 import { persistLogs } from "../domain/logs/store";
 import { DEFAULT_LOG_LEVEL } from "./logging";
 import { visibleTabs, type Tab } from "./tabs";
-import { storedTabSlot, TAB_SLOT_EVENT, type TabSlot } from "../ui/tabSlot";
-import { coachOn } from "../domain/chat/mode";
 import { loadIdentity } from "../domain/settings/profile";
 import { needsFirstRun } from "../domain/settings/onboarding";
-import { PageHeader } from "../ui/layout";
 import { PullToRefresh } from "../ui/PullToRefresh";
 import "../ui/ui.css";
 
@@ -63,20 +57,13 @@ const LIGHT_PULL_MIN_MS = 15_000;
 export function App({ target }: { target: Target }) {
   const [dbStatus, setDbStatus] = useState<DbStatus>({ state: "opening" });
   const [tab, setTab] = useState<Tab>("today");
-  const [foodView, setFoodView] = useState<FoodView>("log");
   const [mealPrepView, setMealPrepView] = useState<MealPrepView>("plan");
-  const [journal, setJournal] = useState<{ view: JournalView; day?: string }>({ view: "checkin" });
-  // Text from Today's quick add that Coach opens with, ready to send.
-  const [coachDraft, setCoachDraft] = useState<string | undefined>(undefined);
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null);
   // First run (Connect, About you, Targets): null until it is known whether this install needs it.
   const [firstRun, setFirstRun] = useState<boolean | null>(null);
   const [configured, setConfigured] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [version, setVersion] = useState(0);
-  // Coach, once this device has its own API key saved and it is not switched off (domain/chat/mode.ts).
-  const [chatOn, setChatOn] = useState(false);
-  const [slot, setSlot] = useState<TabSlot>(storedTabSlot);
   const [status, setStatus] = useState<LastSync | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const autoSynced = useRef(false);
@@ -123,20 +110,18 @@ export function App({ target }: { target: Target }) {
   useEffect(() => {
     if (db) void loadIdentity(db).then(setWho, (err) => log.warn("profile not read", { err }));
   }, [db, version]);
+  // The Even account's name, for the greeting when Profile has none (the owner's ask, 23 Dec 2026).
+  const [accountName, setAccountName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!session) return setAccountName(null);
+    void sessionApi(session, deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 30_000 }))
+      .me()
+      .then(
+        (me) => setAccountName(me.account.displayName || null),
+        (err) => log.warn("account name not read", { err }),
+      );
+  }, [session]);
 
-  // Read again after every change, so saving or removing the key, or the switch, shows or hides Coach.
-  useEffect(() => {
-    if (db) void coachOn(db, secretStore).then(setChatOn, (err) => log.warn("Claude mode not read", { err }));
-  }, [db, version]);
-  useEffect(() => {
-    if (!chatOn && tab === "coach") setTab("today");
-  }, [chatOn, tab]);
-  // You > About's tab bar choice redraws the bar at once.
-  useEffect(() => {
-    const onSlot = () => setSlot(storedTabSlot());
-    window.addEventListener(TAB_SLOT_EVENT, onSlot);
-    return () => window.removeEventListener(TAB_SLOT_EVENT, onSlot);
-  }, []);
   // The open section's colour for the whole page, the page wash behind the shell included (ui/areas.css).
   useEffect(() => {
     document.body.dataset.area = firstRun || dbStatus.state !== "ready" ? "today" : tab;
@@ -219,6 +204,8 @@ export function App({ target }: { target: Target }) {
       // Last, so what Garmin just brought in goes up in the same sync. A failure is kept for Settings > Sync.
       if (cloud && cloudSync) {
         await cloudSync.syncNow(db, cloud, { fetchFn, today: today(), onProgress: show }).catch((err) => log.warn("cloud sync failed", { err }));
+        // The backup due at the owner's frequency goes to the account, encrypted with their saved password.
+        await (await import("../domain/backup/accountBackups")).autoBackupIfDue(db, secretStore, cloud, { fetchFn });
       }
     } finally {
       setSyncing(false);
@@ -360,10 +347,13 @@ export function App({ target }: { target: Target }) {
             pushSettings();
           }}
           onConnected={() => void sync()}
-          onDone={() => {
+          onDone={(then) => {
             setFirstRun(false);
-            setTab("today");
             changed();
+            if (then) {
+              setSettingsPage(then);
+              setTab("you");
+            } else setTab("today");
           }}
         />
       </Suspense>
@@ -378,175 +368,109 @@ export function App({ target }: { target: Target }) {
     setSettingsPage(page);
     go("you");
   };
-  const openFood = (view: FoodView) => {
-    setFoodView(view);
-    go("food");
-  };
   const openPrep = (view: MealPrepView) => {
     setMealPrepView(view);
     go("prep");
-  };
-  const openJournal = (view: JournalView, day?: string) => {
-    setJournal({ view, day });
-    go("journal");
   };
   const syncButton = (
     <SyncButton status={status} configured={configured} syncing={syncing} nowMs={now} onSync={() => void sync()} onSetup={() => openYou("connections")} />
   );
   // Changes with every screen, so the new one animates in.
-  const screenKey =
-    tab === "you"
-      ? `you|${settingsPage}`
-      : tab === "prep"
-        ? `prep|${mealPrepView}`
-        : tab === "food"
-          ? `food|${foodView}`
-          : tab === "journal"
-            ? `journal|${journal.view}`
-            : tab;
-
-  // Coach with text to start from (quick add, Today); undefined while Coach is off.
-  const askCoach = chatOn
-    ? (draft?: string) => {
-        setCoachDraft(draft);
-        go("coach");
-      }
-    : undefined;
+  const screenKey = tab === "you" ? `you|${settingsPage}` : tab === "prep" ? `prep|${mealPrepView}` : tab;
   const { Frame } = target;
-  // What the phone's Add button offers (apps/android/AddSheet.tsx).
+  // 2.0 has no Add button: each section adds in place. The frame still takes the shape.
   const add: AddActions = {
-    food: () => openFood("log"),
-    drink: () => openFood("drinks"),
-    checkIn: () => openJournal("checkin"),
-    weight: () => openJournal("measurements"),
-    here: {
-      food: <QuickLog db={ready} kind="food" version={version} onChanged={changed} onMore={() => openFood("log")} />,
-      drink: <QuickLog db={ready} kind="drink" version={version} onChanged={changed} onMore={() => openFood("drinks")} />,
-      checkIn: <QuickLog db={ready} kind="checkIn" version={version} onChanged={changed} onMore={() => openJournal("checkin")} />,
-      weight: <QuickLog db={ready} kind="weight" version={version} onChanged={changed} onMore={() => openJournal("measurements")} />,
-    },
-    coach: chatOn ? () => go("coach") : undefined,
-    quick: <QuickAdd db={ready} version={version} onChanged={changed} onCoach={askCoach} />,
+    food: () => go("food"),
+    drink: () => go("food"),
+    checkIn: () => go("feel"),
+    weight: () => go("me"),
+    here: { food: null, drink: null, checkIn: null, weight: null },
+    quick: <QuickAdd db={ready} version={version} onChanged={changed} />,
   };
 
   return (
-    <Frame
-      tab={tab}
-      tabs={visibleTabs(chatOn, slot)}
-      add={add}
-      account={session ? { email: session.email, name: who.name, photo: who.photo, signOut: () => signOut(session) } : null}
-      onTab={(t) => {
-        // A section goes to its top level: You shows its menu, Coach opens without a quick add's text.
-        if (t === "you") setSettingsPage(null);
-        setCoachDraft(undefined);
-        go(t);
-      }}
-    >
-      {/* data-area: the section's own accent (ui/palette.css). "wide": a wide screen may spread every page into columns (the web app's styles). */}
-      <main className="shell with-nav wide" data-area={tab}>
-        <div key={screenKey} className="screen">
-          <Suspense>
-            {tab === "today" ? (
-              // Pulling Today down syncs, as the button does (without a Garmin key it just reloads the numbers).
-              <PullToRefresh onRefresh={configured ? () => void sync() : changed} busy={syncing} label={configured ? "sync" : "refresh"}>
-                <DashboardScreen
-                  db={ready}
-                  version={version}
-                  configured={configured}
-                  syncWarnings={status?.warnings ?? []}
-                  profile={<ProfileButton db={ready} version={version} onOpen={() => openYou(null)} />}
-                  // Today only: the bell (sync notices) beside the sync button (the owner's choice, 14 Nov 2026).
-                  sync={
-                    <>
-                      <NotificationBell db={ready} status={status} configured={configured} syncing={syncing} nowMs={now} onSync={() => void sync()} />
-                      {syncButton}
-                    </>
-                  }
-                  onChanged={changed}
-                  quickAdd={
-                    <Suspense>
-                      <QuickAdd db={ready} version={version} onChanged={changed} onCoach={askCoach} compact />
-                    </Suspense>
-                  }
-                  go={{
-                    logFood: () => openFood("log"),
-                    logDrink: () => openFood("drinks"),
-                    askClaude: askCoach,
-                    mealPrep: () => openPrep("stock"),
-                    profile: () => go("activity"),
-                    checkIn: (day) => openJournal("checkin", day),
-                    measurements: () => openJournal("measurements"),
-                  }}
-                />
-              </PullToRefresh>
-            ) : tab === "activity" ? (
-              <section>
-                <PageHeader title="Activity" subtitle="Workouts, steps and sleep from Garmin." />
-                <MeScreen db={ready} version={version} only="activity" onEditProfile={() => openYou("profile")} onChanged={changed} />
-              </section>
-            ) : tab === "journal" ? (
-              <section>
-                <PageHeader title="Journal" subtitle="A minute a day is plenty." />
-                <JournalScreen
-                  db={ready}
-                  version={version}
-                  view={journal.view}
-                  initialDay={journal.day}
-                  onView={(view) => setJournal({ view })}
-                  onChanged={changed}
-                />
-              </section>
-            ) : tab === "coach" ? (
-              <ChatScreen
-                db={ready}
-                secrets={secretStore}
-                version={version}
-                onChanged={changed}
-                onConnect={() => openYou("connections")}
-                onPrivacy={() => openYou("privacy")}
-                draft={coachDraft}
-              />
-            ) : tab === "food" ? (
-              <FoodScreen db={ready} view={foodView} onView={setFoodView} version={version} onChanged={changed} onStock={() => openPrep("stock")} />
-            ) : tab === "prep" ? (
-              <MealPrepScreen db={ready} view={mealPrepView} onView={setMealPrepView} version={version} onChanged={changed} />
-            ) : (
-              <SettingsScreen
-                db={ready}
-                secrets={secretStore}
-                isNative={isNative}
-                navListsAll={target.navListsAll}
-                tabBar={target.tabBar}
-                slot={slot}
-                version={version}
-                page={settingsPage}
-                onPage={setSettingsPage}
-                onChanged={() => {
-                  void refreshStatus();
-                  changed();
-                  pushSettings();
-                }}
-                onSync={() => sync()}
-                session={session ?? null}
-                onSession={connect}
-                onLink={(to) => go(to)}
-                onCoach={changed}
-                targets={
-                  <TargetsPage
+    <NoticeProvider>
+      <Frame
+        tab={tab}
+        tabs={visibleTabs()}
+        add={add}
+        account={session ? { email: session.email, name: who.name, photo: who.photo, signOut: () => signOut(session) } : null}
+        onTab={(t) => {
+          if (t === "you") setSettingsPage(null);
+          go(t);
+        }}
+      >
+        <main className="shell with-nav wide" data-area={tab}>
+          <div key={screenKey} className="screen">
+            <Suspense>
+              {tab === "today" ? (
+                // Pulling Today down syncs, as the button does (without a Garmin key it just reloads the numbers).
+                <PullToRefresh onRefresh={configured ? () => void sync() : changed} busy={syncing} label={configured ? "sync" : "refresh"}>
+                  <TodayScreen
                     db={ready}
                     version={version}
+                    sync={
+                      <>
+                        {syncButton}
+                        <NotificationBell db={ready} status={status} configured={configured} syncing={syncing} nowMs={now} onSync={() => void sync()} />
+                      </>
+                    }
+                    accountName={accountName}
+                    onMe={() => go("me")}
+                    onSettings={() => openYou(null)}
+                    onFood={() => go("food")}
+                    onShopping={() => openPrep("shopping")}
+                    onPrep={() => openPrep("plan")}
                     onChanged={changed}
-                    ask={askCoach ? () => askCoach("Suggest daily targets for me from my weight and activity.") : undefined}
-                    goals={<MeScreen db={ready} version={version} only="goals" onEditProfile={() => setSettingsPage("profile")} onChanged={changed} />}
                   />
-                }
-              />
-            )}
-          </Suspense>
-        </div>
-      </main>
-      <SpeedInsights />
-      <Analytics />
-    </Frame>
+                </PullToRefresh>
+              ) : tab === "me" ? (
+                <MeHome db={ready} version={version} accountName={accountName} onBack={() => go("today")} onChanged={changed} />
+              ) : tab === "feel" ? (
+                <FeelScreen db={ready} version={version} onBack={() => openYou(null)} onChanged={changed} />
+              ) : tab === "food" ? (
+                <FoodHome db={ready} version={version} onChanged={changed} />
+              ) : tab === "prep" ? (
+                <MealPrepScreen db={ready} view={mealPrepView} onView={setMealPrepView} version={version} onChanged={changed} />
+              ) : (
+                <div className="v-page v-wide">
+                  <SettingsScreen
+                    db={ready}
+                    secrets={secretStore}
+                    isNative={isNative}
+                    navListsAll={target.navListsAll}
+                    tabBar={target.tabBar}
+                    version={version}
+                    page={settingsPage}
+                    onPage={setSettingsPage}
+                    onBack={() => go("today")}
+                    onChanged={() => {
+                      void refreshStatus();
+                      changed();
+                      pushSettings();
+                    }}
+                    onSync={() => sync()}
+                    session={session ?? null}
+                    onSession={connect}
+                    onLink={(to) => go(to)}
+                    onCoach={changed}
+                    targets={
+                      <TargetsPage
+                        db={ready}
+                        version={version}
+                        onChanged={changed}
+                        goals={<MeScreen db={ready} version={version} only="goals" onEditProfile={() => setSettingsPage("profile")} onChanged={changed} />}
+                      />
+                    }
+                  />
+                </div>
+              )}
+            </Suspense>
+          </div>
+        </main>
+        <SpeedInsights />
+        <Analytics />
+      </Frame>
+    </NoticeProvider>
   );
 }

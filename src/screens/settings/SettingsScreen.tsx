@@ -5,7 +5,11 @@ import { deviceFetch } from "../../platform/device";
 import { AdminSettings } from "../admin/AdminSettings";
 import { FriendsSettings } from "../cloudsync/FriendsSettings";
 import { SyncSettings } from "../cloudsync/SyncSettings";
-import { MenuList, PageHeader, type MenuItem } from "../../ui/layout";
+import { type MenuItem } from "../../ui/layout";
+import { Icon, type IconName } from "../../ui/icons";
+import { fmtDM, Svg, Title } from "../../ui/kit";
+import { storedTheme } from "../../ui/theme";
+import { APP_VERSION } from "../../platform/buildInfo";
 import { LogsScreen } from "../logs/LogsScreen";
 import { Avatar } from "../me/avatar";
 import { AboutSettings } from "./AboutSettings";
@@ -13,15 +17,14 @@ import { ConnectionSettings } from "./ConnectionSettings";
 import { PrivacySettings } from "./PrivacySettings";
 import { rememberAdmin, wasAdmin } from "../../domain/settings/adminFlag";
 import { ProfileSettings } from "./ProfileSettings";
-import { backupDue, hints, useSettingsSummary } from "./summary";
+import { backupDue, useSettingsSummary } from "./summary";
 import { SettingsOverview } from "./SettingsOverview";
 import type { SecretStore } from "../../domain/settings/secrets";
-import type { TabSlot } from "../../ui/tabSlot";
 
 export type SettingsPage = "targets" | "profile" | "sync" | "friends" | "connections" | "privacy" | "logs" | "about" | "admin";
 
-/** Rows in You that open another section (Activity, Meal prep, Journal) rather than a page of You. */
-export type YouLink = "activity" | "journal" | "prep";
+/** Rows in Settings that open another section rather than a page of Settings: How I feel (2.0). */
+export type YouLink = "feel";
 
 interface Props {
   db: SqlDriver;
@@ -31,8 +34,6 @@ interface Props {
   navListsAll?: boolean;
   /** The target has a tab bar (Android): About offers the choice of its fourth button. */
   tabBar?: boolean;
-  /** Which section is in the tab bar's fourth button, so You links to the other one. Held by the shell. */
-  slot?: TabSlot;
   /** Bumped when data changes, so the menu shows a new profile picture. */
   version: number;
   /** The open page, or null for the menu. Owned by the app shell, so other tabs can open a page (Edit profile, Connect Claude). */
@@ -47,6 +48,8 @@ interface Props {
   onSession: (s: SyncSession | null) => void;
   /** Activity, Meal prep and Journal are sections of their own; their rows here open them. */
   onLink: (to: YouLink) => void;
+  /** Back to Today, from the menu. */
+  onBack?: () => void;
   /** The goals as You > Targets (MeScreen with only its goals). */
   targets: ReactNode;
   /** You > Connections' Coach switch changed: the shell shows or hides Coach. */
@@ -55,27 +58,25 @@ interface Props {
 
 export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouLink>[] }[] = [
   {
-    title: "Your health",
+    title: "You",
     items: [
       { id: "profile", label: "Profile", description: "Picture, name, body, units", icon: "user" },
       { id: "targets", label: "Targets", description: "Calories, protein, steps, drinks and your other goals", icon: "flame" },
+      { id: "feel", label: "How I feel", description: "Mood and energy, a month at a time", icon: "note" },
       { id: "friends", label: "Friends", description: "Who sees which daily numbers", icon: "user" },
-      { id: "activity", label: "Activity and sleep", description: "Workouts, steps and sleep from Garmin", icon: "pulse" },
-      { id: "prep", label: "Meal prep", description: "Plan, stock, shopping, recipes", icon: "mealprep" },
-      { id: "journal", label: "Journal", description: "Check-ins and measurements", icon: "book" },
     ],
   },
   {
     title: "Data",
     items: [
-      { id: "connections", label: "Connections", description: "Garmin, Coach and Claude", icon: "link" },
-      { id: "sync", label: "Sync & devices", description: "Account, phones, passphrase", icon: "sync" },
+      { id: "connections", label: "Connections", description: "Garmin and Claude", icon: "link" },
+      { id: "sync", label: "Sync and devices", description: "Account, phones, passphrase", icon: "sync" },
       { id: "privacy", label: "Privacy and data", description: "What Claude may see, backup", icon: "shield" },
     ],
   },
   {
     title: "App",
-    items: [{ id: "about", label: "About", description: "Version, build and platform", icon: "info" }],
+    items: [{ id: "about", label: "About", description: "Version and build", icon: "info" }],
   },
 ];
 
@@ -86,20 +87,16 @@ export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouL
 export const ADMIN_MENU: { title: string; items: MenuItem<SettingsPage | YouLink>[] } = {
   title: "Admin",
   items: [
-    { id: "admin", label: "Admin", description: "Invites, accounts, devices and the audit log. Never anyone's data", icon: "settings" },
+    { id: "admin", label: "Invite someone", description: "Send an invite to Even", icon: "settings" },
     { id: "logs", label: "Debug logs", description: "What the app did on this device, kept across runs, export them for Claude", icon: "bug" },
   ],
 };
 
 const LABEL = Object.fromEntries([...SETTINGS_MENU, ADMIN_MENU].flatMap((g) => g.items.map((i) => [i.id, i.label]))) as Record<SettingsPage | YouLink, string>;
-const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "activity" || id === "journal" || id === "prep";
+const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "feel";
 
-/**
- * Whether You lists a row. The web's side menu has every section, so You leaves out the links to
- * them (the owner's call, 8 Nov 2026). On the phone You is the only way into the sections the tab
- * bar leaves out, so it lists all but the one in the bar's fourth button (ui/tabSlot.ts).
- */
-export const youLinkShown = (id: SettingsPage | YouLink, navListsAll: boolean, slot: TabSlot): boolean => !isLink(id) || (!navListsAll && id !== slot);
+/** Whether Settings lists a row: every row, on every target, since 2.0 (How I feel opens only from here). */
+export const youLinkShown = (_id: SettingsPage | YouLink, _navListsAll?: boolean, _slot?: unknown): boolean => true;
 
 /**
  * A menu of pages: who you are, where data comes from and goes, what is kept and shared, the app
@@ -111,9 +108,8 @@ export function SettingsScreen({
   db,
   secrets,
   isNative,
-  navListsAll = false,
+  navListsAll: _navListsAll = false,
   tabBar = false,
-  slot = "activity",
   version,
   page,
   onPage,
@@ -124,6 +120,7 @@ export function SettingsScreen({
   onLink,
   targets,
   onCoach,
+  onBack,
 }: Props) {
   const summary = useSettingsSummary(db, secrets, version);
   const [admin, setAdmin] = useState(false);
@@ -146,38 +143,107 @@ export function SettingsScreen({
     return () => void (live = false);
   }, [db, session]);
 
-  // The Profile row shows the picture (or initials) once there is either, and every row where it stands.
-  const menu = admin ? [...SETTINGS_MENU, ADMIN_MENU] : SETTINGS_MENU;
-  const status = summary ? (hints(summary) as Partial<Record<SettingsPage | YouLink, string>>) : {};
-  const groups = menu.map((g) => ({
-    ...g,
-    items: g.items
-      .filter((i) => youLinkShown(i.id, navListsAll, slot))
-      .map((i) => ({
-        ...i,
-        hint: status[i.id],
-        picture: i.id === "profile" && summary && (summary.photo || summary.name) ? <Avatar photo={summary.photo} name={summary.name} size={36} /> : undefined,
-      })),
-  }));
-  const nudge = summary && backupDue(summary) && (
-    <div className="backup-nudge">
-      <span className="small">{summary.lastBackupMs ? "Last backup over a month ago." : "No backup yet."} Notes, logs and chats exist only on this phone.</span>
-      <button type="button" className="secondary" onClick={() => onPage("privacy")}>
-        Back up
-      </button>
+  const theme = storedTheme();
+  const row = (id: SettingsPage | YouLink): string | undefined => {
+    if (!summary) return undefined;
+    const sm = summary;
+    switch (id) {
+      case "profile":
+        return [sm.name?.split(" ")[0], sm.heightCm !== null && `${Math.round(sm.heightCm)} cm`].filter(Boolean).join(", ") || "Name, body, units";
+      case "targets":
+        return sm.calorieTarget !== null ? `${Math.round(sm.calorieTarget).toLocaleString("en-GB")} kcal a day` : "Calories and your goals";
+      case "feel":
+        return sm.lastCheckIn ? `Last check-in ${fmtDM(sm.lastCheckIn)}` : "No check-in yet";
+      case "friends":
+        return session ? "Who sees your days" : "Needs an Even account";
+      case "connections":
+        return sm.garmin === "connected" ? "Garmin connected" : sm.garmin === "needs_attention" ? "Garmin did not sync" : "Garmin not connected";
+      case "sync":
+        return session ? "Signed in" : "Not signed in";
+      case "privacy":
+        return sm.lastBackupMs
+          ? new Date(sm.lastBackupMs).toLocaleDateString("en-CA") === new Date().toLocaleDateString("en-CA")
+            ? "Backed up today"
+            : `Backed up ${fmtDM(new Date(sm.lastBackupMs).toLocaleDateString("en-CA"))}`
+          : "No backup yet";
+      case "about":
+        return `Version ${APP_VERSION}, ${theme === "system" ? "auto" : theme} theme`;
+      case "admin":
+        return "Invites and logs";
+      default:
+        return undefined;
+    }
+  };
+  const ICON: Record<string, IconName> = {
+    profile: "user",
+    targets: "flame",
+    feel: "note",
+    friends: "user",
+    connections: "link",
+    sync: "sync",
+    privacy: "shield",
+    about: "info",
+    admin: "settings",
+  };
+  const v2groups: { title: string; ids: (SettingsPage | YouLink)[] }[] = [
+    { title: "Your health", ids: ["profile", "targets", "feel", "friends"] },
+    { title: "Data", ids: ["connections", "sync", "privacy"] },
+    { title: "App", ids: admin ? ["about", "admin"] : ["about"] },
+  ];
+  const v2menu = (
+    <div className="v-settings-menu">
+      <div className="v-head">
+        {onBack && (
+          <button type="button" className="v-icon-btn" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
+            {Svg.back}
+          </button>
+        )}
+        <Title>Settings</Title>
+      </div>
+      {summary && backupDue(summary) && (
+        <div className="v-backup-banner">
+          <b>{summary.lastBackupMs ? "Last backup over a month ago" : "No backup yet"}</b>
+          <button type="button" className="v-btn" onClick={() => onPage("privacy")}>
+            Back up
+          </button>
+        </div>
+      )}
+      {v2groups.map((g) => (
+        <section key={g.title} aria-label={g.title}>
+          <h2 className="v-settings-title">{g.title}</h2>
+          <ul className="v-list">
+            {g.ids.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  className="v-settings-row"
+                  aria-current={id === page ? "page" : undefined}
+                  onClick={() => (isLink(id) ? onLink(id) : onPage(id))}
+                >
+                  <span className="v-settings-icon">
+                    {id === "profile" && summary?.photo ? <Avatar photo={summary.photo} name={summary.name} size={36} /> : <Icon name={ICON[id]} size={18} />}
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block" }}>{id === "admin" ? "Admin" : LABEL[id]}</span>
+                    <span className="v-muted v-ellipsis" style={{ display: "block", fontSize: 12 }}>
+                      {row(id)}
+                    </span>
+                  </span>
+                  <span className="v-chev">{Svg.chev}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
-
   return (
     <section className="settings-layout">
-      <div className={page === null ? "settings-menu" : "settings-menu wide-only"}>
-        <PageHeader title="You" />
-        {nudge}
-        <MenuList groups={groups} onOpen={(id) => (isLink(id) ? onLink(id) : onPage(id))} current={page} />
-      </div>
+      <div className={page === null ? "settings-menu" : "settings-menu wide-only"}>{v2menu}</div>
       <div className={page === null ? "settings-page wide-only" : "settings-page"}>
         {page === null ? (
-          // A wide screen opens You on Targets beside the menu (handoff 0.7); the overview follows.
+          // A wide screen opens Targets beside the menu (handoff 0.7); the overview follows.
           <>
             <h2 className="settings-page-title">Targets</h2>
             {targets}
@@ -185,10 +251,19 @@ export function SettingsScreen({
           </>
         ) : (
           <>
-            <div className="narrow-only">
-              <PageHeader title={LABEL[page]} onBack={() => onPage(null)} backLabel="You" />
+            <div className="narrow-only v-head">
+              <button type="button" className="v-icon-btn" aria-label="Back to Settings" onClick={() => onPage(null)} style={{ marginLeft: -10 }}>
+                {Svg.back}
+              </button>
+              <Title>{page === "admin" || page === "logs" ? "Admin" : LABEL[page]}</Title>
             </div>
             <h2 className="settings-page-title wide-only">{LABEL[page]}</h2>
+            {page === "admin" && admin && (
+              <button type="button" className="v-row-btn" style={{ marginBottom: 12 }} onClick={() => onPage("logs")}>
+                <span className="v-grow">Debug logs</span>
+                <span className="v-chev">{Svg.chev}</span>
+              </button>
+            )}
             {pageBody()}
           </>
         )}
@@ -220,7 +295,7 @@ export function SettingsScreen({
         version={version}
       />
     ) : page === "privacy" ? (
-      <PrivacySettings db={db} onChanged={onChanged} syncAccountId={session?.accountId ?? null} />
+      <PrivacySettings db={db} secrets={secrets} onChanged={onChanged} session={session} />
     ) : page === "logs" ? (
       admin && <LogsScreen db={db} />
     ) : page === "admin" ? (

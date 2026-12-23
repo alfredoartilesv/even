@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { Icon } from "../../ui/icons";
+import { fmtTime, Sheet, Svg } from "../../ui/kit";
 import type { LastSync } from "../../domain/sync/runSync";
 import { ago, freshness, markNoticeSeen, seenNotice, syncNotice } from "../../domain/sync/reminder";
 
@@ -49,11 +49,6 @@ export function SyncButton({ status, configured, syncing, nowMs, onSync, onSetup
 export function NotificationBell({ db, status, configured, syncing, nowMs, onSync }: Props & { db: SqlDriver | null }) {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
-  const wrap = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  // Where the panel goes: under the bell, right-aligned with it. It is drawn on the page itself
-  // (a portal), because the header's fade mask would hide anything hanging below the header.
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
   const notice = syncNotice(status, configured, nowMs);
   const fresh = notice !== null && seen !== undefined && seen !== notice.key;
 
@@ -62,78 +57,48 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
     if (!db) setSeen(null);
     else void seenNotice(db).then(setSeen, () => setSeen(null));
   }, [db]);
-  // Closes on a tap outside or Escape, as menus do.
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!wrap.current?.contains(t) && !panel.current?.contains(t)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
 
-  const toggle = () => {
-    if (!open && notice && seen !== notice.key) {
+  const show = () => {
+    if (notice && seen !== notice.key) {
       setSeen(notice.key);
       if (db) void markNoticeSeen(db, notice.key);
     }
-    const r = wrap.current?.getBoundingClientRect();
-    if (!open && r) setAt({ top: r.bottom + 4, right: Math.max(16, window.innerWidth - r.right) });
-    setOpen(!open);
+    setOpen(true);
   };
   const label = fresh ? "Notifications, 1 new" : "Notifications";
+  const lastOk = status?.lastOkMs ?? null;
+  // As the canvas's bell (board MainBell): a sheet from the bottom, one item per notice with what
+  // happened, how old the data is and the action; else when Garmin last synced.
   return (
-    <div className="bell-wrap" ref={wrap}>
-      <button
-        type="button"
-        className={`bell-button icon-button${open ? " open" : ""}`}
-        aria-label={label}
-        title={label}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={toggle}
-      >
-        <Icon name="bell" size={26} />
-        {fresh && <span className="bell-dot" aria-hidden />}
-      </button>
-      {open &&
-        at &&
-        createPortal(
-          <div className="bell-panel" role="dialog" aria-label="Notifications" ref={panel} style={{ top: at.top, right: at.right }}>
-            <strong className="bell-title">Notifications</strong>
-            {notice ? (
-              <div className="bell-item">
-                <span className="bell-item-icon">
-                  <Icon name="alert" size={18} />
-                </span>
-                <div className="bell-item-text">
-                  <strong>{notice.title}</strong>
-                  <div className="muted small">
-                    {notice.detail ? `${notice.detail} ` : ""}
-                    {notice.failed ? ago(Math.max(0, nowMs - notice.atMs)) : `Last sync ${ago(Math.max(0, nowMs - notice.atMs))}`}
-                  </div>
-                  <button type="button" className="secondary bell-action" onClick={onSync} disabled={syncing}>
-                    <span className={syncing ? "spin" : ""}>
-                      <Icon name="sync" size={16} />
-                    </span>
-                    {syncing ? "Syncing…" : notice.failed ? "Try again" : "Sync now"}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <p className="muted small bell-empty">Nothing new.</p>
-            )}
-          </div>,
-          document.body,
+    <>
+      <button type="button" className="v-icon-btn" style={{ position: "relative" }} aria-label={label} title={label} aria-haspopup="dialog" onClick={show}>
+        {Svg.bell}
+        {fresh && (
+          <span className="v-badge" aria-hidden>
+            1
+          </span>
         )}
-    </div>
+      </button>
+      {open && (
+        <Sheet title="Notifications" onClose={() => setOpen(false)}>
+          {notice ? (
+            <div className="v-notice">
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{notice.failed ? "Garmin did not sync" : notice.title}</div>
+              <div className="v-muted" style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45 }}>
+                {notice.detail ? `${notice.detail} ` : ""}
+                {lastOk ? `Last data: ${fmtTime(lastOk)}.` : `${ago(Math.max(0, nowMs - notice.atMs))}.`}
+              </div>
+              <button type="button" className="v-btn v-small-btn" style={{ marginTop: 12 }} onClick={onSync} disabled={syncing}>
+                {syncing ? "Syncing…" : notice.failed ? "Try again" : "Sync now"}
+              </button>
+            </div>
+          ) : (
+            <p className="v-notice v-muted" style={{ fontSize: 15 }}>
+              {configured && lastOk ? `Nothing new. Garmin synced at ${fmtTime(lastOk)}.` : "Nothing new."}
+            </p>
+          )}
+        </Sheet>
+      )}
+    </>
   );
 }

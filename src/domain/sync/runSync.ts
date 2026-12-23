@@ -4,6 +4,8 @@ import { loadCursor, saveSyncState, upsertSamples } from "../metrics/samples";
 import { uuidv7 } from "../../core/uuidv7";
 import type { Source } from "./types";
 import { createLogger } from "../../core/log";
+import { recordSnapshot } from "../energy/snapshots";
+import { localDay } from "../../core/tz";
 
 const log = createLogger("sync");
 
@@ -59,6 +61,11 @@ async function doSync(db: SqlDriver, source: Source, now: () => number): Promise
       ms: now() - started,
     });
     for (const w of warnings) log.warn("sync warning", { source: source.id, warning: w });
+    // Today's burned-so-far, for the line through the day (energy/snapshots.ts). Never fails the sync.
+    if (written > 0) {
+      const day = localDay(now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+      await recordSnapshot(db, source.id, day, now()).catch((err) => log.warn("energy snapshot not kept", { err }));
+    }
     return { status: "ok", samplesWritten: written, warnings, cursorBefore, cursorAfter: res.nextCursor };
   } catch (err) {
     const message = (err as Error).message || String(err);

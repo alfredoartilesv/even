@@ -25,6 +25,19 @@ export type SyncRow = z.infer<typeof syncRow>;
 export const pushBody = z.object({ rows: z.array(syncRow).check(z.maxLength(SYNC_PAGE)) });
 export type PushBody = z.infer<typeof pushBody>;
 
+/**
+ * A backup kept in the account (2.0, server/backups.ts): the encrypted backup file as the phone
+ * made it. Same 4 MB ceiling as a push; a bigger one (many photos) stays a file the owner saves.
+ */
+export const MAX_BACKUP_CHARS = 4_000_000;
+export const backupBody = z.object({ blob: z.string().check(z.minLength(1), z.maxLength(MAX_BACKUP_CHARS)) });
+export interface BackupInfo {
+  id: string;
+  createdAt: number;
+  bytes: number;
+  deviceId: string;
+}
+
 export interface PushResult {
   /** Rows the server took: new, or newer than the copy it had. */
   accepted: number;

@@ -297,7 +297,8 @@ export function accountStore(pg: Pg, opts: { serverSecret: string; rateLimits?: 
 
     async quotaLeft(accountId: string): Promise<number> {
       const [r] = await pg.query<{ left: number }>(
-        "SELECT a.quota_bytes - COALESCE((SELECT SUM(length(blob)) FROM sync_rows WHERE owner_id = a.id), 0) AS left FROM accounts a WHERE a.id = $1",
+        `SELECT a.quota_bytes - COALESCE((SELECT SUM(length(blob)) FROM sync_rows WHERE owner_id = a.id), 0)
+                - COALESCE((SELECT SUM(bytes) FROM backups WHERE owner_id = a.id), 0) AS left FROM accounts a WHERE a.id = $1`,
         [accountId],
       );
       return Number(r?.left ?? 0);
@@ -311,6 +312,7 @@ export function accountStore(pg: Pg, opts: { serverSecret: string; rateLimits?: 
         await q.query("DELETE FROM friendships WHERE a = $1 OR b = $1", [accountId]);
         await q.query("DELETE FROM friend_invites WHERE account_id = $1", [accountId]);
         await q.query("DELETE FROM sync_rows WHERE owner_id = $1", [accountId]);
+        await q.query("DELETE FROM backups WHERE owner_id = $1", [accountId]);
         await q.query("DELETE FROM pairings WHERE account_id = $1", [accountId]);
         // Claude's sign-ins go too: health grants hold sealed sync keys and point at a device.
         await q.query("DELETE FROM mcp_grants WHERE account_id = $1", [accountId]);

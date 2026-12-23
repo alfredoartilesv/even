@@ -15,6 +15,8 @@ const log = createLogger("settings.secrets");
 export const SECRET_KEYS = {
   claudeKey: "anthropic.api_key",
   garminKey: "garmin.api_key",
+  /** The backup password (2.0): asked once, then each backup uses it. Never in SQLite or a backup. */
+  backupPassword: "backup.password",
 } as const;
 
 export async function loadGarminKey(store: SecretStore): Promise<string | null> {
@@ -61,6 +63,19 @@ export async function saveClaudeKey(store: SecretStore, apiKey: string): Promise
 export async function clearClaudeKey(store: SecretStore): Promise<void> {
   await store.remove(SECRET_KEYS.claudeKey);
   log.info("Claude API key removed");
+}
+
+export const loadBackupPassword = (store: SecretStore): Promise<string | null> => store.get(SECRET_KEYS.backupPassword);
+
+export async function saveBackupPassword(store: SecretStore, password: string): Promise<void> {
+  if (password.length < 8) throw new Error("The password needs at least 8 characters");
+  await store.set(SECRET_KEYS.backupPassword, password);
+  log.info("backup password saved");
+}
+
+export async function clearBackupPassword(store: SecretStore): Promise<void> {
+  await store.remove(SECRET_KEYS.backupPassword);
+  log.info("backup password removed");
 }
 
 /** Where the earlier freddy sync kept its MCP URL and key. Only read to delete them. */

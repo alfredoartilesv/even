@@ -18,6 +18,7 @@ import { createLogger } from "../../core/log.js";
 import type { SqlDriver } from "../../db/driver.js";
 import { getSetting, setSetting } from "../../db/settings.js";
 import { SPORT_IDS } from "../me/sports.js";
+import { getOwner } from "../account/account.js";
 
 /**
  * The owner's profile: what the energy and body calculations need (birth date, sex, height,
@@ -121,8 +122,9 @@ export async function loadProfilePhoto(db: SqlDriver): Promise<string | null> {
 
 /** What the round picture needs: the photo, or the name for its initials. */
 export async function loadIdentity(db: SqlDriver): Promise<{ photo: string | null; name: string | null }> {
-  const [photo, p] = await Promise.all([loadProfilePhoto(db), loadProfile(db)]);
-  return { photo, name: p.name };
+  const [photo, p, owner] = await Promise.all([loadProfilePhoto(db), loadProfile(db), getOwner(db)]);
+  // No name typed in Profile: the Google account the phone signed in with has one.
+  return { photo, name: p.name ?? owner?.name ?? null };
 }
 
 /** Stores a JPEG data URL (the screen downscales it first); empty or null removes the picture. */

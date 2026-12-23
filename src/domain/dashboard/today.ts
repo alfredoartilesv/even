@@ -1,17 +1,20 @@
 import type { SqlDriver } from "../../db/driver";
-import { localDay } from "../../core/tz";
-import { getPortionsPerDay, loadStock, portionsEatenOn } from "../mealprep/mealPrep";
-import { planSkips, skipCounts } from "../mealprep/skips";
+import { localDay, tzOffsetMinutes } from "../../core/tz";
+import { loadStock } from "../mealprep/mealPrep";
+import type { PlanMeal } from "../mealprep/plan";
+import { loadFivePlan } from "../mealprep/planStore";
 
 /**
- * What Today suggests eating next (handoff 0.7, "Next up"): the meal prep portion in the fridge
- * that is ready and has to go first, with its recipe's calories and protein per portion. Nothing
- * once today's tuppers are eaten, skipped or eaten out (mealprep/skips.ts).
+ * What Today suggests eating next (2.0, "Tonight"): the next meal of today's five-day plan
+ * (mealprep/plan.ts) that has a portion from the fridge on it, with its recipe's calories and
+ * protein per portion. Nothing once today's meals are eaten or left free, or when the portion
+ * is still in the freezer. From 15:00 only dinner counts.
  */
 export interface NextUp {
   batchId: string;
   name: string;
-  /** Ready portions in the fridge. */
+  meal: PlanMeal;
+  /** Portions of that batch ready in the fridge. */
   fridge: number;
   eatBy: string;
   kcal: number | null;
@@ -20,26 +23,40 @@ export interface NextUp {
 
 export async function nextUp(db: SqlDriver, timeZone: string, nowMs: number = Date.now()): Promise<NextUp | null> {
   const day = localDay(nowMs, timeZone);
-  const perDay = await getPortionsPerDay(db);
-  const [eaten, skips] = await Promise.all([portionsEatenOn(db, day), planSkips(db, day, 1).then((s) => s.days)]);
-  if (perDay > 0 && eaten + (skipCounts(skips).get(day) ?? 0) >= perDay) return null;
-  const ready = (await loadStock(db))
-    .map((s) => ({ s, lots: s.fridge.filter((l) => l.readyAtMs <= nowMs && l.portions > 0) }))
-    .filter((x) => x.lots.length > 0)
-    .map((x) => ({ ...x, eatBy: x.lots.map((l) => l.eatBy).sort()[0] }))
-    .sort((a, b) => (a.eatBy < b.eatBy ? -1 : a.eatBy > b.eatBy ? 1 : 0));
-  const first = ready[0];
-  if (!first) return null;
+  const hour = new Date(nowMs + tzOffsetMinutes(nowMs, timeZone) * 60_000).getUTCHours();
+  const plan = await loadFivePlan(db, { today: day, nowMs, timeZone, days: 1 });
+  const cell = plan.cells.find((c) => c.kind === "planned" && !c.frozen && c.batchId && c.eatBy && (hour < 15 || c.meal === "dinner"));
+  if (!cell?.batchId || !cell.eatBy) return null;
+  const [stock] = await loadStock(db, { batchId: cell.batchId });
   const [p] = await db.all<{ calories: number | null; protein_g: number | null }>("SELECT calories, protein_g FROM meal_preps WHERE id = ?", [
-    first.s.batch.mealPrepId,
+    stock?.batch.mealPrepId ?? "",
   ]);
   return {
-    batchId: first.s.batch.id,
-    name: first.s.batch.name,
-    fridge: first.lots.reduce((n, l) => n + l.portions, 0),
-    eatBy: first.eatBy,
+    batchId: cell.batchId,
+    name: cell.name ?? "",
+    meal: cell.meal,
+    fridge: stock ? stock.fridge.filter((l) => l.readyAtMs <= nowMs).reduce((n, l) => n + l.portions, 0) : 0,
+    eatBy: cell.eatBy,
     kcal: p?.calories ?? null,
     proteinG: p?.protein_g ?? null,
+  };
+}
+
+/**
+ * Which of Today's optional cards show (the owner, 23 Dec 2026): How are you only until the day's
+ * mood and energy are both saved, Shopping only while a list has something left to buy, the portion
+ * only when today has a meal planned from meal prep. A card with nothing to say takes no room.
+ */
+export function todayCards(a: {
+  isToday: boolean;
+  note: { mood: number | null; energy: number | null } | null;
+  list: { open: number } | null;
+  next: unknown;
+}): { feel: boolean; shopping: boolean; next: boolean } {
+  return {
+    feel: a.isToday && (a.note?.mood == null || a.note?.energy == null),
+    shopping: !!a.list && a.list.open > 0,
+    next: a.isToday && a.next != null,
   };
 }
 

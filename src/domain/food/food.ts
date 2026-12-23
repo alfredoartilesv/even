@@ -206,6 +206,12 @@ export async function deleteFood(db: SqlDriver, id: string, nowMs: number = Date
   log.info("food deleted", { id });
 }
 
+/** Undo deleteFood for an entry it soft-deleted (not one from a meal prep portion: that one went back to stock). */
+export async function restoreFood(db: SqlDriver, id: string, nowMs: number = Date.now()): Promise<void> {
+  await db.run("UPDATE food_entries SET deleted_at = NULL, updated_at = ? WHERE id = ?", [nowMs, id]);
+  log.info("food restored", { id });
+}
+
 /** Log the same thing again, now (in another meal slot when given, as quick add does). */
 export async function relogFood(db: SqlDriver, entryId: string, opts: { atMs?: number; timeZone: string; meal?: Meal | null }): Promise<string> {
   const [e] = await db.all<EntryRow>(`SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.id = ?`, [entryId]);
@@ -229,6 +235,15 @@ export async function dayFood(db: SqlDriver, day: string): Promise<FoodEntry[]> 
   const rows = await db.all<EntryRow>(`SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.local_day = ? AND e.deleted_at IS NULL ORDER BY e.eaten_at_ms, e.id`, [
     day,
   ]);
+  return rows.map(toEntry);
+}
+
+/** Every entry from..to (inclusive), oldest first: Food's 7 days and 4 weeks read them. */
+export async function foodRange(db: SqlDriver, from: string, to: string): Promise<FoodEntry[]> {
+  const rows = await db.all<EntryRow>(
+    `SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.local_day BETWEEN ? AND ? AND e.deleted_at IS NULL ORDER BY e.eaten_at_ms, e.id`,
+    [from, to],
+  );
   return rows.map(toEntry);
 }
 

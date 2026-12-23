@@ -11,7 +11,6 @@ import { connectGate } from "../src/apps/web/connectGate";
 import type { SyncSession } from "../src/domain/cloudsync/session";
 import { greeting } from "../src/domain/dashboard/greeting";
 import { MEAL_PREP_VIEWS } from "../src/screens/mealprep/MealPrepScreen";
-import { FOOD_VIEWS } from "../src/screens/food/FoodScreen";
 import { ConnectorSettings } from "../src/screens/cloudsync/ConnectorSettings";
 import { ADMIN_MENU, SETTINGS_MENU, youLinkShown } from "../src/screens/settings/SettingsScreen";
 import { Ring } from "../src/ui/charts";
@@ -106,38 +105,26 @@ test("icons: every one is a hidden 24 px line drawing in the current color", () 
 
 const navState = (over: Partial<SideNavState>): SideNavState => ({ docked: false, open: false, rail: false, setOpen: noop, toggleRail: noop, ...over });
 
-test("Android tab bar: Today, Food, Add, Activity and Coach by default, each with an icon in its area and a short label, the open one aria-current", () => {
+test("Android tab bar (2.0): Today, Food and Meal prep as words, no Add, the open one aria-current", () => {
   assert.deepEqual(
-    TABS.map((t) => t.label),
-    ["Today", "Food and drinks", "Meal prep", "Activity", "Journal", "Coach", "You"],
+    TABS.map((t) => t.id),
+    ["today", "food", "prep", "me", "feel", "you"],
   );
-  const html = renderToStaticMarkup(h(TabBar, { tab: "food", onTab: noop, onAdd: noop }));
-  assert.equal((html.match(/<button/g) ?? []).length, 5);
-  assert.equal((html.match(/<svg/g) ?? []).length, 5);
-  assert.match(html, /data-area="food" class="active" aria-current="page"><svg[^]*?<span>Food<\/span>/);
-  assert.match(html, /<span>Food<\/span><\/button><button type="button" class="tabbar-add" aria-label="Add" aria-haspopup="dialog">/, "Add sits in the middle");
-  assert.match(html, /tabbar-add[^]*<span>Activity<\/span>[^]*<span>Coach<\/span>/, "Activity, then Coach, after Add");
-  assert.doesNotMatch(html, />Prep<|>Journal<|>You</);
-});
-
-test("Android tab bar with Meal prep chosen for the fourth button: Today, Food, Add, Prep and Coach, Activity left to You", () => {
-  const prep = visibleTabs(true, "prep");
-  assert.deepEqual(
-    prep.filter((t) => t.phone).map((t) => t.id),
-    ["today", "food", "prep", "coach"],
-  );
-  const html = renderToStaticMarkup(h(TabBar, { tab: "today", onTab: noop, tabs: prep, onAdd: noop }));
-  assert.match(html, /tabbar-add[^]*<span>Prep<\/span>[^]*<span>Coach<\/span>/);
-  assert.doesNotMatch(html, />Activity<|>Journal<|>You</);
+  const html = renderToStaticMarkup(h(TabBar, { tab: "food", onTab: noop }));
+  assert.equal((html.match(/<button/g) ?? []).length, 3);
+  assert.doesNotMatch(html, /<svg|Add|Coach|Journal|Activity/);
+  assert.match(html, /<button type="button" aria-current="page">Food<\/button>/);
+  assert.match(html, />Today<[^]*>Food<[^]*>Meal prep</);
+  assert.deepEqual(visibleTabs(), TABS);
 });
 
 test("web side menu: every section but You in the list, each with a tile in its area, You at the foot, the open one aria-current", () => {
   const html = renderToStaticMarkup(h(SideNav, { tab: "food", onTab: noop, nav: navState({ open: true }), account: null }));
-  assert.equal((html.match(/class="sidenav-item/g) ?? []).length, 7);
-  assert.equal((html.match(/class="sidenav-tile"/g) ?? []).length, 7);
+  assert.equal((html.match(/class="sidenav-item/g) ?? []).length, 6);
+  assert.equal((html.match(/class="sidenav-tile"/g) ?? []).length, 6);
   assert.match(
     html,
-    /data-area="food" class="sidenav-item active" aria-current="page"><span class="sidenav-tile"[^]*?<span class="sidenav-label">Food and drinks<\/span>/,
+    /data-area="food" class="sidenav-item active" aria-current="page"><span class="sidenav-tile"[^]*?<span class="sidenav-label">Food<\/span>/,
   );
   assert.match(html, /class="sidenav-item sidenav-you"[^]*Targets, privacy, backup/);
   assert.match(html, /aria-label="Close menu"/);
@@ -157,13 +144,13 @@ test("web side menu signed in: You shows the name with the account's email under
 });
 
 test("web side menu: a closed drawer is inert and has no scrim; docked it never is, and as icons it offers to expand", () => {
-  const closed = renderToStaticMarkup(h(SideNav, { tab: "coach", onTab: noop, nav: navState({}), account: null }));
+  const closed = renderToStaticMarkup(h(SideNav, { tab: "prep", onTab: noop, nav: navState({}), account: null }));
   assert.match(closed, /<nav[^>]*inert=""/);
   assert.doesNotMatch(closed, /nav-scrim/);
-  const docked = renderToStaticMarkup(h(SideNav, { tab: "coach", onTab: noop, nav: navState({ docked: true }), account: null }));
+  const docked = renderToStaticMarkup(h(SideNav, { tab: "prep", onTab: noop, nav: navState({ docked: true }), account: null }));
   assert.doesNotMatch(docked, /inert/);
   assert.match(docked, /aria-label="Collapse menu" aria-expanded="true"/);
-  const rail = renderToStaticMarkup(h(SideNav, { tab: "coach", onTab: noop, nav: navState({ docked: true, rail: true }), account: null }));
+  const rail = renderToStaticMarkup(h(SideNav, { tab: "prep", onTab: noop, nav: navState({ docked: true, rail: true }), account: null }));
   assert.match(rail, /class="sidenav rail"/);
   assert.match(rail, /aria-label="Expand menu" aria-expanded="false"/);
   // Icons only: the label stays in the button for screen readers, the title shows it on hover.
@@ -172,12 +159,12 @@ test("web side menu: a closed drawer is inert and has no scrim; docked it never 
 
 test("web side menu: a connected account is named on You, with Sign out at the foot, named on hover when the menu is icons only; none without one", () => {
   const account = { email: "alex@example.com", signOut: async () => {} };
-  const html = renderToStaticMarkup(h(SideNav, { tab: "coach", onTab: noop, nav: navState({ docked: true }), account }));
+  const html = renderToStaticMarkup(h(SideNav, { tab: "prep", onTab: noop, nav: navState({ docked: true }), account }));
   assert.match(html, /alex@example\.com[^]*class="sidenav-foot"[^]*<span class="sidenav-label">Sign out<\/span>/);
-  const rail = renderToStaticMarkup(h(SideNav, { tab: "coach", onTab: noop, nav: navState({ docked: true, rail: true }), account }));
+  const rail = renderToStaticMarkup(h(SideNav, { tab: "prep", onTab: noop, nav: navState({ docked: true, rail: true }), account }));
   assert.match(rail, /title="alex@example\.com"/);
   assert.match(rail, /title="Sign out"/);
-  assert.doesNotMatch(renderToStaticMarkup(h(SideNav, { tab: "coach", onTab: noop, nav: navState({}), account: null })), /sidenav-foot/);
+  assert.doesNotMatch(renderToStaticMarkup(h(SideNav, { tab: "prep", onTab: noop, nav: navState({}), account: null })), /sidenav-foot/);
 });
 
 test("PageHeader: a frame's menu button opens the side menu at the top of a tab, not on a page with a way back; without one there is none", () => {
@@ -192,42 +179,31 @@ test("PageHeader: a frame's menu button opens the side menu at the top of a tab,
   assert.doesNotMatch(renderToStaticMarkup(h(PageHeader, { title: "Chat" })), /menu-button/);
 });
 
-test("food and drinks: the log and drinks; meal prep: plan, stock, shopping, recipes", () => {
+test("meal prep (2.0): three sections, Ready, Recipes and Shopping", () => {
   assert.deepEqual(
-    FOOD_VIEWS.map((v) => v.id),
-    ["log", "drinks"],
-  );
-  assert.deepEqual(
-    MEAL_PREP_VIEWS.map((v) => v.id),
-    ["plan", "stock", "shopping", "recipes"],
+    MEAL_PREP_VIEWS.map((v) => [v.id, v.label]),
+    [
+      ["plan", "Ready"],
+      ["recipes", "Recipes"],
+      ["shopping", "Shopping"],
+    ],
   );
 });
 
-test("You menu: every page once, Activity, Meal prep and Journal as links, each with an icon and a description, Debug logs only under Admin", () => {
+test("Settings menu (2.0): every page once, How I feel as a link, each with an icon and a description, Debug logs only under Admin", () => {
   const items = SETTINGS_MENU.flatMap((g) => g.items);
-  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "activity", "connections", "friends", "journal", "prep", "privacy", "profile", "sync", "targets"]);
+  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "connections", "feel", "friends", "privacy", "profile", "sync", "targets"]);
   assert.deepEqual(
     ADMIN_MENU.items.map((i) => i.id),
     ["admin", "logs"],
   );
   for (const i of [...items, ...ADMIN_MENU.items]) assert.ok(i.description && ICON_NAMES.includes(i.icon), i.id);
   const html = renderToStaticMarkup(h(MenuList<string>, { groups: SETTINGS_MENU, onOpen: noop }));
-  assert.equal((html.match(/class="menu-row"/g) ?? []).length, 10);
-  assert.match(html, /<h2 class="menu-title">Your health<\/h2>/);
-  assert.doesNotMatch(html, /Debug logs/);
+  assert.equal((html.match(/class="menu-row"/g) ?? []).length, 8);
+  assert.doesNotMatch(html, /Debug logs|Activity|Journal|Coach/);
   const admin = renderToStaticMarkup(h(MenuList<string>, { groups: [...SETTINGS_MENU, ADMIN_MENU], onOpen: noop }));
   assert.match(admin, /<span class="menu-label">Debug logs<\/span><span class="menu-desc muted small">/);
-});
-
-test("You on the phone links to the sections the tab bar leaves out, Meal prep or Activity, and Journal; the web's side menu lists them all, so none", () => {
-  const links = (navListsAll: boolean, slot: "activity" | "prep") =>
-    SETTINGS_MENU.flatMap((g) => g.items)
-      .map((i) => i.id)
-      .filter((id) => youLinkShown(id, navListsAll, slot) && (id === "activity" || id === "journal" || id === "prep"));
-  assert.deepEqual(links(false, "activity"), ["prep", "journal"]);
-  assert.deepEqual(links(false, "prep"), ["activity", "journal"]);
-  assert.deepEqual(links(true, "activity"), []);
-  assert.ok(youLinkShown("profile", true, "activity") && youLinkShown("about", false, "prep"), "pages of You always show");
+  assert.ok(youLinkShown("feel", true) && youLinkShown("about", false), "every row shows on every target");
 });
 
 test("SectionHeader and QuickActions: headings with an optional link, actions as labelled icon buttons", () => {
@@ -379,31 +355,6 @@ test("the Claude connector page gives the address to add in Claude, or asks to s
   );
   assert.match(on, /<code>https:\/\/even\.example\/mcp\/health<\/code>/);
   assert.match(on, /Add custom connector/);
-});
-
-test("with Coach off the tab bar and the side menu keep it, greyed out and not clickable", () => {
-  const off = visibleTabs(false);
-  assert.deepEqual(
-    off.map((t) => t.id),
-    TABS.map((t) => t.id),
-  );
-  assert.deepEqual(
-    off.filter((t) => t.disabled).map((t) => t.id),
-    ["coach"],
-  );
-  assert.deepEqual(visibleTabs(true), TABS);
-  for (const slot of ["activity", "prep"] as const)
-    assert.deepEqual(
-      visibleTabs(false, slot)
-        .filter((t) => t.disabled)
-        .map((t) => t.id),
-      ["coach"],
-      slot,
-    );
-  const bar = renderToStaticMarkup(h(TabBar, { tab: "today", onTab: noop, tabs: off, onAdd: noop }));
-  assert.match(bar, /<button[^>]*disabled=""[^>]*>.*?Coach/);
-  const side = renderToStaticMarkup(h(SideNav, { tab: "today", onTab: noop, nav: navState({ docked: true }), account: null, tabs: off }));
-  assert.match(side, /<button[^>]*data-area="coach"[^>]*disabled=""/);
 });
 
 test("drinks: each gets a kind for its icon from its name, or its strength when the name says nothing", () => {
