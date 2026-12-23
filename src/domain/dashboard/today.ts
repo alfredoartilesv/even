@@ -42,6 +42,24 @@ export async function nextUp(db: SqlDriver, timeZone: string, nowMs: number = Da
   };
 }
 
+/**
+ * Which of Today's optional cards show (the owner, 23 Dec 2026): How are you only until the day's
+ * mood and energy are both saved, Shopping only while a list has something left to buy, the portion
+ * only when today has a meal planned from meal prep. A card with nothing to say takes no room.
+ */
+export function todayCards(a: {
+  isToday: boolean;
+  note: { mood: number | null; energy: number | null } | null;
+  list: { open: number } | null;
+  next: unknown;
+}): { feel: boolean; shopping: boolean; next: boolean } {
+  return {
+    feel: a.isToday && (a.note?.mood == null || a.note?.energy == null),
+    shopping: !!a.list && a.list.open > 0,
+    next: a.isToday && a.next != null,
+  };
+}
+
 export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
 
 /** The meal the next hours are about, from the local hour: what Next up is called. */

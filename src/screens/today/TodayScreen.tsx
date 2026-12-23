@@ -3,7 +3,7 @@ import { addDays, localDayStart } from "../../core/tz";
 import { newestOnly } from "../../core/newest";
 import type { SqlDriver } from "../../db/driver";
 import { loadDashboardRange, type Dashboard } from "../../domain/dashboard/dashboard";
-import { nextUp, type NextUp } from "../../domain/dashboard/today";
+import { nextUp, todayCards, type NextUp } from "../../domain/dashboard/today";
 import { intradayEnergy } from "../../domain/dashboard/intraday";
 import { dayFood, type FoodEntry } from "../../domain/food/food";
 import { listDrinks, type DrinkEntry } from "../../domain/alcohol/alcohol";
@@ -293,7 +293,8 @@ function DayView({
     ...data.drinks.map((x) => ({ id: x.id, at: x.drunkAtMs, name: x.name, k: x.kcal as number | null, macros: "", note: x.notes ?? "" })),
   ].sort((a, b) => b.at - a.at);
   const latest = entries[0];
-  const askFeel = isToday && (!data.note || data.note.mood === null || data.note.energy === null);
+  const cards = todayCards({ isToday, note: data.note, list: data.list, next: data.next });
+  const askFeel = cards.feel;
 
   return (
     <>
@@ -319,13 +320,17 @@ function DayView({
             Drinks {int(drinkK)}
           </span>
         </div>
-        {data.next && (
-          <section aria-label="Tonight" className="v-card" style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 8px 8px 12px" }}>
+        {cards.next && data.next && (
+          <section
+            aria-label={data.next.meal === "lunch" ? "Lunch" : "Tonight"}
+            className="v-card"
+            style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 8px 8px 12px" }}
+          >
             <span className="v-swatch" aria-hidden />
             <button type="button" className="v-link" style={{ flex: 1, minWidth: 0, textAlign: "left", color: "var(--v-ink)" }} onClick={onPrep}>
               <b style={{ display: "block" }}>{data.next.name}</b>
               <span className="v-muted v-small" style={{ fontWeight: 400 }}>
-                {new Date().getHours() < 16 ? "Lunch" : "Tonight"}
+                {data.next.meal === "lunch" ? "Lunch" : "Tonight"}
                 {data.next.kcal !== null ? `, ${int(data.next.kcal)} kcal` : ""}
               </span>
             </button>
@@ -393,7 +398,7 @@ function DayView({
         )}
         <div style={{ height: 12 }} />
         {askFeel && <HowAreYou db={db} day={day} note={data.note} onChanged={onChanged} />}
-        {data.list && (
+        {cards.shopping && data.list && (
           <button type="button" className="v-row-btn" onClick={onShopping}>
             <span className="v-grow">
               <b>Shopping</b> {data.list.name}
