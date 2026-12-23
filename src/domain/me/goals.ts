@@ -1,6 +1,7 @@
 import { createLogger } from "../../core/log.js";
 import { addDays } from "../../core/tz.js";
 import type { SqlDriver } from "../../db/driver.js";
+import { applyOverrides, weightDayOverrides } from "./weightOverride.js";
 
 /**
  * Goals and how they are going. A goal measures one daily number (a synced metric, a manual
@@ -119,6 +120,7 @@ async function goalDays(db: SqlDriver, g: Goal, from: string, to: string): Promi
         [g.metric, from, to],
       );
       for (const r of rows) if (!values.has(r.day)) values.set(r.day, r.v);
+      applyOverrides(values, await weightDayOverrides(db, g.metric ?? "", from, to));
       return { values, combine: rows.some((r) => r.agg === "sum") ? "sum" : "avg" };
     }
     case "none":

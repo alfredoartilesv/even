@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { fmtHeight, fmtWeight, heightStepCm, weightStepKg, type HeightUnit, type WeightUnit } from "../../core/units";
 import type { SqlDriver } from "../../db/driver";
 import { claudeKeyVerifier } from "../../domain/chat/client";
 import { connectClaude } from "../../domain/chat/connect";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { addMeasurement } from "../../domain/journal/entries";
+import { latestWeighIn } from "../../domain/me/weight";
 import { finishFirstRun, FIRST_TARGETS, saveFirstTargets, type FirstTargets } from "../../domain/settings/onboarding";
 import { loadProfile, saveProfile } from "../../domain/settings/profile";
 import type { SecretStore } from "../../domain/settings/secrets";
@@ -46,14 +47,24 @@ export function FirstRun({ db, secrets, isNative, session, onChanged, onConnecte
   const [targets, setTargets] = useState<FirstTargets>(FIRST_TARGETS);
   const [msg, setMsg] = useState<Msg>(null);
   const [saving, setSaving] = useState(false);
+  // What Garmin (or an earlier setup) already gave: those are not asked again (2.0, board StartYou).
+  const [known, setKnown] = useState<{ height: boolean; weight: boolean }>({ height: false, weight: false });
+  useEffect(() => {
+    if (step !== 1) return;
+    void Promise.all([loadProfile(db), latestWeighIn(db, today())]).then(([p, w]) => {
+      setKnown({ height: p.heightCm !== null, weight: w !== null });
+      if (p.heightCm !== null) setHeightCm(p.heightCm);
+      if (w) setWeightKg(w.kg);
+    });
+  }, [db, step]);
 
   async function finish() {
     setSaving(true);
     try {
       const day = today();
       const profile = await loadProfile(db);
-      await saveProfile(db, { ...profile, heightCm: Math.round(heightCm), heightUnit, weightUnit }, day);
-      await addMeasurement(db, { kind: "weight", value: Number(weightKg.toFixed(1)), unit: "kg", timeZone: timeZone() });
+      await saveProfile(db, { ...profile, heightCm: known.height ? profile.heightCm : Math.round(heightCm), heightUnit, weightUnit }, day);
+      if (!known.weight) await addMeasurement(db, { kind: "weight", value: Number(weightKg.toFixed(1)), unit: "kg", timeZone: timeZone() });
       await saveFirstTargets(db, targets, day);
       await finishFirstRun(db);
       onChanged();
@@ -130,15 +141,19 @@ export function FirstRun({ db, secrets, isNative, session, onChanged, onConnecte
               label="Height unit"
             />
           </div>
-          <Stepper
-            label="Height"
-            value={heightCm}
-            onChange={setHeightCm}
-            min={120}
-            max={230}
-            step={heightStepCm(heightUnit)}
-            format={(n) => fmtHeight(n, heightUnit)}
-          />
+          {known.height ? (
+            <p className="muted small">Height from Garmin: {fmtHeight(heightCm, heightUnit)}</p>
+          ) : (
+            <Stepper
+              label="Height"
+              value={heightCm}
+              onChange={setHeightCm}
+              min={120}
+              max={230}
+              step={heightStepCm(heightUnit)}
+              format={(n) => fmtHeight(n, heightUnit)}
+            />
+          )}
           <div className="start-row">
             <span className="grow">Weight</span>
             <Segmented
@@ -151,15 +166,19 @@ export function FirstRun({ db, secrets, isNative, session, onChanged, onConnecte
               label="Weight unit"
             />
           </div>
-          <Stepper
-            label="Weight"
-            value={weightKg}
-            onChange={setWeightKg}
-            min={30}
-            max={300}
-            step={weightStepKg(weightUnit)}
-            format={(n) => fmtWeight(n, weightUnit)}
-          />
+          {known.weight ? (
+            <p className="muted small">Weight from Garmin: {fmtWeight(weightKg, weightUnit)}</p>
+          ) : (
+            <Stepper
+              label="Weight"
+              value={weightKg}
+              onChange={setWeightKg}
+              min={30}
+              max={300}
+              step={weightStepKg(weightUnit)}
+              format={(n) => fmtWeight(n, weightUnit)}
+            />
+          )}
           <p className="muted small">These units become the default everywhere. Height and weight are used for energy estimates and stay on this device.</p>
         </section>
       )}
