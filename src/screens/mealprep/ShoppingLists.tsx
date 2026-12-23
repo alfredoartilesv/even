@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import {
   addToList,
@@ -20,6 +20,7 @@ import { deleteTrip, knownShops, listTrips, monthRange, restoreTrip, type Trip }
 import { getCurrency } from "../../domain/alcohol/alcohol";
 import { timeZone, today } from "../../ui/common";
 import { fmtDM, fmtMonth, Sheet, Svg, Toggle, useSay } from "../../ui/kit";
+import { useWide } from "../../ui/wide";
 
 /**
  * Shopping (2.0): several named lists, each opened to tick what is bought, then Checkout: the shop
@@ -36,6 +37,8 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
   const [open, setOpen] = useState<ShoppingList | null>(null);
   const [history, setHistory] = useState(false);
   const [local, setLocal] = useState(0);
+  const ref = useRef<HTMLElement>(null);
+  const wide = useWide(ref);
   useEffect(() => {
     void listLists(db).then(setLists);
   }, [db, version, local]);
@@ -43,17 +46,24 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
     setLocal((n) => n + 1);
     onChanged();
   };
-  if (open) return <ListView db={db} list={open} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />;
-  if (history) return <History db={db} version={version + local} onBack={() => setHistory(false)} onChanged={changed} />;
-  return (
-    <section aria-label="Shopping lists">
+  // On a computer the lists stay on the left and the one picked (the first with something to buy, at
+  // first) or the history opens beside them; on a phone each opens on its own, with a back button.
+  const shown = open ?? (history || !lists ? null : (lists.find((l) => l.open > 0) ?? lists[0] ?? null));
+  const picker = (
+    <>
       {lists === null ? (
         <p className="v-empty">Loading</p>
       ) : lists.length === 0 ? (
         <p className="v-empty">No lists. Add one, or add a recipe from Recipes.</p>
       ) : (
         lists.map((l) => (
-          <button key={l.id ?? "old"} type="button" className="v-row-btn" onClick={() => setOpen(l)}>
+          <button
+            key={l.id ?? "old"}
+            type="button"
+            className="v-row-btn"
+            aria-current={wide && shown?.id === l.id && !history ? "true" : undefined}
+            onClick={() => (setHistory(false), setOpen(l))}
+          >
             <span className="v-grow">
               <b>{l.name}</b>
             </span>
@@ -78,9 +88,35 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
         >
           New list
         </button>
-        <button type="button" className="v-btn-2" onClick={() => setHistory(true)}>
+        <button type="button" className="v-btn-2" aria-pressed={wide ? history : undefined} onClick={() => (setOpen(null), setHistory(true))}>
           History
         </button>
+      </div>
+    </>
+  );
+  if (!wide)
+    return (
+      <section aria-label="Shopping lists" ref={ref}>
+        {open ? (
+          <ListView db={db} list={open} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />
+        ) : history ? (
+          <History db={db} version={version + local} onBack={() => setHistory(false)} onChanged={changed} />
+        ) : (
+          picker
+        )}
+      </section>
+    );
+  return (
+    <section aria-label="Shopping lists" ref={ref} className="v-cols v-cols-side">
+      <div className="v-col">{picker}</div>
+      <div className="v-col">
+        {history ? (
+          <History db={db} version={version + local} onBack={() => setHistory(false)} onChanged={changed} />
+        ) : shown ? (
+          <ListView key={shown.id ?? "old"} db={db} list={shown} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />
+        ) : (
+          <p className="v-empty">Pick a list, or start one.</p>
+        )}
       </div>
     </section>
   );
@@ -104,7 +140,7 @@ function ListView({ db, list, version, onBack, onChanged }: { db: SqlDriver; lis
   return (
     <section aria-label={name}>
       <div className="v-head" style={{ marginTop: 8 }}>
-        <button type="button" className="v-icon-btn" aria-label="Back to the lists" onClick={onBack} style={{ marginLeft: -10 }}>
+        <button type="button" className="v-icon-btn v-back-list" aria-label="Back to the lists" onClick={onBack} style={{ marginLeft: -10 }}>
           {Svg.back}
         </button>
         <input
@@ -300,7 +336,7 @@ function History({ db, version, onBack, onChanged }: { db: SqlDriver; version: n
   return (
     <section aria-label="History">
       <div className="v-cal-head">
-        <button type="button" className="v-icon-btn" aria-label="Back to the lists" onClick={onBack} style={{ marginLeft: -10 }}>
+        <button type="button" className="v-icon-btn v-back-list" aria-label="Back to the lists" onClick={onBack} style={{ marginLeft: -10 }}>
           {Svg.back}
         </button>
         <b style={{ flex: 1 }}>History</b>

@@ -903,3 +903,138 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* ---- Wide screens (web on a computer, a tablet, a phone on its side) ----
+   A page marked v-wide takes the room beside the menu and is a container: its own width, not the
+   window's, decides the layout, so a docked or narrowed menu is already counted. Below 52rem it
+   stays the phone's single column, kept to 560px. From 52rem its v-cols are two columns, its
+   header one row. Lines between sections then stop at their column. */
+.v-page.v-wide {
+  max-width: none;
+  container: page / inline-size;
+}
+@container page (max-width: 51.99rem) {
+  .v-wide > * {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  /* One column: the line between what were two columns stays, edge to edge. */
+  .v-col + .v-col {
+    position: relative;
+  }
+  .v-col + .v-col::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 100vw;
+    margin-left: -50vw;
+    height: 1px;
+    background: var(--v-line);
+  }
+}
+@container page (min-width: 52rem) {
+  .v-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 40px;
+    align-items: start;
+  }
+  .v-cols.v-cols-main {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .v-cols.v-cols-side {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .v-col {
+    min-width: 0;
+  }
+  .v-cols .v-section + .v-section::before {
+    left: 0;
+    width: 100%;
+    margin-left: 0;
+  }
+  /* The header in one row: who and the buttons, the period, the dates. */
+  .v-pagebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem) minmax(0, 18rem);
+    align-items: center;
+    gap: 24px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--v-line);
+  }
+  .v-pagebar .v-seg {
+    margin-top: 0;
+  }
+  .v-pagebar .v-datebar {
+    margin: 0;
+  }
+  .v-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  }
+}
+
+/* On a computer a sheet opens as a dialog in the middle, and a toast has no tab bar to clear. */
+@media (min-width: 48rem) and (min-height: 32rem) {
+  .v-sheet-wrap {
+    justify-content: center;
+    align-items: center;
+  }
+  .v-sheet-above {
+    position: absolute;
+    inset: 0;
+  }
+  .v-sheet {
+    position: relative;
+    width: min(480px, calc(100% - 32px));
+    max-height: 86vh;
+    border-radius: 20px;
+    padding-bottom: 20px;
+  }
+}
+body:not(:has(.v-tabbar)) .v-toast {
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* Meal prep's five days on a wide page: the days run across as columns, lunch and dinner as rows,
+   like a week planner; each meal gets room for its name and when to thaw it. */
+@container page (min-width: 52rem) {
+  .v-plan {
+    display: grid;
+    grid-template-columns: 72px repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    grid-auto-flow: column;
+    gap: 10px;
+  }
+  .v-plan .v-plan-day {
+    display: contents;
+  }
+  .v-plan .v-plan-day > span {
+    align-self: end;
+    font-size: 14px;
+  }
+  .v-plan .v-meal {
+    min-height: 92px;
+    align-content: start;
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .v-plan > p {
+    grid-row: 4;
+    grid-column: 1 / -1;
+  }
+}
+@container page (min-width: 52rem) {
+  .v-plan .v-plan-day[aria-hidden] > span {
+    align-self: center;
+  }
+}
+/* Shopping on a wide page: the list picked is marked, and the list beside needs no way back. */
+.v-row-btn[aria-current="true"] {
+  background: var(--v-soft);
+  border-color: transparent;
+}
+.v-cols .v-back-list {
+  display: none;
+}

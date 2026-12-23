@@ -7,7 +7,7 @@ import { loadFivePlan, moveMeal, setSlot } from "../../domain/mealprep/planStore
 import { nutritionRange, getNutritionTargets } from "../../domain/food/food";
 import { listDrinks } from "../../domain/alcohol/alcohol";
 import { failed, timeZone, today } from "../../ui/common";
-import { int, Sheet, Svg, useSay } from "../../ui/kit";
+import { fmtWeekday, int, Sheet, Svg, useSay } from "../../ui/kit";
 
 interface Props {
   db: SqlDriver;
@@ -21,9 +21,7 @@ interface Props {
 type Open = { batchId: string; frozen: boolean; cell: PlanCell | null };
 
 const MEAL_WORD: Record<PlanMeal, string> = { lunch: "Lunch", dinner: "Dinner" };
-// Only the weekday: Android's WebView writes "Thu, 24 Dec", so cutting fmtShort left "Thu,".
-const dayWord = (day: string, now: string) =>
-  day === now ? "Today" : new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+const dayWord = (day: string, now: string) => (day === now ? "Today" : fmtWeekday(day));
 
 /**
  * Meal prep > Ready (2.0, board Prep, P3 Plan): lunch and dinner for five days. The portion that
@@ -135,7 +133,7 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping }: Pro
         </div>
       ))}
 
-      <section aria-label="The next five days" className="v-section" onPointerMove={move}>
+      <section aria-label="The next five days" className="v-section v-plan" onPointerMove={move}>
         <div className="v-plan-day" aria-hidden>
           <span />
           <span className="v-muted v-small">Lunch</span>
@@ -176,62 +174,64 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping }: Pro
         </p>
       </section>
 
-      {plan.spare.length > 0 && (
-        <section aria-label="Spare" className="v-section">
-          <h2 className="v-h2">Spare</h2>
-          <ul className="v-list">
-            {plan.spare.map((s) => (
-              <li key={`${s.batchId}:${s.frozen}`}>
+      <div className="v-cols">
+        {plan.spare.length > 0 && (
+          <section aria-label="Spare" className="v-section v-col">
+            <h2 className="v-h2">Spare</h2>
+            <ul className="v-list">
+              {plan.spare.map((s) => (
+                <li key={`${s.batchId}:${s.frozen}`}>
+                  <button
+                    type="button"
+                    className="v-list-btn"
+                    style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}
+                    onClick={() => setOpen({ batchId: s.batchId, frozen: s.frozen, cell: null })}
+                  >
+                    <span>
+                      {s.frozen && <span className="v-snow">{Svg.snow} </span>}
+                      {s.name}
+                    </span>
+                    <b>{s.portions}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-label="Cook next" className="v-section v-col">
+          <h2 className="v-h2">Cook next</h2>
+          {cookNext ? (
+            <>
+              <p style={{ margin: "0 0 12px" }}>
+                {cookNext.name}
+                {emptyFrom ? <span className="v-muted"> · the plan runs out {dayWord(emptyFrom.day, now).toLowerCase()}</span> : null}
+              </p>
+              <div className="v-btns" style={{ marginTop: 0 }}>
                 <button
                   type="button"
-                  className="v-list-btn"
-                  style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}
-                  onClick={() => setOpen({ batchId: s.batchId, frozen: s.frozen, cell: null })}
+                  className="v-btn"
+                  onClick={() =>
+                    void act("Added to a shopping list", async () => {
+                      await addRecipeAsList(db, cookNext.id);
+                      return null;
+                    }).then(onShopping)
+                  }
                 >
-                  <span>
-                    {s.frozen && <span className="v-snow">{Svg.snow} </span>}
-                    {s.name}
-                  </span>
-                  <b>{s.portions}</b>
+                  Add to shopping
                 </button>
-              </li>
-            ))}
-          </ul>
+                <button type="button" className="v-btn-2" onClick={onRecipes}>
+                  Recipes
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="v-btn" onClick={onRecipes}>
+              Add a recipe
+            </button>
+          )}
         </section>
-      )}
-
-      <section aria-label="Cook next" className="v-section">
-        <h2 className="v-h2">Cook next</h2>
-        {cookNext ? (
-          <>
-            <p style={{ margin: "0 0 12px" }}>
-              {cookNext.name}
-              {emptyFrom ? <span className="v-muted"> · the plan runs out {dayWord(emptyFrom.day, now).toLowerCase()}</span> : null}
-            </p>
-            <div className="v-btns" style={{ marginTop: 0 }}>
-              <button
-                type="button"
-                className="v-btn"
-                onClick={() =>
-                  void act("Added to a shopping list", async () => {
-                    await addRecipeAsList(db, cookNext.id);
-                    return null;
-                  }).then(onShopping)
-                }
-              >
-                Add to shopping
-              </button>
-              <button type="button" className="v-btn-2" onClick={onRecipes}>
-                Recipes
-              </button>
-            </div>
-          </>
-        ) : (
-          <button type="button" className="v-btn" onClick={onRecipes}>
-            Add a recipe
-          </button>
-        )}
-      </section>
+      </div>
 
       {open && (
         <PortionSheet

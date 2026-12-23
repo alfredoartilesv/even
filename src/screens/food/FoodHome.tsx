@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { addDays, localDateTimeToMs } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import {
@@ -16,6 +16,7 @@ import { deleteDrink, listDrinks, restoreDrink, updateDrink, type DrinkEntry } f
 import { timeZone, today } from "../../ui/common";
 import { Title, AutoNumber, DateTimeSheet, fmtDM, fmtShort, fmtTime, int, RangeSheet, Seg, Sheet, Svg, useSay } from "../../ui/kit";
 import { Macros } from "../today/TodayScreen";
+import { useWide } from "../../ui/wide";
 import { QuickLog } from "../add/QuickLog";
 import { QuickAdd } from "../add/QuickAdd";
 import { searchLogged, type LoggedHit } from "../../domain/food/search";
@@ -44,6 +45,9 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  // On a computer the add panel sits beside the day, so the Add button would open what is already there.
+  const wide = useWide(page);
   const [searching, setSearching] = useState(false);
   const [local, setLocal] = useState(0);
   const n = period === "7" ? 7 : 28;
@@ -83,101 +87,116 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const top = Math.max(target ?? 0, total, 1);
 
   return (
-    <div className="v-page">
-      <div className="v-head">
-        <Title>Food</Title>
-        <span style={{ display: "flex", gap: 8 }}>
-          <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
-            {Svg.search}
+    <div className="v-page v-wide" ref={page}>
+      <header className="v-pagebar">
+        <div className="v-head">
+          <Title>Food</Title>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
+              {Svg.search}
+            </button>
+            {!(wide && period === "day") && (
+              <button type="button" className="v-btn v-small-btn" onClick={() => setAdding(true)}>
+                Add
+              </button>
+            )}
+          </span>
+        </div>
+        <Seg
+          label="Period"
+          items={[
+            { id: "day", label: "Day" },
+            { id: "7", label: "7 days" },
+            { id: "28", label: "4 weeks" },
+          ]}
+          value={period}
+          onChange={(p) => {
+            setRange(null);
+            setPeriod(p);
+          }}
+        />
+        <div className="v-datebar">
+          <button type="button" className="v-icon-btn" aria-label="Back" onClick={() => step(-1)}>
+            {Svg.back}
           </button>
-          <button type="button" className="v-btn v-small-btn" onClick={() => setAdding(true)}>
-            Add
+          <button type="button" className="v-date" aria-label={`${label}, choose dates`} onClick={() => setPicking(true)}>
+            {Svg.cal}
+            {label}
           </button>
-        </span>
-      </div>
-      <Seg
-        label="Period"
-        items={[
-          { id: "day", label: "Day" },
-          { id: "7", label: "7 days" },
-          { id: "28", label: "4 weeks" },
-        ]}
-        value={period}
-        onChange={(p) => {
-          setRange(null);
-          setPeriod(p);
-        }}
-      />
-      <div className="v-datebar">
-        <button type="button" className="v-icon-btn" aria-label="Back" onClick={() => step(-1)}>
-          {Svg.back}
-        </button>
-        <button type="button" className="v-date" aria-label={`${label}, choose dates`} onClick={() => setPicking(true)}>
-          {Svg.cal}
-          {label}
-        </button>
-        <button type="button" className="v-icon-btn" aria-label="Next" disabled={to >= now} onClick={() => step(1)}>
-          {Svg.next}
-        </button>
-      </div>
+          <button type="button" className="v-icon-btn" aria-label="Next" disabled={to >= now} onClick={() => step(1)}>
+            {Svg.next}
+          </button>
+        </div>
+      </header>
       {period === "day" ? (
-        <>
-          <section aria-label="The day" className="v-section">
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-              <span className="v-big">{int(total)}</span>
-              {target && <span className="v-muted">/ {int(target)} kcal</span>}
-            </div>
-            <div style={{ marginTop: 14 }}>
-              <Macros
-                rows={[
-                  { name: "Protein", v: sum("proteinG"), goal: targets?.proteinG ?? null },
-                  { name: "Carbs", v: sum("carbsG"), goal: targets?.carbsG ?? null },
-                  { name: "Fat", v: sum("fatG"), goal: targets?.fatG ?? null },
-                ]}
-              />
-            </div>
-          </section>
-          <section aria-label="Everything eaten, stacked up to the target" className="v-section">
-            {items.length === 0 ? (
-              <div className="v-empty">
-                <p style={{ margin: "0 0 12px" }}>Nothing logged yet.</p>
-                <button type="button" className="v-btn" onClick={() => setAdding(true)}>
-                  Add it yourself
-                </button>
+        <div className="v-cols v-cols-side">
+          <div className="v-col">
+            <section aria-label="The day" className="v-section">
+              <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                <span className="v-big">{int(total)}</span>
+                {target && <span className="v-muted">/ {int(target)} kcal</span>}
               </div>
-            ) : (
-              <ul className="v-list">
-                {[...items].reverse().map((i) => {
-                  const k = kcalOf(i);
-                  return (
-                    <li key={i.e.id} style={{ display: "grid", gridTemplateColumns: "8px 1fr", gap: 10, borderTop: 0 }}>
-                      <span
-                        aria-hidden
-                        style={{
-                          alignSelf: "stretch",
-                          minHeight: 44,
-                          height: `${Math.max(44, (k / top) * 360)}px`,
-                          borderRadius: 4,
-                          background: i.kind === "drink" ? "var(--v-drink)" : "var(--v-food)",
-                        }}
-                      />
-                      <button type="button" className="v-list-btn" style={{ gridTemplateColumns: "48px minmax(0,1fr) auto" }} onClick={() => setOpen(i.e.id)}>
-                        <span className="v-muted v-small">{fmtTime(at(i))}</span>
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{i.e.name}</span>
-                        <b>{int(k)}</b>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div style={{ marginTop: 14 }}>
+                <Macros
+                  rows={[
+                    { name: "Protein", v: sum("proteinG"), goal: targets?.proteinG ?? null },
+                    { name: "Carbs", v: sum("carbsG"), goal: targets?.carbsG ?? null },
+                    { name: "Fat", v: sum("fatG"), goal: targets?.fatG ?? null },
+                  ]}
+                />
+              </div>
+            </section>
+            {wide && (
+              <section aria-label="Add" className="v-section">
+                <Suspense>
+                  <AddPanel db={db} version={version} onChanged={changed} />
+                </Suspense>
+              </section>
             )}
-            {target && (
-              <p className="v-small" style={{ color: "var(--v-blue)", margin: "8px 0 0" }}>
-                Target {int(target)} · {total > target ? `${int(total - target)} over` : `${int(target - total)} left`}
-              </p>
-            )}
-          </section>
-        </>
+          </div>
+          <div className="v-col">
+            <section aria-label="Everything eaten, stacked up to the target" className="v-section">
+              {items.length === 0 ? (
+                <div className="v-empty">
+                  <p style={{ margin: "0 0 12px" }}>Nothing logged yet.</p>
+                  <button type="button" className="v-btn" onClick={() => setAdding(true)}>
+                    Add it yourself
+                  </button>
+                </div>
+              ) : (
+                <ul className="v-list">
+                  {[...items].reverse().map((i) => {
+                    const k = kcalOf(i);
+                    return (
+                      <li key={i.e.id} style={{ display: "grid", gridTemplateColumns: "8px 1fr", gap: 10, borderTop: 0 }}>
+                        <span
+                          aria-hidden
+                          style={{
+                            alignSelf: "stretch",
+                            minHeight: 44,
+                            height: `${Math.max(44, (k / top) * 360)}px`,
+                            borderRadius: 4,
+                            background: i.kind === "drink" ? "var(--v-drink)" : "var(--v-food)",
+                          }}
+                        />
+                        <button type="button" className="v-list-btn" style={{ gridTemplateColumns: "48px minmax(0,1fr) auto" }} onClick={() => setOpen(i.e.id)}>
+                          <span className="v-muted v-small">{fmtTime(at(i))}</span>
+                          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{i.e.name}</span>
+                          <b>{int(k)}</b>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {target && (
+                <p className="v-small" style={{ color: "var(--v-blue)", margin: "8px 0 0" }}>
+                  Target {int(target)} · {total > target ? `${int(total - target)} over` : `${int(target - total)} left`}
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
       ) : (
         <RangeFood days={days} targets={targets} from={from} to={to} onDay={(d) => (setRange(null), setPeriod("day"), setEnd(d))} />
       )}
@@ -210,15 +229,7 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
       {adding && (
         <Sheet title="Add" onClose={() => setAdding(false)}>
           <Suspense>
-            <QuickAdd db={db} version={version} onChanged={changed} compact />
-            <h3 className="v-h2" style={{ marginTop: 16 }}>
-              Food
-            </h3>
-            <QuickLog db={db} kind="food" version={version} onChanged={changed} onMore={() => setAdding(false)} />
-            <h3 className="v-h2" style={{ marginTop: 16 }}>
-              Drink
-            </h3>
-            <QuickLog db={db} kind="drink" version={version} onChanged={changed} onMore={() => setAdding(false)} />
+            <AddPanel db={db} version={version} onChanged={changed} onMore={() => setAdding(false)} />
           </Suspense>
         </Sheet>
       )}
@@ -266,8 +277,8 @@ function RangeFood({
   const avg = (k: "calories" | "proteinG" | "carbsG" | "fatG") => (logged.length ? logged.reduce((s, d) => s + (d[k] ?? 0), 0) / logged.length : null);
   const top = Math.max(1, targets?.calories ?? 0, ...logged.map((d) => d.calories ?? 0));
   return (
-    <>
-      <section aria-label="Averages" className="v-section">
+    <div className="v-cols v-cols-side">
+      <section aria-label="Averages" className="v-section v-col">
         <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
           <span className="v-big">{avg("calories") === null ? "–" : int(avg("calories")!)}</span>
           <span className="v-muted">kcal a day{targets?.calories ? ` / ${int(targets.calories)}` : ""}</span>
@@ -282,7 +293,7 @@ function RangeFood({
           />
         </div>
       </section>
-      <section className="v-rows" aria-label="Days">
+      <section className="v-rows v-col" aria-label="Days">
         {list.map((d) => {
           const t = by.get(d);
           const k = t && t.entries > 0 ? (t.calories ?? 0) : null;
@@ -299,7 +310,7 @@ function RangeFood({
           );
         })}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -500,5 +511,22 @@ function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => voi
         </ul>
       )}
     </Sheet>
+  );
+}
+
+/** Typing what was had, then food and drinks had before: in a sheet on a phone, beside the day on a computer. */
+function AddPanel({ db, version, onChanged, onMore }: { db: SqlDriver; version: number; onChanged: () => void; onMore?: () => void }) {
+  return (
+    <>
+      <QuickAdd db={db} version={version} onChanged={onChanged} compact />
+      <h3 className="v-h2" style={{ marginTop: 16 }}>
+        Food
+      </h3>
+      <QuickLog db={db} kind="food" version={version} onChanged={onChanged} onMore={onMore ?? (() => {})} />
+      <h3 className="v-h2" style={{ marginTop: 16 }}>
+        Drink
+      </h3>
+      <QuickLog db={db} kind="drink" version={version} onChanged={onChanged} onMore={onMore ?? (() => {})} />
+    </>
   );
 }
