@@ -192,6 +192,8 @@ const settings = async (p: Page, label: string) => {
   await p.click(".menu-row", label);
 };
 const WIDE: Viewport = { width: 1440, height: 900, mobile: false };
+const LAPTOP: Viewport = { width: 1280, height: 800, mobile: false };
+const TABLET: Viewport = { width: 1024, height: 768, mobile: true };
 
 const SCREENS: Screen[] = [
   {
@@ -358,18 +360,88 @@ const SCREENS: Screen[] = [
     tab: "Web app",
     web: true,
     title: "Today on a computer",
-    about: "The phone layout, with the side menu docked on the left.",
+    about:
+      "From 52rem of page the header is one row (who and the buttons, the period, the dates) and the day two columns: the ring, tonight's portion, How are you and Shopping on the left; eaten against burned and the watch numbers on the right.",
     viewport: WIDE,
     go: (p) => tab(p, "Today"),
+  },
+  {
+    id: "laptop-today",
+    tab: "Web app",
+    web: true,
+    title: "Today on a laptop",
+    about: "1280 by 800: the same two columns, the day above the fold.",
+    viewport: LAPTOP,
+    go: (p) => tab(p, "Today"),
+  },
+  {
+    id: "tablet-today",
+    tab: "Web app",
+    web: true,
+    title: "Today on a tablet",
+    about: "1024 by 768: the menu narrows to icons and the page keeps its two columns.",
+    viewport: TABLET,
+    go: (p) => tab(p, "Today"),
+  },
+  {
+    id: "wide-food",
+    tab: "Web app",
+    web: true,
+    title: "Food on a computer",
+    about: "The day's total and macros with the add panel always open on the left (no Add sheet), the entries stacked by calories on the right.",
+    viewport: WIDE,
+    go: (p) => tab(p, "Food"),
   },
   {
     id: "wide-mealprep",
     tab: "Web app",
     web: true,
     title: "Meal prep on a computer",
-    about: "The five-day plan on a wide screen.",
+    about: "The five days run across like a week planner, lunch and dinner as rows; Spare and Cook next under them.",
     viewport: WIDE,
-    go: (p) => tab(p, "Meal prep"),
+    go: async (p) => {
+      await tab(p, "Meal prep");
+      await seg(p, "Ready");
+    },
+  },
+  {
+    id: "wide-shopping",
+    tab: "Web app",
+    web: true,
+    title: "Shopping on a computer",
+    about: "The lists on the left; the one with something to buy opens beside them, as does History.",
+    viewport: WIDE,
+    go: (p) => seg(p, "Shopping"),
+  },
+  {
+    id: "wide-weight",
+    tab: "Web app",
+    web: true,
+    title: "Weight on a computer",
+    about: "The line on the left, every weigh-in beside it.",
+    viewport: WIDE,
+    go: async (p) => {
+      await p.click(".sidenav-item", "Activities and weight");
+      await seg(p, "Weight");
+    },
+  },
+  {
+    id: "wide-feel",
+    tab: "Web app",
+    web: true,
+    title: "How I feel on a computer",
+    about: "Last month beside this one, so a bad week across the turn of a month reads in one look.",
+    viewport: WIDE,
+    go: (p) => p.click(".sidenav-item", "How I feel"),
+  },
+  {
+    id: "wide-settings",
+    tab: "Web app",
+    web: true,
+    title: "Settings on a computer",
+    about: "The menu on the left, Targets and the overview beside it until a page is picked.",
+    viewport: WIDE,
+    go: (p) => p.click(".sidenav-you"),
   },
 ];
 

@@ -421,7 +421,7 @@ export function App({ target }: { target: Target }) {
               ) : tab === "prep" ? (
                 <MealPrepScreen db={ready} view={mealPrepView} onView={setMealPrepView} version={version} onChanged={changed} />
               ) : (
-                <div className="v-page">
+                <div className="v-page v-wide">
                   <SettingsScreen
                     db={ready}
                     secrets={secretStore}

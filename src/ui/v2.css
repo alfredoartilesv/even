@@ -956,19 +956,28 @@ body {
   }
   /* The header in one row: who and the buttons, the period, the dates. */
   .v-pagebar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem) minmax(0, 18rem);
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 24px;
+    gap: 8px 24px;
     padding-bottom: 8px;
     margin-bottom: 8px;
     border-bottom: 1px solid var(--v-line);
   }
+  /* Who and the buttons keep their room; the period and the dates share the rest, and drop to a
+     second row when the page is too narrow for all three (a tablet, a narrow window). */
+  .v-pagebar .v-head {
+    flex: 1 0 auto;
+  }
   .v-pagebar .v-seg {
     margin-top: 0;
+    flex: 1 1 18rem;
+    max-width: 28rem;
   }
   .v-pagebar .v-datebar {
     margin: 0;
+    flex: 1 0 13rem;
+    max-width: 18rem;
   }
   .v-tiles {
     grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
