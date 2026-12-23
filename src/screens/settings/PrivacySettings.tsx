@@ -5,7 +5,11 @@ import { backupFileName, saveBackupFile } from "../../platform/files";
 import { failed, fmtDay, MsgLine, today, timeZone, type Msg } from "../../ui/common";
 import { SecretInput, StatusBadge, Switch } from "../../ui/controls";
 import { localDay } from "../../core/tz";
-import { exportBackup, lastBackupSaved, markBackupSaved, restoreBackup } from "../../domain/backup/backup";
+import { exportBackup, lastBackupSaved, markBackupSaved, restoreBackup, type RestoreReport } from "../../domain/backup/backup";
+import { backUpToAccount, listAccountBackups, restoreFromAccount } from "../../domain/backup/accountBackups";
+import type { SyncSession } from "../../domain/cloudsync/session";
+import type { BackupInfo } from "../../core/syncWire";
+import { deviceFetch } from "../../platform/device";
 import { ALL_SCOPES, consentStatus, CONSENT_TEXT, recordConsent, type ConsentScope } from "../../domain/chat/consent";
 import { listDisclosures, type Disclosure } from "../../domain/chat/store";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
@@ -62,17 +66,17 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 const daysAgo = (ms: number) => Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${localDay(ms, timeZone())}T00:00:00Z`)) / 86_400_000);
 
 /** What Claude may see and was sent, what is stored on this phone, and the encrypted backup. */
-/** syncAccountId: the account this device syncs with, which owns its backups (null when not connected). */
+/** session: the account this device syncs with, which keeps and owns its backups (null when not connected). */
 export function PrivacySettings({
   db,
   secrets,
   onChanged,
-  syncAccountId,
+  session,
 }: {
   db: SqlDriver;
   secrets: SecretStore;
   onChanged: () => void;
-  syncAccountId: string | null;
+  session: SyncSession | null;
 }) {
   const [consent, setConsent] = useState<Record<ConsentScope, boolean> | null>(null);
   const [sent, setSent] = useState<Disclosure[]>([]);
@@ -161,7 +165,7 @@ export function PrivacySettings({
         )}
       </section>
 
-      <Backup db={db} secrets={secrets} syncAccountId={syncAccountId} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
+      <Backup db={db} secrets={secrets} session={session} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
 
       <section className="card">
         <div className="card-head">
@@ -199,49 +203,62 @@ export function PrivacySettings({
 function Backup({
   db,
   secrets,
-  syncAccountId,
+  session,
   lastBackup,
   onSaved,
   onRestored,
 }: {
   db: SqlDriver;
   secrets: SecretStore;
-  syncAccountId: string | null;
+  session: SyncSession | null;
   lastBackup: number | null;
   onSaved: () => Promise<void>;
   onRestored: () => void;
 }) {
-  const [exportPw, setExportPw] = useState("");
-  const [exportPw2, setExportPw2] = useState("");
+  const syncAccountId = session?.accountId ?? null;
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
   const [restorePw, setRestorePw] = useState("");
   const [backupMsg, setBackupMsg] = useState<Msg>(null);
   const [restoreMsg, setRestoreMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<"backup" | "restore" | null>(null);
+  // password: set or change the saved password (then back up if asked from Back up now).
+  const [open, setOpen] = useState<"password" | "restore" | null>(null);
+  const [afterPassword, setAfterPassword] = useState(false);
   const [freq, setFreq] = useState<BackupFrequency>("monthly");
-  // Whether a password is saved: then Back up now needs no typing (2.0).
   const [hasPw, setHasPw] = useState(false);
+  const [copies, setCopies] = useState<BackupInfo[] | null>(null);
 
+  const loadCopies = useCallback(async () => {
+    if (!session) return setCopies(null);
+    setCopies(await listAccountBackups(session, deviceFetch()).catch(() => null));
+  }, [session]);
   useEffect(() => {
     void getBackupFrequency(db).then(setFreq);
     void loadBackupPassword(secrets).then((p) => setHasPw(p !== null));
-  }, [db, secrets]);
+    void loadCopies();
+  }, [db, secrets, loadCopies]);
 
   async function pickFreq(f: BackupFrequency) {
     setFreq(f);
     await setBackupFrequency(db, f);
   }
 
-  async function backUp(password: string) {
+  /** To the account when connected (encrypted here first), else a file to save. */
+  async function backUp(password: string, toFile = false) {
     setBusy(true);
     try {
-      const { text, rows } = await exportBackup(db, password, { syncAccountId });
-      await saveBackupFile(backupFileName(), text);
-      await markBackupSaved(db);
-      const total = Object.values(rows).reduce((a, b) => a + b, 0);
-      setBackupMsg({ kind: "ok", text: `Backup created (${total.toLocaleString()} rows).` });
-      setOpen(null);
+      if (session && !toFile) {
+        await backUpToAccount(db, session, password, { fetchFn: deviceFetch() });
+        setBackupMsg({ kind: "ok", text: "Backed up to your Even account." });
+        await loadCopies();
+      } else {
+        const { text } = await exportBackup(db, password, { syncAccountId });
+        await saveBackupFile(backupFileName(), text);
+        await markBackupSaved(db);
+        setBackupMsg({ kind: "ok", text: "Backup file made." });
+      }
       await onSaved();
     } catch (err) {
       setBackupMsg(failed(err, "settings"));
@@ -250,33 +267,36 @@ function Backup({
     }
   }
 
-  async function backUpNow() {
+  async function backUpNow(toFile = false) {
     const saved = await loadBackupPassword(secrets);
-    if (saved) return backUp(saved);
-    setOpen(open === "backup" ? null : "backup");
+    if (saved) return backUp(saved, toFile);
+    setAfterPassword(true);
+    setOpen("password");
   }
 
-  async function doExport(e: FormEvent) {
+  async function savePassword(e: FormEvent) {
     e.preventDefault();
-    if (exportPw !== exportPw2) return setBackupMsg({ kind: "error", text: "The two passwords differ." });
+    if (pw !== pw2) return setBackupMsg({ kind: "error", text: "The two passwords differ." });
     try {
-      // Saved once in the phone's secure storage, so the next backups need no typing.
-      await saveBackupPassword(secrets, exportPw);
+      // Kept in the phone's secure storage, so the next backups need no typing. Never in the database.
+      await saveBackupPassword(secrets, pw);
       setHasPw(true);
     } catch (err) {
       return setBackupMsg(failed(err, "settings"));
     }
-    setExportPw("");
-    setExportPw2("");
-    await backUp(exportPw);
+    const typed = pw;
+    setPw("");
+    setPw2("");
+    setOpen(null);
+    if (afterPassword) await backUp(typed);
+    else setBackupMsg({ kind: "ok", text: "Password changed. Older backups still open with the password they were made with." });
+    setAfterPassword(false);
   }
 
-  async function doRestore(e: FormEvent) {
-    e.preventDefault();
-    if (!restoreFile) return;
+  async function restore(get: () => Promise<RestoreReport>) {
     setBusy(true);
     try {
-      const report = await restoreBackup(db, await restoreFile.text(), restorePw, { syncAccountId });
+      const report = await get();
       const total = Object.values(report.rows).reduce((a, b) => a + b, 0);
       setRestoreMsg({
         kind: "ok",
@@ -293,6 +313,8 @@ function Backup({
       setBusy(false);
     }
   }
+  /** The password typed, else the saved one: most restores are of this phone's own backups. */
+  const restorePassword = async () => restorePw || (await loadBackupPassword(secrets)) || "";
 
   const age = lastBackup === null ? null : daysAgo(lastBackup);
 
@@ -309,8 +331,9 @@ function Backup({
         )}
       </div>
       <p className="muted small">
-        An encrypted copy of everything in the database: synced data, logs, notes, chats, your profile. Notes, logs and chats exist only on this device, so keep
-        a copy somewhere else. Keys are not included.
+        {session
+          ? "An encrypted copy of everything, kept in your Even account. It is locked with your backup password on this phone: the server cannot open it. Keys are not included."
+          : "An encrypted copy of everything, as a file to keep somewhere else. Connect an Even account in Sync and devices to keep copies there by themselves. Keys are not included."}
       </p>
       <Seg
         label="How often"
@@ -320,17 +343,15 @@ function Backup({
       />
       <p className="muted small">
         {freq === "never"
-          ? "No reminders. Back up when you choose."
-          : `When one is due, Settings says so. ${hasPw ? "Back up now uses your saved password." : "Your first backup asks for a password and keeps it on this phone."}`}
+          ? "No automatic backups or reminders."
+          : session
+            ? hasPw
+              ? "Backs up by itself after a sync when one is due."
+              : "Back up once to set the password, then it backs up by itself."
+            : "When one is due, Settings says so."}
       </p>
       <div className="actions">
-        <button
-          type="button"
-          className={open === "backup" ? undefined : "secondary"}
-          aria-expanded={open === "backup"}
-          onClick={() => void backUpNow()}
-          disabled={busy}
-        >
+        <button type="button" onClick={() => void backUpNow()} disabled={busy}>
           Back up now
         </button>
         <button
@@ -342,40 +363,81 @@ function Backup({
           Restore a backup
         </button>
       </div>
-      {open === "backup" && (
-        <form onSubmit={doExport} className="stack fade-in">
+      <div className="row small">
+        <span className="grow muted">Password{hasPw ? ", saved on this phone" : ""}</span>
+        <button
+          type="button"
+          className="link accent"
+          onClick={() => {
+            setAfterPassword(false);
+            setOpen(open === "password" ? null : "password");
+          }}
+        >
+          {hasPw ? "Change" : "Set"}
+        </button>
+        {session && (
+          <button type="button" className="link accent" onClick={() => void backUpNow(true)} disabled={busy}>
+            Save a file
+          </button>
+        )}
+      </div>
+      {open === "password" && (
+        <form onSubmit={(e) => void savePassword(e)} className="stack fade-in">
           <p className="muted small">
-            Saved in this phone's secure storage for the next backups. Without it a backup cannot be opened, so keep it somewhere too.
+            Kept in this phone's secure storage for the next backups. Without it a backup cannot be opened, so keep it somewhere too.
           </p>
           <label>
             Backup password
-            <SecretInput value={exportPw} onChange={setExportPw} minLength={8} required autoComplete="new-password" />
+            <SecretInput value={pw} onChange={setPw} minLength={8} required autoComplete="new-password" />
           </label>
           <label>
             Repeat password
-            <SecretInput value={exportPw2} onChange={setExportPw2} minLength={8} required autoComplete="new-password" />
+            <SecretInput value={pw2} onChange={setPw2} minLength={8} required autoComplete="new-password" />
           </label>
           <button type="submit" disabled={busy}>
-            Create backup
+            {afterPassword ? "Save and back up" : "Save password"}
           </button>
         </form>
       )}
       <MsgLine msg={backupMsg} />
       {open === "restore" && (
-        <form onSubmit={doRestore} className="stack fade-in">
+        <div className="stack fade-in">
           <p className="muted small">Merges a backup into this device: data already here stays, nothing is duplicated, and the newer copy of a row wins.</p>
+          <label>
+            Password{hasPw ? " (empty: the saved one)" : ""}
+            <SecretInput value={restorePw} onChange={setRestorePw} autoComplete="off" />
+          </label>
+          {copies && copies.length > 0 && (
+            <ul className="v-list">
+              {copies.map((b) => (
+                <li key={b.id}>
+                  <button
+                    type="button"
+                    className="v-list-btn"
+                    style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}
+                    disabled={busy}
+                    onClick={() => void restore(async () => restoreFromAccount(db, session!, b.id, await restorePassword(), deviceFetch()))}
+                  >
+                    <span>{new Date(b.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+                    <span className="muted small">{kb(b.bytes)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <label className="file-button">
             <input type="file" accept="application/json,.json" onChange={(e) => setRestoreFile(e.target.files?.[0] ?? null)} disabled={busy} />
             {restoreFile ? restoreFile.name : "Choose a backup file (.json)"}
           </label>
-          <label>
-            Password
-            <SecretInput value={restorePw} onChange={setRestorePw} required autoComplete="off" />
-          </label>
-          <button type="submit" className="secondary" disabled={busy || !restoreFile}>
-            Restore
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy || !restoreFile}
+            onClick={() => void restore(async () => restoreBackup(db, await restoreFile!.text(), await restorePassword(), { syncAccountId }))}
+          >
+            Restore the file
           </button>
-        </form>
+        </div>
       )}
       <MsgLine msg={restoreMsg} />
     </section>

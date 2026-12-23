@@ -4,8 +4,10 @@ import { GARMIN_RELAY_PATH } from "../src/core/garminRelay.js";
 import { createLogger } from "../src/core/log.js";
 import {
   adminInviteBody,
+  backupBody,
   friendAcceptBody,
   googleLinkBody,
+  MAX_BACKUP_CHARS,
   MAX_PUSH_BYTES,
   pairingApproveBody,
   pairingStartBody,
@@ -25,6 +27,7 @@ import {
 } from "../src/core/syncWire.js";
 import { AuthError, SUSPENDED, type AccountStore } from "./accounts.js";
 import type { Actor, AdminStore } from "./admin.js";
+import type { BackupStore } from "./backups.js";
 import { relayToGarmin } from "./garminRelay.js";
 import { dropOwnerData, healthMcpApp } from "./healthMcp.js";
 import { mcpApp } from "./mcp.js";
@@ -39,6 +42,7 @@ export interface Stores {
   sync: SyncStore;
   accounts: AccountStore;
   friends: FriendStore;
+  backups: BackupStore;
   admin: AdminStore;
   oauth: OAuthStore;
   google: GoogleVerifier;
@@ -189,6 +193,27 @@ export function createApp(s: Stores, opts: { publicUrl?: string; garminFetch?: t
     const res = await s.sync.pullNewest(device.ownerId, after, before, limit, tbl);
     log.info("pull newest", { device: device.id, rows: res.rows.length, more: res.more, oneTable: tbl !== null });
     return c.json(res);
+  });
+
+  // ---- Backups kept in the account (2.0): encrypted on the phone, opaque here ----
+  app.get("/v1/backups", async (c) => c.json(await s.backups.list(c.get("device").ownerId)));
+  app.post(
+    "/v1/backups",
+    bodyLimit({ maxSize: MAX_BACKUP_CHARS + 1024, onError: (c) => c.json({ error: "This backup is too big for the account: save it as a file" }, 413) }),
+    async (c) => {
+      const { blob } = await parse(c, backupBody);
+      const device = c.get("device");
+      if ((await s.accounts.quotaLeft(device.ownerId)) < blob.length)
+        return c.json({ error: "Your account is full: remove photos or ask for more space" }, 507);
+      const info = await s.backups.put(device, blob);
+      log.info("backup kept", { device: device.id, bytes: info.bytes });
+      return c.json(info);
+    },
+  );
+  app.get("/v1/backups/:id", async (c) => c.json({ blob: await s.backups.get(c.get("device").ownerId, c.req.param("id")) }));
+  app.delete("/v1/backups/:id", async (c) => {
+    await s.backups.remove(c.get("device").ownerId, c.req.param("id"));
+    return c.json({ ok: true });
   });
 
   // ---- Friends and shares ----

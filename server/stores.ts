@@ -1,5 +1,6 @@
 import { accountStore } from "./accounts.js";
 import { adminStore } from "./admin.js";
+import { backupStore } from "./backups.js";
 import { oauthStore } from "./oauth.js";
 import type { Stores } from "./app.js";
 import { friendStore } from "./friends.js";
@@ -23,6 +24,7 @@ export function createStores(
     sync: syncStore(pg),
     accounts: accountStore(pg, { serverSecret, rateLimits: opts.rateLimits }),
     friends: friendStore(pg),
+    backups: backupStore(pg),
     admin: adminStore(pg, { build: env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) }),
     oauth: oauthStore(pg, { serverSecret }),
     google: opts.google ?? googleVerifier(env.GOOGLE_CLIENT_ID),
