@@ -51,6 +51,7 @@ test("expected tables exist", async () => {
       "health_samples",
       "log_records",
       "manual_measurements",
+      "meal_plan_slots",
       "meal_prep_batches",
       "meal_prep_ingredients",
       "meal_prep_moves",

@@ -6,17 +6,15 @@ import type { Choice } from "../../ui/layout";
 import { RecipesView } from "./RecipesView";
 import { ShoppingLists } from "./ShoppingLists";
 import { Seg, Title } from "../../ui/kit";
-import { PlanView } from "./PlanView";
-import { StockView } from "./StockView";
+import { ReadyView } from "./ReadyView";
 
-export type MealPrepView = "plan" | "stock" | "recipes" | "shopping";
+export type MealPrepView = "plan" | "recipes" | "shopping";
 
-/** In the order meal prep happens, the plan first. The food log moved to Food and drinks (FoodScreen). */
+/** 2.0: three sections. Ready is the five-day plan with what is in the fridge and freezer (it took over Stock). */
 export const MEAL_PREP_VIEWS: Choice<MealPrepView>[] = [
-  { id: "plan", label: "Plan" },
-  { id: "stock", label: "Stock" },
-  { id: "shopping", label: "Shopping" },
+  { id: "plan", label: "Ready" },
   { id: "recipes", label: "Recipes" },
+  { id: "shopping", label: "Shopping" },
 ];
 
 interface Props {
@@ -31,9 +29,8 @@ interface Props {
 }
 
 /**
- * Meal prep, in the order it happens: the plan (which tupper each day and what to cook next),
- * stock (what to defrost, eat), recipes (cook, or put on the shopping list) and shopping (the
- * list, what it cost, the month's spending). The views link to each other along the way.
+ * Meal prep (2.0): Ready (lunch and dinner for five days, spare portions, what to cook next),
+ * Recipes (cook, or put on a shopping list) and Shopping (named lists, checkout, history).
  */
 export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) {
   const [tags, setTags] = useState<string[]>([]);
@@ -62,11 +59,10 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
         <Title>Meal prep</Title>
       </div>
       <Seg items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
-      {(view === "stock" || view === "recipes") && <TagChips tags={tags} value={tag} onChange={setTag} />}
-      {view === "plan" && <PlanView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
-      {view === "stock" && <StockView db={db} tag={tag} version={v} onChanged={changed} onRecipes={() => onView("recipes")} />}
+      {view === "recipes" && <TagChips tags={tags} value={tag} onChange={setTag} />}
+      {view === "plan" && <ReadyView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
       {view === "recipes" && (
-        <RecipesView db={db} tag={tag} allTags={tags} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("stock")} />
+        <RecipesView db={db} tag={tag} allTags={tags} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("plan")} />
       )}
       {view === "shopping" && <ShoppingLists db={db} version={v} onChanged={changed} />}
     </section>

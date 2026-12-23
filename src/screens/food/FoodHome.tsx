@@ -18,6 +18,7 @@ import { Title, AutoNumber, DateTimeSheet, fmtDM, fmtShort, fmtTime, int, RangeS
 import { Macros } from "../today/TodayScreen";
 import { QuickLog } from "../add/QuickLog";
 import { QuickAdd } from "../add/QuickAdd";
+import { searchLogged, type LoggedHit } from "../../domain/food/search";
 
 /**
  * Food (2.0): the day's total against the target, then everything eaten and drunk stacked up to
@@ -43,6 +44,7 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [local, setLocal] = useState(0);
   const n = period === "7" ? 7 : 28;
   const from = range?.from ?? (period === "day" ? end : addDays(end, -(n - 1)));
@@ -84,9 +86,14 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
     <div className="v-page">
       <div className="v-head">
         <Title>Food</Title>
-        <button type="button" className="v-btn v-small-btn" onClick={() => setAdding(true)}>
-          Add
-        </button>
+        <span style={{ display: "flex", gap: 8 }}>
+          <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
+            {Svg.search}
+          </button>
+          <button type="button" className="v-btn v-small-btn" onClick={() => setAdding(true)}>
+            Add
+          </button>
+        </span>
       </div>
       <Seg
         label="Period"
@@ -185,6 +192,18 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             setOpen(null);
             changed();
             say("Removed", undo);
+          }}
+        />
+      )}
+      {searching && (
+        <SearchSheet
+          db={db}
+          onClose={() => setSearching(false)}
+          onDay={(d) => {
+            setSearching(false);
+            setRange(null);
+            setPeriod("day");
+            setEnd(d);
           }}
         />
       )}
@@ -438,6 +457,48 @@ function EntrySheet({
           Remove
         </button>
       </div>
+    </Sheet>
+  );
+}
+
+/** Food's search: everything logged, newest first; a result opens its day (2.0, Food notes). */
+function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => void; onDay: (day: string) => void }) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<LoggedHit[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    // A short pause after typing, so each letter does not run a search.
+    const t = setTimeout(() => void searchLogged(db, q).then((h) => live && setHits(q.trim() ? h : null)), 200);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [db, q]);
+  return (
+    <Sheet title="Search" onClose={onClose}>
+      <input
+        className="v-input"
+        type="search"
+        autoFocus
+        placeholder="Food or drink"
+        aria-label="Food or drink"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {hits && hits.length === 0 && <p className="v-muted">Nothing logged with that name.</p>}
+      {hits && hits.length > 0 && (
+        <ul className="v-list">
+          {hits.map((h) => (
+            <li key={`${h.kind}:${h.id}`}>
+              <button type="button" className="v-list-btn" style={{ gridTemplateColumns: "64px minmax(0,1fr) auto" }} onClick={() => onDay(h.day)}>
+                <span className="v-muted v-small">{fmtDM(h.day)}</span>
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", color: h.kind === "drink" ? "var(--v-drink)" : undefined }}>{h.name}</span>
+                <b>{h.kcal === null ? "–" : int(h.kcal)}</b>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Sheet>
   );
 }

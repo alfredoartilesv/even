@@ -179,10 +179,14 @@ test("PageHeader: a frame's menu button opens the side menu at the top of a tab,
   assert.doesNotMatch(renderToStaticMarkup(h(PageHeader, { title: "Chat" })), /menu-button/);
 });
 
-test("meal prep: plan, stock, shopping, recipes", () => {
+test("meal prep (2.0): three sections, Ready, Recipes and Shopping", () => {
   assert.deepEqual(
-    MEAL_PREP_VIEWS.map((v) => v.id),
-    ["plan", "stock", "shopping", "recipes"],
+    MEAL_PREP_VIEWS.map((v) => [v.id, v.label]),
+    [
+      ["plan", "Ready"],
+      ["recipes", "Recipes"],
+      ["shopping", "Shopping"],
+    ],
   );
 });
 

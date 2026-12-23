@@ -57,6 +57,7 @@ export const BACKUP_TABLES: BackupTable[] = [
   { name: "shopping_trip_items", key: ["id"], lastWriteWins: true },
   { name: "weight_corrections", key: ["id"], lastWriteWins: true },
   { name: "energy_snapshots", key: ["id"], lastWriteWins: true },
+  { name: "meal_plan_slots", key: ["id"], lastWriteWins: true },
   { name: "sync_runs", key: ["id"], lastWriteWins: false },
   { name: "cloud_sync_cursors", key: ["name"], lastWriteWins: false, deviceLocal: true },
   { name: "cloud_sync_outbox", key: ["tbl", "row_id"], lastWriteWins: false, deviceLocal: true },

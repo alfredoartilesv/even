@@ -46,6 +46,7 @@ test("real migrations apply through the plugin driver, using plugin transactions
     "health_samples",
     "log_records",
     "manual_measurements",
+    "meal_plan_slots",
     "meal_prep_batches",
     "meal_prep_ingredients",
     "meal_prep_moves",
@@ -72,7 +73,7 @@ test("CRLF migration files still create every table", async () => {
   const { conn, raw } = fakePlugin();
   const crlf = realMigrations().map((m) => ({ ...m, sql: m.sql.replace(/\n/g, "\r\n") }));
   await migrate(capacitorDriver(conn), crlf);
-  assert.equal(tables(raw).length, 34);
+  assert.equal(tables(raw).length, 35);
 });
 
 test("a failing migration rolls back via the plugin", async () => {

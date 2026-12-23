@@ -403,7 +403,7 @@ export function App({ target }: { target: Target }) {
                     onSettings={() => openYou(null)}
                     onFood={() => go("food")}
                     onShopping={() => openPrep("shopping")}
-                    onPrep={() => openPrep("stock")}
+                    onPrep={() => openPrep("plan")}
                     onChanged={changed}
                   />
                 </PullToRefresh>

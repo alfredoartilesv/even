@@ -23,6 +23,7 @@ const ITEMS: { label: string; table: string; live: boolean; day?: string }[] = [
   { label: "Meal prep recipes", table: "meal_preps", live: true },
   { label: "Supermarket shops (what you paid)", table: "shopping_trips", live: true, day: "local_day" },
   { label: "Shopping lists", table: "shopping_lists", live: true },
+  { label: "Meals you planned by hand", table: "meal_plan_slots", live: true, day: "local_day" },
   { label: "Weigh-ins you corrected", table: "weight_corrections", live: true, day: "local_day" },
   { label: "Calories burned at each sync", table: "energy_snapshots", live: false, day: "local_day" },
   { label: "Claude chats", table: "chat_conversations", live: true },
