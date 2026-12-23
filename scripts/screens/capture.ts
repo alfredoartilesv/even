@@ -289,7 +289,8 @@ const SCREENS: Screen[] = [
     id: "mealprep-shopping",
     tab: "Meal prep",
     title: "Shopping",
-    about: "Several lists with a name, each saying how many things are left to buy; New list, then the year's spending with a bar per month and the trips, each ready to change.",
+    about:
+      "Several lists with a name, each saying how many things are left to buy; New list, then the year's spending with a bar per month and the trips, each ready to change.",
     go: (p) => seg(p, "Shopping"),
   },
   {
