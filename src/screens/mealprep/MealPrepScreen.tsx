@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { listTags } from "../../domain/mealprep/mealPrep";
 import { TagChips } from "../../ui/common";
-import { SubTabs, type Choice } from "../../ui/layout";
+import type { Choice } from "../../ui/layout";
 import { RecipesView } from "./RecipesView";
 import { ShoppingLists } from "./ShoppingLists";
-import { Title } from "../../ui/kit";
+import { Seg, Title } from "../../ui/kit";
 import { PlanView } from "./PlanView";
 import { StockView } from "./StockView";
 
@@ -61,7 +61,7 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
       <div className="v-head">
         <Title>Meal prep</Title>
       </div>
-      <SubTabs items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
+      <Seg items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
       {(view === "stock" || view === "recipes") && <TagChips tags={tags} value={tag} onChange={setTag} />}
       {view === "plan" && <PlanView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
       {view === "stock" && <StockView db={db} tag={tag} version={v} onChanged={changed} onRecipes={() => onView("recipes")} />}
