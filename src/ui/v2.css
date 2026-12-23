@@ -2406,3 +2406,7 @@ button.v-year-tile {
 .v-run-row[aria-pressed="true"] {
   background: var(--v-soft);
 }
+.v-week-row.v-week-btn {
+  grid-template-columns: 54px minmax(0, 1fr) 46px 16px;
+  cursor: pointer;
+}

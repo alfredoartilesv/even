@@ -52,3 +52,25 @@ test("drinks go per day in 7 days and per week in 4 weeks, with the days without
     ],
   );
 });
+
+test("a year reads month by month, a day's average each, while drinks stay week by week", () => {
+  const year = [...Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`), ...days];
+  const s = summarizeRange(
+    [item({ day: "2026-11-10", kcal: 3000 }), item({ day: "2026-12-02", kcal: 1400 }), item({ kind: "drink", day: "2026-12-03", kcal: 150 })],
+    year,
+    true,
+    true,
+  );
+  assert.deepEqual(
+    s.weeks.map((w) => [w.from, w.to, w.perDay]),
+    [
+      ["2026-11-01", "2026-11-30", 100],
+      ["2026-12-01", "2026-12-14", (1400 + 150) / 14],
+    ],
+  );
+  assert.equal(s.drinks.length, Math.ceil(year.length / 7));
+  assert.equal(
+    s.drinks.reduce((a, d) => a + d.count, 0),
+    1,
+  );
+});

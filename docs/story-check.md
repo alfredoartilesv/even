@@ -38,7 +38,7 @@ Profile, About and the account pages (X3 to X5) still show the 1.x screens.
 | F6 | Add list: each usual food reads "10 times, P 3 C 5 F 3"; a drink "24 times" or "4 times, €3.50" **Fixed.** | A05, A06 |
 | F7 | New drink form: Name; Calories and When side by side; Price, € (no ml or alcohol) **Fixed.** | A06 |
 | F8 | New food form: Name; Calories and When; Protein, Carbs, Fat **Fixed.** | A12 |
-| F9 | No Year in Food (the owner: "no year for food"): the canvas tab goes **Fixed.** | A10 |
+| F9 | Year in Food (the owner, 24 Dec: Food was missing its year): the calendar year from the first entry, month by month; a month tapped opens on its own; drinks week by week **Fixed.** | A10 |
 
 ## Meal prep (M03–M19): rebuild to the canvas
 

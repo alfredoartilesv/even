@@ -24,6 +24,7 @@ import {
   fmtWeekday,
   DateTimeSheet,
   fmtDM,
+  fmtMonth,
   fmtTime,
   int,
   RangeSheet,
@@ -44,7 +45,7 @@ import { searchLogged, type LoggedHit } from "../../domain/food/search";
  * by themselves; its day and time open the shared calendar and clock; Change opens the rest.
  */
 
-type FPeriod = "day" | "7" | "28";
+type FPeriod = "day" | "7" | "28" | "year";
 
 type Item = { kind: "food"; e: FoodEntry } | { kind: "drink"; e: DrinkEntry };
 const at = (i: Item) => (i.kind === "food" ? i.e.eatenAtMs : i.e.drunkAtMs);
@@ -72,8 +73,11 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const [drinksGoal, setDrinksGoal] = useState<number | null>(null);
   const [local, setLocal] = useState(0);
   const n = period === "7" ? 7 : 28;
-  const from = range?.from ?? (period === "day" ? end : addDays(end, -(n - 1)));
-  const to = range?.to ?? end;
+  // Year is the calendar year of the day shown, up to yesterday (the canvas's board FoodYear).
+  const yesterday = addDays(now, -1);
+  const yearFrom = `${end.slice(0, 4)}-01-01`;
+  const from = range?.from ?? (period === "day" ? end : period === "year" ? yearFrom : addDays(end, -(n - 1)));
+  const to = range?.to ?? (period === "year" ? (end.slice(0, 4) === yesterday.slice(0, 4) ? yesterday : `${end.slice(0, 4)}-12-31`) : end);
 
   const load = useCallback(async () => {
     const [f, d, t, r] = await Promise.all([
@@ -131,9 +135,17 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const target = targets?.calories ?? null;
   const step = (dir: 1 | -1) => {
     setRange(null);
+    if (period === "year") {
+      const y = Number(end.slice(0, 4)) + dir;
+      setEnd(y >= Number(yesterday.slice(0, 4)) ? yesterday : `${y}-12-31`);
+      return;
+    }
     setEnd(addDays(end, (period === "day" ? 1 : n) * dir));
   };
-  const label = period === "day" ? fmtDay(from) : fmtSpan(from, to);
+  // A year starts on the first day anything was logged, so months before it neither show nor pull the averages down.
+  const first = period === "year" && !range && rangeItems.length ? rangeItems.reduce((a, x) => (x.day < a ? x.day : a), rangeItems[0].day) : null;
+  const shownDays = first ? days.filter((d) => d.day >= first) : days;
+  const label = period === "day" ? fmtDay(from) : period === "year" && !range ? from.slice(0, 4) : fmtSpan(from, to);
   const openItem = items.find((i) => i.e.id === open) ?? null;
   const addTitle = `Add to ${period !== "day" || from === now ? "today" : `${fmtWeekday(from)} ${fmtDM(from)}`}`;
   const added = (text: string, undo: () => Promise<void>) => {
@@ -167,11 +179,16 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             { id: "day", label: "Day" },
             { id: "7", label: "7 days" },
             { id: "28", label: "4 weeks" },
+            { id: "year", label: "Year" },
           ]}
           value={period}
           onChange={(p) => {
             setRange(null);
             setPeriod(p);
+            if (p === "year") {
+              setEnd(yesterday);
+              return;
+            }
             // 7 days and 4 weeks are the full days before today, as on the canvas; Day comes back to today.
             if (p !== "day" && end === now) setEnd(addDays(now, -1));
             if (p === "day" && end === addDays(now, -1)) setEnd(now);
@@ -185,7 +202,7 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             {Svg.cal}
             {label}
           </button>
-          <button type="button" className="v-icon-btn" aria-label="Next" disabled={to >= now} onClick={() => step(1)}>
+          <button type="button" className="v-icon-btn" aria-label="Next" disabled={to >= (period === "day" || range ? now : yesterday)} onClick={() => step(1)}>
             {Svg.next}
           </button>
         </div>
@@ -235,11 +252,16 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
         </div>
       ) : (
         <RangeFood
-          days={days}
+          days={shownDays}
           targets={targets}
           drinksGoal={drinksGoal}
           items={rangeItems}
-          weekly={period === "28"}
+          weekly={period === "28" || period === "year" || days.length > 10}
+          byMonth={period === "year" && !range}
+          onMonth={(a, b) => {
+            setPeriod("28");
+            setRange({ from: a, to: b });
+          }}
           onEntry={(d, id) => {
             setRange(null);
             setPeriod("day");
@@ -309,6 +331,8 @@ function RangeFood({
   drinksGoal,
   items,
   weekly,
+  byMonth = false,
+  onMonth,
   onEntry,
 }: {
   days: DayTotals[];
@@ -316,12 +340,15 @@ function RangeFood({
   drinksGoal: number | null;
   items: RangeItem[];
   weekly: boolean;
+  /** Year: the rows are months, and a month tapped opens on its own. */
+  byMonth?: boolean;
+  onMonth?: (from: string, to: string) => void;
   onEntry: (day: string, id: string) => void;
 }) {
   const [openTop, setOpenTop] = useState<string | null>(null);
   const [many, setMany] = useState(false);
   const dayList = days.map((d) => d.day);
-  const s = summarizeRange(items, dayList, weekly);
+  const s = summarizeRange(items, dayList, weekly, byMonth);
   const n = Math.max(1, days.length);
   const avg = (k: "calories" | "proteinG" | "carbsG" | "fatG") => days.reduce((a, d) => a + (d[k] ?? 0), 0) / n;
   const target = targets?.calories ?? null;
@@ -370,28 +397,46 @@ function RangeFood({
             </div>
           </section>
         ) : (
-          <section aria-label="Week by week" className="v-section">
+          <section aria-label={byMonth ? "Month by month" : "Week by week"} className="v-section">
             <div className="v-h-row">
               <h2 className="v-h2" style={{ margin: 0 }}>
-                Week by week
+                {byMonth ? "Month by month" : "Week by week"}
               </h2>
               <span className="v-muted v-small">Kcal a day</span>
             </div>
-            {/* Rows only: picking a week only dimmed the others and told nothing new (the owner, 23 Dec). */}
-            {s.weeks.map((w) => (
-              <div key={w.from} className="v-week-row">
-                <span>{fmtDM(w.from)}</span>
-                <span className="v-week-bar">
-                  <span style={{ width: `${(w.perDay / wMax) * 100}%` }}>
-                    {w.byMeal.map((m) => (
-                      <span key={m.kind} style={{ width: `${(m.perDay / Math.max(1, w.perDay)) * 100}%`, background: KIND_COLOR[m.kind] }} />
-                    ))}
+            {s.weeks.map((w) => {
+              const body = (
+                <>
+                  <span>{byMonth ? fmtMonth(w.from.slice(0, 7)).slice(0, 3) : fmtDM(w.from)}</span>
+                  <span className="v-week-bar">
+                    <span style={{ width: `${(w.perDay / wMax) * 100}%` }}>
+                      {w.byMeal.map((m) => (
+                        <span key={m.kind} style={{ width: `${(m.perDay / Math.max(1, w.perDay)) * 100}%`, background: KIND_COLOR[m.kind] }} />
+                      ))}
+                    </span>
+                    {target !== null && <em style={{ left: `${(target / wMax) * 100}%` }} />}
                   </span>
-                  {target !== null && <em style={{ left: `${(target / wMax) * 100}%` }} />}
-                </span>
-                <b>{int(w.perDay)}</b>
-              </div>
-            ))}
+                  <b>{int(w.perDay)}</b>
+                </>
+              );
+              // A month opens on its own (its weeks, its drinks); a week only showed what the row says.
+              return byMonth && onMonth ? (
+                <button
+                  key={w.from}
+                  type="button"
+                  className="v-week-row v-week-btn"
+                  aria-label={`${fmtMonth(w.from.slice(0, 7))}: ${int(w.perDay)} kcal a day`}
+                  onClick={() => onMonth(w.from, w.to)}
+                >
+                  {body}
+                  <span className="v-chev">{Svg.chev}</span>
+                </button>
+              ) : (
+                <div key={w.from} className="v-week-row">
+                  {body}
+                </div>
+              );
+            })}
             <div className="v-week-legend">
               {MEAL_ORDER.filter((k) => k !== "other" && s.byMeal.some((m) => m.kind === k)).map((k) => (
                 <span key={k}>
