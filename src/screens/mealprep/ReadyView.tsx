@@ -7,7 +7,7 @@ import { loadFivePlan, moveMeal, setSlot } from "../../domain/mealprep/planStore
 import { nutritionRange, getNutritionTargets } from "../../domain/food/food";
 import { listDrinks } from "../../domain/alcohol/alcohol";
 import { failed, timeZone, today } from "../../ui/common";
-import { fmtShort, int, Sheet, Svg, useSay } from "../../ui/kit";
+import { int, Sheet, Svg, useSay } from "../../ui/kit";
 
 interface Props {
   db: SqlDriver;
@@ -21,7 +21,9 @@ interface Props {
 type Open = { batchId: string; frozen: boolean; cell: PlanCell | null };
 
 const MEAL_WORD: Record<PlanMeal, string> = { lunch: "Lunch", dinner: "Dinner" };
-const dayWord = (day: string, now: string) => (day === now ? "Today" : fmtShort(day).split(" ")[0]);
+// Only the weekday: Android's WebView writes "Thu, 24 Dec", so cutting fmtShort left "Thu,".
+const dayWord = (day: string, now: string) =>
+  day === now ? "Today" : new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
 
 /**
  * Meal prep > Ready (2.0, board Prep, P3 Plan): lunch and dinner for five days. The portion that

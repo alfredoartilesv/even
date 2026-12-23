@@ -154,7 +154,9 @@ export function SettingsScreen({
   }));
   const nudge = summary && backupDue(summary) && (
     <div className="backup-nudge">
-      <span className="small">{summary.lastBackupMs ? "Last backup over a month ago." : "No backup yet."} Notes, logs and chats exist only on this phone.</span>
+      <span className="small">
+        {summary.lastBackupMs ? "Last backup over a month ago." : "No backup yet."} Your food, weigh-ins and meal prep exist only on this phone.
+      </span>
       <button type="button" className="secondary" onClick={() => onPage("privacy")}>
         Back up
       </button>

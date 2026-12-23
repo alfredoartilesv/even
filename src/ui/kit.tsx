@@ -12,6 +12,17 @@ import { addDays } from "../core/tz";
 /** A screen's title in the 2.0 header (beside a back arrow or a button). */
 export const Title = ({ children }: { children: ReactNode }) => <h1 className="v-title">{children}</h1>;
 
+/** First use's picture (board Start1): the food ring around the protein ring, a little filled. */
+export const WelcomeRings = () => (
+  <div className="v-start-art" aria-hidden>
+    <svg width="230" height="230" viewBox="0 0 180 180">
+      <circle cx="90" cy="90" r="75" fill="none" stroke="var(--v-track)" strokeWidth="18" />
+      <circle cx="90" cy="90" r="75" fill="none" stroke="var(--v-food)" strokeWidth="18" strokeDasharray="180 471.2" transform="rotate(-90 90 90)" />
+      <circle cx="90" cy="90" r="52" fill="none" stroke="var(--v-blue)" strokeWidth="10" strokeDasharray="230 326.7" transform="rotate(-90 90 90)" />
+    </svg>
+  </div>
+);
+
 /** The frame of a chart drawn by a screen: an image with a name, or a group of tappable marks. */
 export function Chart({
   w,

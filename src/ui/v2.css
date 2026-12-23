@@ -31,7 +31,8 @@ a {
 
 /* ---- Page ---- */
 .v-page {
-  padding: 14px 16px 96px;
+  /* Clear the status bar on top and the fixed tab bar (64px plus the gesture area) below. */
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
   max-width: 560px;
   margin: 0 auto;
   box-sizing: border-box;
@@ -171,7 +172,19 @@ a {
   padding: 12px 0;
 }
 .v-section + .v-section {
-  border-top: 1px solid var(--v-line);
+  position: relative;
+}
+/* The line between sections runs edge to edge, past the page margins, like the tab bar's. */
+.v-section + .v-section::before,
+.v-start-target::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  height: 1px;
+  background: var(--v-line);
 }
 .v-card {
   border: 1px solid var(--v-line);
@@ -822,4 +835,71 @@ a {
 .portion-legend svg,
 .v-split svg {
   vertical-align: -2px;
+}
+
+/* First use (2.0, boards Start1 to Start4): bars, a big title, the step, and the buttons at the foot. */
+.v-start {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.v-start-bars {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+}
+.v-start-bars span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--v-track);
+}
+.v-start-bars span.on {
+  background: var(--v-ink);
+}
+.v-start-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: 28px;
+}
+.v-start .v-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.v-start-text {
+  margin: 12px 0 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.v-start-art {
+  margin: auto 0;
+  display: grid;
+  place-items: center;
+}
+.v-start-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 64px;
+  position: relative;
+}
+.v-start-actions {
+  display: grid;
+  gap: 6px;
+  padding-top: 16px;
+}
+.v-start-actions .v-link {
+  min-height: 44px;
+}
+
+/* Lines drawn 100vw wide must never make the page scroll sideways. */
+html,
+body {
+  overflow-x: clip;
 }

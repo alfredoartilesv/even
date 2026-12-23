@@ -336,10 +336,13 @@ export function App({ target }: { target: Target }) {
             pushSettings();
           }}
           onConnected={() => void sync()}
-          onDone={() => {
+          onDone={(then) => {
             setFirstRun(false);
-            setTab("today");
             changed();
+            if (then) {
+              setSettingsPage(then);
+              setTab("you");
+            } else setTab("today");
           }}
         />
       </Suspense>

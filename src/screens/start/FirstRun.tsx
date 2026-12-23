@@ -1,19 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { fmtHeight, fmtWeight, heightStepCm, weightStepKg, type HeightUnit, type WeightUnit } from "../../core/units";
+import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
-import { claudeKeyVerifier } from "../../domain/chat/client";
-import { connectClaude } from "../../domain/chat/connect";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { addMeasurement } from "../../domain/journal/entries";
+import { setTarget, type TargetKey } from "../../domain/me/targets";
 import { latestWeighIn } from "../../domain/me/weight";
-import { finishFirstRun, FIRST_TARGETS, saveFirstTargets, type FirstTargets } from "../../domain/settings/onboarding";
+import { finishFirstRun } from "../../domain/settings/onboarding";
 import { loadProfile, saveProfile } from "../../domain/settings/profile";
 import type { SecretStore } from "../../domain/settings/secrets";
-import { deviceFetch } from "../../platform/device";
 import { failed, MsgLine, timeZone, today, type Msg } from "../../ui/common";
-import { SecretInput, Stepper, Switch } from "../../ui/controls";
-import { PageHeader, Segmented } from "../../ui/layout";
-import { Logo } from "../../ui/logo";
+import { Stepper } from "../../ui/controls";
+import { Title, WelcomeRings } from "../../ui/kit";
 import { GarminSync } from "../settings/ConnectionSettings";
 
 interface Props {
@@ -21,308 +17,193 @@ interface Props {
   secrets: SecretStore;
   isNative: boolean;
   session: SyncSession | null;
-  /** After a key is saved, so the shell reads the connections again (and shows Coach). */
+  /** After a key is saved, so the shell reads the connections again. */
   onChanged: () => void;
   /** Garmin connected: the first sync starts while the owner fills in the rest. */
   onConnected: () => void;
-  /** Done (or skipped): Today opens. */
-  onDone: () => void;
+  /** Done (or skipped): Today opens, or Settings > Connections when the owner chose to connect Claude. */
+  onDone: (then?: "connections") => void;
 }
 
-type Step = "connect" | 1 | 2 | 3;
+/** Welcome, Garmin, About you (only when Garmin did not send height or weight), Claude, Targets. */
+type Step = "welcome" | "garmin" | "you" | "claude" | "targets";
+const BARS: Step[] = ["welcome", "garmin", "claude", "targets"];
 
-const STEPS = ["Connect", "About you", "Targets"];
+const TARGETS: { key: TargetKey; label: string; unit: string; step: number; start: number; min: number; max: number }[] = [
+  { key: "kcal", label: "Calories", unit: "kcal a day", step: 50, start: 2300, min: 1000, max: 6000 },
+  { key: "protein", label: "Protein", unit: "g a day", step: 5, start: 150, min: 20, max: 400 },
+  { key: "drinks", label: "Drinks", unit: "a week, at most", step: 1, start: 10, min: 0, max: 50 },
+  { key: "steps", label: "Steps", unit: "a day", step: 500, start: 10000, min: 1000, max: 50000 },
+];
+
+const TEXT: Record<Step, [string, string]> = {
+  welcome: ["What you eat, what you burn", "Even puts your food and your watch on one page. You tell Claude what you had. Even keeps the count."],
+  garmin: ["Connect your watch", "Calories burned, steps, sleep and Body Battery come from Garmin."],
+  you: ["About you", "Even needs your height and weight to estimate what you burn."],
+  claude: ["Connect Claude", "Say or photograph what you eat and drink. Claude estimates it and logs it here."],
+  targets: ["Your targets", "You can change them later in Settings."],
+};
 
 /**
- * First run, once per install (domain/settings/onboarding.ts): Connect (Garmin, and Coach if the
- * owner wants it), then Setup in three steps: units, height and weight; daily targets; a summary
- * that opens Today. Everything here can be changed later in You, and every step can be skipped.
+ * First use (2.0, boards Start1 to Start4 and StartYou), once per install: four steps, each can be
+ * skipped. Height and weight come from Garmin; only when one is missing does a step ask for it.
+ * Everything here can be changed later in Settings.
  */
 export function FirstRun({ db, secrets, isNative, session, onChanged, onConnected, onDone }: Props) {
-  const [step, setStep] = useState<Step>("connect");
-  const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
-  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
-  const [heightCm, setHeightCm] = useState(175);
-  const [weightKg, setWeightKg] = useState(75);
-  const [targets, setTargets] = useState<FirstTargets>(FIRST_TARGETS);
+  const [step, setStep] = useState<Step>("welcome");
+  const [known, setKnown] = useState({ height: false, weight: false });
+  const [height, setHeight] = useState("");
+  const [weight, setWeight] = useState("");
+  const [targets, setTargets] = useState<Record<TargetKey, number>>(
+    () => Object.fromEntries(TARGETS.map((t) => [t.key, t.start])) as Record<TargetKey, number>,
+  );
+  const [claude, setClaude] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [saving, setSaving] = useState(false);
-  // What Garmin (or an earlier setup) already gave: those are not asked again (2.0, board StartYou).
-  const [known, setKnown] = useState<{ height: boolean; weight: boolean }>({ height: false, weight: false });
-  useEffect(() => {
-    if (step !== 1) return;
-    void Promise.all([loadProfile(db), latestWeighIn(db, today())]).then(([p, w]) => {
-      setKnown({ height: p.heightCm !== null, weight: w !== null });
-      if (p.heightCm !== null) setHeightCm(p.heightCm);
-      if (w) setWeightKg(w.kg);
-    });
-  }, [db, step]);
 
-  async function finish() {
+  const readKnown = useCallback(async () => {
+    const [p, w] = await Promise.all([loadProfile(db), latestWeighIn(db, today())]);
+    const k = { height: p.heightCm !== null, weight: w !== null };
+    setKnown(k);
+    return k;
+  }, [db]);
+  useEffect(() => {
+    void readKnown();
+  }, [readKnown]);
+
+  const num = (s: string) => {
+    const n = Number(s.replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+
+  async function next() {
+    setMsg(null);
+    if (step === "welcome") return setStep("garmin");
+    if (step === "garmin") {
+      const k = await readKnown();
+      return setStep(k.height && k.weight ? "claude" : "you");
+    }
+    if (step === "you") return setStep("claude");
+    if (step === "claude") return setStep("targets");
+  }
+  function back() {
+    setMsg(null);
+    setStep(step === "claude" ? (known.height && known.weight ? "garmin" : "you") : step === "you" ? "garmin" : step === "targets" ? "claude" : "welcome");
+  }
+
+  async function start() {
     setSaving(true);
     try {
       const day = today();
-      const profile = await loadProfile(db);
-      await saveProfile(db, { ...profile, heightCm: known.height ? profile.heightCm : Math.round(heightCm), heightUnit, weightUnit }, day);
-      if (!known.weight) await addMeasurement(db, { kind: "weight", value: Number(weightKg.toFixed(1)), unit: "kg", timeZone: timeZone() });
-      await saveFirstTargets(db, targets, day);
+      const h = num(height);
+      const w = num(weight);
+      if (!known.height && h !== null && h >= 100 && h <= 250) {
+        const profile = await loadProfile(db);
+        await saveProfile(db, { ...profile, heightCm: Math.round(h) }, day);
+      }
+      if (!known.weight && w !== null && w >= 30 && w <= 300) {
+        await addMeasurement(db, { kind: "weight", value: Number(w.toFixed(1)), unit: "kg", timeZone: timeZone() });
+      }
+      for (const t of TARGETS) await setTarget(db, t.key, targets[t.key], day);
       await finishFirstRun(db);
       onChanged();
-      setStep(3);
+      onDone(claude ? "connections" : undefined);
     } catch (err) {
       setMsg(failed(err, "firstrun"));
-    } finally {
       setSaving(false);
     }
   }
 
-  async function skip() {
-    await finishFirstRun(db);
-    onDone();
-  }
+  const at = step === "you" ? 1 : BARS.indexOf(step);
+  const youReady = (known.height || num(height) !== null) && (known.weight || num(weight) !== null);
+  const nextLabel =
+    step === "welcome" ? "Start" : step === "claude" ? (claude ? "Next" : "Skip for now") : step === "you" && !youReady ? "Skip for now" : "Next";
+  const [title, text] = TEXT[step];
 
-  if (step === "connect") {
-    return (
-      <main className="shell start-page" data-area="today">
-        <div className="start-head">
-          <PageHeader
-            title="Let’s connect your data"
-            subtitle="Takes about a minute. You can change everything later in You."
-            leading={<Logo size={44} decorative />}
-          />
-          <StepNav at={0} />
-        </div>
-        <GarminSync db={db} secrets={secrets} isNative={isNative} session={session} onChanged={onChanged} onConnected={onConnected} />
-        <CoachCard db={db} secrets={secrets} onChanged={onChanged} />
-        <section className="card start-rules" aria-labelledby="rules">
-          <h2 id="rules">Your data, your rules</h2>
-          <ul>
-            <li>Everything is stored on this device and encrypted.</li>
-            <li>Nothing goes to Claude unless you turn Coach on and choose what to share.</li>
-            <li>You can back it up, export it or delete it all at any time.</li>
-          </ul>
-        </section>
-        <div className="start-actions">
-          <button type="button" onClick={() => setStep(1)}>
-            Continue
-          </button>
-          <button type="button" className="link" onClick={() => void skip()}>
-            Skip for now, work offline
-          </button>
-        </div>
-      </main>
-    );
-  }
-
-  const titles = ["About you", "Your daily targets", "You’re all set"];
-  const subs = ["Pick your units and tell us your height and weight.", "Start gentle. You can change these any time.", "Everything is set up."];
   return (
-    <main className="shell start-page" data-area="today">
-      <div className="start-head">
-        <PageHeader title={titles[step - 1]} subtitle={subs[step - 1]} leading={<Logo size={44} decorative />} />
-      </div>
-      <div className="start-bars" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label="Setup progress">
-        {[1, 2, 3].map((i) => (
-          <span key={i} className={i <= step ? "on" : ""} />
+    <main className="v-page v-start" data-area="today">
+      <div className="v-start-bars" role="progressbar" aria-label="Step" aria-valuemin={1} aria-valuemax={4} aria-valuenow={at + 1}>
+        {BARS.map((b, i) => (
+          <span key={b} className={i <= at ? "on" : ""} />
         ))}
       </div>
+      <div className="v-start-body">
+        <Title>{title}</Title>
+        <p className="v-muted v-start-text">{text}</p>
 
-      {step === 1 && (
-        <section className="card stack" aria-label="About you">
-          <div className="start-row">
-            <span className="grow">Height</span>
-            <Segmented
-              items={[
-                { id: "cm", label: "cm" },
-                { id: "ftin", label: "ft + in" },
-              ]}
-              value={heightUnit}
-              onChange={setHeightUnit}
-              label="Height unit"
-            />
+        {step === "welcome" && <WelcomeRings />}
+
+        {step === "garmin" && <GarminSync db={db} secrets={secrets} isNative={isNative} session={session} onChanged={onChanged} onConnected={onConnected} />}
+
+        {step === "you" && (
+          <div>
+            {!known.height && (
+              <label className="v-field">
+                Height, cm
+                <input type="text" inputMode="decimal" value={height} placeholder="170" onChange={(e) => setHeight(e.target.value.replace(/[^0-9.,]/g, ""))} />
+              </label>
+            )}
+            {!known.weight && (
+              <label className="v-field">
+                Weight, kg
+                <input type="text" inputMode="decimal" value={weight} placeholder="70" onChange={(e) => setWeight(e.target.value.replace(/[^0-9.,]/g, ""))} />
+              </label>
+            )}
           </div>
-          {known.height ? (
-            <p className="muted small">Height from Garmin: {fmtHeight(heightCm, heightUnit)}</p>
-          ) : (
-            <Stepper
-              label="Height"
-              value={heightCm}
-              onChange={setHeightCm}
-              min={120}
-              max={230}
-              step={heightStepCm(heightUnit)}
-              format={(n) => fmtHeight(n, heightUnit)}
-            />
-          )}
-          <div className="start-row">
-            <span className="grow">Weight</span>
-            <Segmented
-              items={[
-                { id: "kg", label: "kg" },
-                { id: "lb", label: "lb" },
-              ]}
-              value={weightUnit}
-              onChange={setWeightUnit}
-              label="Weight unit"
-            />
+        )}
+
+        {step === "claude" && (
+          <div className="v-quiet">
+            <b style={{ display: "block", fontSize: 18 }}>Claude</b>
+            <span style={{ display: "block", margin: "4px 0 14px", lineHeight: 1.45 }}>
+              {claude ? "After the targets, Settings opens on Connections to add Even to Claude." : "You choose what it can see and do."}
+            </span>
+            <button type="button" className={claude ? "v-btn-2 v-wide" : "v-btn v-wide"} onClick={() => setClaude(!claude)}>
+              {claude ? "Not now" : "Connect"}
+            </button>
           </div>
-          {known.weight ? (
-            <p className="muted small">Weight from Garmin: {fmtWeight(weightKg, weightUnit)}</p>
-          ) : (
-            <Stepper
-              label="Weight"
-              value={weightKg}
-              onChange={setWeightKg}
-              min={30}
-              max={300}
-              step={weightStepKg(weightUnit)}
-              format={(n) => fmtWeight(n, weightUnit)}
-            />
-          )}
-          <p className="muted small">These units become the default everywhere. Height and weight are used for energy estimates and stay on this device.</p>
-        </section>
-      )}
+        )}
 
-      {step === 2 && (
-        <section className="card stack" aria-label="Daily targets">
-          <TargetRow label="Calories" note="per day">
-            <Stepper
-              label="Calories"
-              value={targets.kcal}
-              onChange={(kcal) => setTargets({ ...targets, kcal })}
-              min={1200}
-              max={5000}
-              step={50}
-              format={(n) => `${n.toLocaleString()} kcal`}
-            />
-          </TargetRow>
-          <TargetRow label="Protein" note="per day">
-            <Stepper
-              label="Protein"
-              value={targets.proteinG}
-              onChange={(proteinG) => setTargets({ ...targets, proteinG })}
-              min={40}
-              max={300}
-              step={5}
-              format={(n) => `${n} g`}
-            />
-          </TargetRow>
-          <TargetRow label="Drinks" note="per week, at most (0 for no limit)">
-            <Stepper
-              label="Drinks per week"
-              value={targets.drinksPerWeek}
-              onChange={(drinksPerWeek) => setTargets({ ...targets, drinksPerWeek })}
-              min={0}
-              max={40}
-              format={(n) => (n === 1 ? "1 drink" : `${n} drinks`)}
-            />
-          </TargetRow>
-          <p className="muted small">Gentle starting points. Change them any time in You, Targets.</p>
-        </section>
-      )}
+        {step === "targets" && (
+          <div>
+            {TARGETS.map((t) => (
+              <div key={t.key} className="v-start-target">
+                <span>
+                  <span style={{ display: "block", fontSize: 16 }}>{t.label}</span>
+                  <span className="v-muted v-small">{t.unit}</span>
+                </span>
+                <Stepper
+                  label={t.label}
+                  value={targets[t.key]}
+                  onChange={(n) => setTargets({ ...targets, [t.key]: n })}
+                  min={t.min}
+                  max={t.max}
+                  step={t.step}
+                  format={(n) => n.toLocaleString()}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+        <MsgLine msg={msg} />
+      </div>
 
-      {step === 3 && (
-        <section className="card stack start-done" aria-label="All set">
-          <ul>
-            <li>
-              {fmtHeight(heightCm, heightUnit)} · {fmtWeight(weightKg, weightUnit)}
-            </li>
-            <li>
-              {targets.kcal.toLocaleString()} kcal · {targets.proteinG} g protein
-              {targets.drinksPerWeek > 0 ? ` · up to ${targets.drinksPerWeek} drinks a week` : ""}
-            </li>
-            <li>Your data stays on this device</li>
-          </ul>
-          <button type="button" onClick={onDone}>
-            Open Today
+      <div className="v-start-actions">
+        {step === "targets" ? (
+          <button type="button" className="v-btn v-wide" disabled={saving} onClick={() => void start()}>
+            {saving ? "Saving…" : "Start"}
           </button>
-        </section>
-      )}
-
-      <MsgLine msg={msg} />
-      {step !== 3 && (
-        <div className="start-actions">
-          <button type="button" className="secondary" onClick={() => setStep(step === 1 ? "connect" : 1)}>
+        ) : (
+          <button type="button" className="v-btn v-wide" onClick={() => void next()}>
+            {nextLabel}
+          </button>
+        )}
+        {step !== "welcome" && (
+          <button type="button" className="v-link" onClick={back}>
             Back
           </button>
-          <button type="button" disabled={saving} onClick={() => (step === 1 ? setStep(2) : void finish())}>
-            {step === 2 ? (saving ? "Saving…" : "Finish") : "Next"}
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </main>
-  );
-}
-
-function StepNav({ at }: { at: number }) {
-  return (
-    <ol className="start-steps" aria-label="Setup steps">
-      {STEPS.map((s, i) => (
-        <li key={s} aria-current={i === at ? "step" : undefined} className={i === at ? "on" : ""}>
-          <span aria-hidden>{i + 1}</span>
-          {s}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function TargetRow({ label, note, children }: { label: string; note: string; children: React.ReactNode }) {
-  return (
-    <div className="start-row">
-      <span className="grow">
-        <strong>{label}</strong>
-        <span className="muted small"> {note}</span>
-      </span>
-      {children}
-    </div>
-  );
-}
-
-/** Coach is optional: off, it stays out of the app. On, the key is checked with Claude and kept in secure storage. */
-function CoachCard({ db, secrets, onChanged }: { db: SqlDriver; secrets: SecretStore; onChanged: () => void }) {
-  const [on, setOn] = useState(false);
-  const [key, setKey] = useState("");
-  const [checking, setChecking] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
-
-  async function connect(e: FormEvent) {
-    e.preventDefault();
-    setChecking(true);
-    try {
-      const res = await connectClaude(db, secrets, key, claudeKeyVerifier(deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 20_000 })));
-      if (!res.ok) return setMsg({ kind: "error", text: res.message });
-      setKey("");
-      setMsg({ kind: "ok", text: "Claude accepted the key. Coach is on." });
-      onChanged();
-    } catch (err) {
-      setMsg(failed(err, "firstrun.claude"));
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  return (
-    <section className="card stack" aria-label="Coach">
-      <Switch
-        label="Coach, optional"
-        description="Chat with your data using your own Claude API key. Skip it and Coach stays out of the app; you can turn it on later in You."
-        checked={on}
-        onChange={setOn}
-      />
-      {on && (
-        <form onSubmit={connect} className="stack">
-          <label>
-            Claude API key
-            <SecretInput value={key} onChange={setKey} noun="key" placeholder="sk-ant-…" autoComplete="off" required />
-          </label>
-          <span className="muted small">Stored in your phone’s secure storage. Nothing is sent until you allow it.</span>
-          <button type="submit" className="secondary" disabled={checking || !key.trim()}>
-            {checking ? "Checking with Claude…" : "Check and save the key"}
-          </button>
-        </form>
-      )}
-      <MsgLine msg={msg} />
-    </section>
   );
 }

@@ -1,20 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { SqlDriver } from "../../db/driver";
-import { deviceFetch, garminFetch } from "../../platform/device";
+import { garminFetch } from "../../platform/device";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { failed, MsgLine, type Msg } from "../../ui/common";
 import { ConnHead, SecretInput, type Status, Switch } from "../../ui/controls";
-import { claudeKeyVerifier } from "../../domain/chat/client";
-import { coachSwitchedOff, setCoachSwitchedOff } from "../../domain/chat/mode";
-import {
-  CLAUDE_KEYS_URL,
-  claudeConnection,
-  connectClaude,
-  CONNECT_STEPS,
-  disconnectClaude,
-  type ClaudeConnection,
-  type ConnectionStatus,
-} from "../../domain/chat/connect";
+import { claudeConnection, disconnectClaude, type ClaudeConnection, type ConnectionStatus } from "../../domain/chat/connect";
 import { appleHealthSupported, requestAppleHealthAccess } from "../../platform/health";
 import { APPLE_HEALTH_READ, APPLE_HEALTH_SOURCE, appleHealthEnabled, setAppleHealthEnabled } from "../../domain/sync/appleHealth";
 import { GARMIN_KEY_PAGE } from "../../domain/sync/garmin";
@@ -324,7 +314,6 @@ function ClaudeCard({
   onChanged,
   onSync,
   onOpenSync,
-  onCoach,
   version,
 }: {
   db: SqlDriver;
@@ -337,13 +326,7 @@ function ClaudeCard({
   version: number;
 }) {
   const [claude, setClaude] = useState<ClaudeConnection | null>(null);
-  const [coachOff, setCoachOff] = useState(false);
-  useEffect(() => {
-    void coachSwitchedOff(db).then(setCoachOff, () => {});
-  }, [db, version]);
-  const [claudeKey, setClaudeKey] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
-  const [checking, setChecking] = useState(false);
 
   const load = useCallback(async () => {
     setClaude(await claudeConnection(db, secrets));
@@ -353,96 +336,26 @@ function ClaudeCard({
     void load();
   }, [load]);
 
-  async function connect(e: FormEvent) {
-    e.preventDefault();
-    setChecking(true);
-    try {
-      const res = await connectClaude(db, secrets, claudeKey, claudeKeyVerifier(deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 20_000 })));
-      if (!res.ok) return setMsg({ kind: "error", text: res.message });
-      setClaude(res.connection);
-      setClaudeKey("");
-      setMsg({ kind: "ok", text: "Connected. Claude accepted the key: Coach is ready." });
-      onChanged();
-    } catch (err) {
-      setMsg(failed(err, "settings.claude"));
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  // Plain JSX, not a component of its own: one would remount on every key typed and lose the field.
-  const apiKey = (
-    <>
-      {claude && claude.status !== "not_connected" ? (
-        <>
-          <p className="muted small">
-            Key {claude.keyHint}, checked {when(claude.verifiedAtMs)}. It is in the phone's secure storage and used only to call Claude; billing is per use, on
-            your Claude Console account. What Claude may see is under Privacy &amp; data.
-          </p>
-          {claude.problem && <p className="warning small">{claude.problem}</p>}
-          <DisconnectButton
-            onClick={async () => {
-              await disconnectClaude(db, secrets);
-              setMsg({ kind: "ok", text: "Disconnected. The key was removed from this phone and Coach is hidden; your chats stay." });
-              await load();
-              onChanged();
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <p className="muted small">Add a key to turn Coach on. Billing is per use, on your Claude Console account.</p>
-          <KeySteps steps={CONNECT_STEPS} href={CLAUDE_KEYS_URL} open="Open the Claude Console" />
-        </>
-      )}
-      {claude?.status !== "connected" && (
-        <form onSubmit={connect} className="stack">
-          <label>
-            {claude?.status === "needs_attention" ? "New API key" : "API key"}
-            <SecretInput value={claudeKey} onChange={setClaudeKey} noun="key" placeholder="sk-ant-…" autoComplete="off" required />
-          </label>
-          <button type="submit" disabled={checking || !claudeKey.trim()}>
-            {checking ? "Checking with Claude…" : "Connect"}
-          </button>
-        </form>
-      )}
-    </>
-  );
-
   return (
     <>
       <section className="card">
-        <ConnHead
-          name="Claude"
-          tone={connTone(claude?.status)}
-          status={
-            claude?.status === "connected"
-              ? coachOff
-                ? "Connected, Coach is off"
-                : "Connected"
-              : claude?.status === "needs_attention"
-                ? "Needs attention"
-                : "Not connected"
-          }
-          note="Coach uses your own API key"
-        />
+        <ConnHead name="Claude" tone="info" status="Through Claude's own apps" note="On your Claude plan, with the connector below" />
         <p className="muted small">
-          Two ways to ask Claude about your data, and you can use both: Coach here, on your own API key, and Claude's own apps through the connector below, on
-          your Claude plan.
+          Ask Claude about your data, or tell it what you ate, from Claude's own apps. What it may see and change is under Privacy and data.
         </p>
         {claude && claude.status !== "not_connected" && (
-          <Switch
-            label="Coach"
-            description="Turn it off and it disappears from the whole app. Nothing is sent to Claude from Coach while it is off; the key stays saved."
-            checked={!coachOff}
-            onChange={async (on) => {
-              await setCoachSwitchedOff(db, !on);
-              setCoachOff(!on);
-              onCoach();
-            }}
-          />
+          <>
+            <p className="muted small">An API key from the old Coach chat is still saved on this phone, key {claude.keyHint}. Even no longer uses it.</p>
+            <DisconnectButton
+              onClick={async () => {
+                await disconnectClaude(db, secrets);
+                setMsg({ kind: "ok", text: "The key was removed from this phone." });
+                await load();
+                onChanged();
+              }}
+            />
+          </>
         )}
-        {apiKey}
         <MsgLine msg={msg} />
       </section>
       <ConnectorSettings db={db} session={session} onConnect={onOpenSync} onSync={onSync} version={version} />
