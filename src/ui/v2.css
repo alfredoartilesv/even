@@ -2151,3 +2151,136 @@ button.v-year-tile {
   font-weight: 700;
   text-align: center;
 }
+
+/* How I feel (canvas G01 to G04). */
+.v-feel-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  font-size: 12px;
+}
+.v-feel-cal button {
+  position: relative;
+  height: 42px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--v-soft);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.v-feel-cal button:disabled {
+  background: none;
+  color: var(--v-muted);
+  font-weight: 400;
+}
+.v-feel-cal button.v-today,
+.v-feel-cal button.v-picked {
+  border-color: var(--v-ink);
+}
+.v-feel-dot {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--v-food);
+  display: inline-block;
+}
+.v-feel-legend {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 0 4px;
+  font-size: 11px;
+}
+.v-feel-legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.v-feel-legend span:first-child i {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+}
+.v-feel-day,
+.v-feel-compare {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--v-track);
+}
+.v-feel-shown {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  margin-top: 6px;
+}
+.v-feel-shown > div {
+  display: grid;
+}
+.v-feel-shown b {
+  font-size: 22px;
+}
+.v-feel-bar {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 32px;
+  gap: 10px;
+  align-items: center;
+  min-height: 32px;
+  font-size: 14px;
+  text-align: right;
+}
+.v-feel-bar > span:first-child {
+  text-align: left;
+}
+.v-feel-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+.v-feel-track > span {
+  display: block;
+  height: 100%;
+  background: var(--v-blue);
+}
+.v-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.v-month-grid button {
+  min-height: 56px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--v-soft);
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  display: grid;
+  align-content: center;
+  cursor: pointer;
+}
+.v-month-grid button:disabled {
+  background: none;
+  color: var(--v-muted);
+  font-weight: 400;
+}
+.v-month-grid button[aria-pressed="true"] {
+  background: var(--v-ink);
+  color: var(--v-bg);
+}
+.v-month-grid button span {
+  font-size: 11px;
+  font-weight: 400;
+}
