@@ -201,6 +201,8 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping }: Pro
                         aria-label={`${dayLabel(day)} ${c.meal}: ${cellText(c)}`}
                         onPointerDown={down(c)}
                         onPointerUp={up(c)}
+                        // A click with no pointer behind it (a screen reader, a script) opens the meal too.
+                        onClick={(e) => e.detail === 0 && tap(c)}
                         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap(c))}
                       >
                         {c.kind === "planned" ? (

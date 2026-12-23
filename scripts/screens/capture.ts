@@ -185,11 +185,11 @@ const closeSheet = async (p: Page) => {
 /** A page of Settings from its menu (back to the menu first when a page is open). */
 const settings = async (p: Page, label: string) => {
   if (await p.evaluate<boolean>(`!!document.querySelector('[aria-label="Back to Settings"]')`)) await p.click('[aria-label="Back to Settings"]');
-  if (!(await p.evaluate<boolean>("!!document.querySelector('.menu-row')"))) {
+  if (!(await p.evaluate<boolean>("!!document.querySelector('.v-settings-row')"))) {
     await tab(p, "Today");
     await p.click('[aria-label="Settings"]');
   }
-  await p.click(".menu-row", label);
+  await p.click(".v-settings-row", label);
 };
 const WIDE: Viewport = { width: 1440, height: 900, mobile: false };
 const LAPTOP: Viewport = { width: 1280, height: 800, mobile: false };
@@ -289,7 +289,7 @@ const SCREENS: Screen[] = [
     id: "mealprep-shopping",
     tab: "Meal prep",
     title: "Shopping",
-    about: "Several lists with a name, each saying how many things are left to buy; New list and History (a year in months, each trip ready to change).",
+    about: "Several lists with a name, each saying how many things are left to buy; New list, then the year's spending with a bar per month and the trips, each ready to change.",
     go: (p) => seg(p, "Shopping"),
   },
   {
@@ -409,7 +409,7 @@ const SCREENS: Screen[] = [
     tab: "Web app",
     web: true,
     title: "Shopping on a computer",
-    about: "The lists on the left; the one with something to buy opens beside them, as does History.",
+    about: "The lists and the spending on the left; the one with something to buy opens beside them.",
     viewport: WIDE,
     go: (p) => seg(p, "Shopping"),
   },
