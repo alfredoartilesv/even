@@ -238,6 +238,15 @@ export async function dayFood(db: SqlDriver, day: string): Promise<FoodEntry[]> 
   return rows.map(toEntry);
 }
 
+/** Every entry from..to (inclusive), oldest first: Food's 7 days and 4 weeks read them. */
+export async function foodRange(db: SqlDriver, from: string, to: string): Promise<FoodEntry[]> {
+  const rows = await db.all<EntryRow>(
+    `SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.local_day BETWEEN ? AND ? AND e.deleted_at IS NULL ORDER BY e.eaten_at_ms, e.id`,
+    [from, to],
+  );
+  return rows.map(toEntry);
+}
+
 export interface DayTotals extends Macros {
   day: string;
   entries: number;

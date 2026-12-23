@@ -207,6 +207,11 @@ export const Svg = {
       <path d="m14 14 5 5" />
     </svg>
   ),
+  plus: (
+    <svg width="18" height="18" viewBox="0 0 18 18" strokeWidth="2" aria-hidden {...P}>
+      <path d="M9 3.5v11M3.5 9h11" />
+    </svg>
+  ),
   clock: (
     <svg width="20" height="20" viewBox="0 0 20 20" strokeWidth="1.9" aria-hidden {...P}>
       <circle cx="10" cy="10" r="7.5" />
@@ -385,36 +390,93 @@ export function DateTimeSheet({
   onSave: (day: string, time: string) => void;
   onClose: () => void;
 }) {
+  // The canvas's clock and calendar (board CT6): the day, the hour and the minutes in one row; the
+  // hour on a 24-hour dial (1 to 12 outside, 13 to 00 inside), then the minutes by five with a
+  // minute either way; a tap on the day opens the month.
   const [d, setD] = useState(day);
   const [h, setH] = useState(Number(time.slice(0, 2)));
   const [m, setM] = useState(Number(time.slice(3, 5)));
-  const step = (set: (f: (v: number) => number) => void, by: number, mod: number) => set((v) => (v + by + mod) % mod);
+  const [mode, setMode] = useState<"h" | "m" | "d">("h");
+  const at = (i: number, n: number, r: number) => {
+    const a = (i / n) * 2 * Math.PI;
+    return { x: 140 + r * Math.sin(a), y: 140 - r * Math.cos(a) };
+  };
+  const inner = (x: number) => x === 0 || x > 12;
+  const hand = mode === "h" ? at(h % 12, 12, inner(h) ? 76 : 116) : at(m, 60, 116);
+  const dial =
+    mode === "h"
+      ? Array.from({ length: 24 }, (_, x) => ({ v: x, label: x ? String(x) : "00", p: at(x % 12, 12, inner(x) ? 76 : 116), small: inner(x), on: x === h }))
+      : Array.from({ length: 12 }, (_, i) => ({ v: i * 5, label: pad2(i * 5), p: at(i, 12, 116), small: false, on: i * 5 === m }));
+  const when = `${fmtWeekday(d)} ${fmtDM(d)}, ${pad2(h)}:${pad2(m)}`;
   return (
     <Sheet title={title} onClose={onClose}>
-      <Calendar selected={(x) => x === d} onPick={setD} min={min} max={max} today={today} start={d} />
-      <div className="v-clock" role="group" aria-label="Time">
-        <div className="v-unit">
-          <button type="button" className="v-icon-btn" aria-label="Hour later" onClick={() => step(setH, 1, 24)}>
-            <span style={{ transform: "rotate(-90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-          <b aria-label="Hour">{pad2(h)}</b>
-          <button type="button" className="v-icon-btn" aria-label="Hour earlier" onClick={() => step(setH, -1, 24)}>
-            <span style={{ transform: "rotate(90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-        </div>
-        <b style={{ fontSize: 30 }}>:</b>
-        <div className="v-unit">
-          <button type="button" className="v-icon-btn" aria-label="Five minutes later" onClick={() => step(setM, 5, 60)}>
-            <span style={{ transform: "rotate(-90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-          <b aria-label="Minutes">{pad2(m)}</b>
-          <button type="button" className="v-icon-btn" aria-label="Five minutes earlier" onClick={() => step(setM, -5, 60)}>
-            <span style={{ transform: "rotate(90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-        </div>
+      <div className="v-dt-row">
+        <button type="button" className="v-dt-day" aria-pressed={mode === "d"} aria-label={`Day, ${fmtShort(d)}`} onClick={() => setMode("d")}>
+          {fmtWeekday(d)} {fmtDM(d)}
+        </button>
+        <button type="button" className="v-dt-num" aria-pressed={mode === "h"} aria-label={`Hour ${pad2(h)}`} onClick={() => setMode("h")}>
+          {pad2(h)}
+        </button>
+        <b style={{ fontSize: 28 }}>:</b>
+        <button type="button" className="v-dt-num" aria-pressed={mode === "m"} aria-label={`Minutes ${pad2(m)}`} onClick={() => setMode("m")}>
+          {pad2(m)}
+        </button>
       </div>
-      <button type="button" className="v-btn v-wide" style={{ marginTop: 16 }} onClick={() => onSave(d, `${pad2(h)}:${pad2(m)}`)}>
-        Save
+      <div className="v-dt-panel">
+        {mode === "d" ? (
+          <Calendar
+            selected={(x) => x === d}
+            onPick={(x) => {
+              setD(x);
+              setMode("h");
+            }}
+            min={min}
+            max={max}
+            today={today}
+            start={d}
+          />
+        ) : (
+          <>
+            <div className="v-dial" role="group" aria-label={mode === "h" ? "Hour" : "Minutes"}>
+              <svg width="280" height="280" viewBox="0 0 280 280" aria-hidden>
+                <line x1="140" y1="140" x2={hand.x} y2={hand.y} stroke="var(--v-ink)" strokeWidth="2" />
+                <circle cx="140" cy="140" r="4" fill="var(--v-ink)" />
+                <circle cx={hand.x} cy={hand.y} r="20" fill="var(--v-ink)" />
+              </svg>
+              {dial.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  className={`v-dial-n${q.on ? " v-on" : ""}${q.small ? " v-small-n" : ""}`}
+                  style={{ left: q.p.x - 20, top: q.p.y - 20 }}
+                  aria-label={mode === "h" ? `${pad2(q.v)} hours` : `${q.v} minutes`}
+                  onClick={() => {
+                    if (mode === "h") {
+                      setH(q.v);
+                      setMode("m");
+                    } else setM(q.v);
+                  }}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+            {mode === "m" && (
+              <div className="v-dt-step">
+                <button type="button" className="v-btn-2" aria-label="One minute less" onClick={() => setM((x) => (x + 59) % 60)}>
+                  −1
+                </button>
+                <span className="v-muted">minute</span>
+                <button type="button" className="v-btn-2" aria-label="One minute more" onClick={() => setM((x) => (x + 1) % 60)}>
+                  +1
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <button type="button" className="v-btn v-wide" style={{ marginTop: 10 }} onClick={() => onSave(d, `${pad2(h)}:${pad2(m)}`)}>
+        Set {when}
       </button>
     </Sheet>
   );

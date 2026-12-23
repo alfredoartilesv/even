@@ -1,0 +1,124 @@
+/**
+ * Food over 7 days or 4 weeks, as the canvas draws it (boards FoodWeek and FoodMonth): calories a
+ * day by meal, week by week, the drinks against the weekly limit and what added the most. Pure: the
+ * screen hands it the entries and drinks of the days shown.
+ */
+
+export type MealKind = "breakfast" | "prep" | "lunch" | "snack" | "dinner" | "other" | "drink";
+
+/** The order the canvas lists meals in, and their names there. */
+export const MEAL_ORDER: MealKind[] = ["breakfast", "prep", "lunch", "snack", "dinner", "other", "drink"];
+export const MEAL_NAME: Record<MealKind, string> = {
+  breakfast: "Breakfast",
+  prep: "Meal prep",
+  lunch: "Lunch",
+  snack: "Snacks",
+  dinner: "Dinner",
+  other: "Other",
+  drink: "Drinks",
+};
+
+export interface RangeItem {
+  id: string;
+  kind: MealKind;
+  name: string;
+  kcal: number;
+  proteinG: number | null;
+  price: number | null;
+  day: string;
+  atMs: number;
+}
+
+export interface TopFood {
+  key: string;
+  name: string;
+  kcal: number;
+  times: number;
+  share: number;
+  proteinEach: number | null;
+  drink: boolean;
+  spent: number | null;
+  last: string;
+  /** Newest first, at most 8: each opens its day. */
+  each: RangeItem[];
+}
+
+export interface RangeSummary {
+  /** Calories a day by meal, averaged over the days shown, in MEAL_ORDER. */
+  byMeal: { kind: MealKind; perDay: number }[];
+  /** 4 weeks: each week's calories a day, split by meal. */
+  weeks: { from: string; to: string; perDay: number; byMeal: { kind: MealKind; perDay: number }[] }[];
+  /** Drinks per day (7 days) or per week (4 weeks): how many and what they cost. */
+  drinks: { from: string; to: string; count: number; spent: number }[];
+  daysWithout: number;
+  drinkKcal: number;
+  top: TopFood[];
+}
+
+/** A food's name for adding up: "Taco (txuleta), 2" counts as "Taco". */
+export const baseName = (n: string) =>
+  n
+    .replace(/\s*\(.*$/, "")
+    .split(",")[0]
+    .trim();
+
+export function summarizeRange(items: RangeItem[], days: string[], weekly: boolean): RangeSummary {
+  const n = Math.max(1, days.length);
+  const perKind = (xs: RangeItem[], nd: number) =>
+    MEAL_ORDER.map((kind) => ({ kind, perDay: xs.filter((x) => x.kind === kind).reduce((a, x) => a + x.kcal, 0) / nd })).filter((m) => m.perDay > 0);
+  const weeks: RangeSummary["weeks"] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    const ds = days.slice(i, i + 7);
+    const xs = items.filter((x) => x.day >= ds[0] && x.day <= ds[ds.length - 1]);
+    weeks.push({ from: ds[0], to: ds[ds.length - 1], perDay: xs.reduce((a, x) => a + x.kcal, 0) / ds.length, byMeal: perKind(xs, ds.length) });
+  }
+  const drinkItems = items.filter((x) => x.kind === "drink");
+  const drinks = weekly
+    ? weeks.map((w) => {
+        const xs = drinkItems.filter((x) => x.day >= w.from && x.day <= w.to);
+        return { from: w.from, to: w.to, count: xs.length, spent: xs.reduce((a, x) => a + (x.price ?? 0), 0) };
+      })
+    : days
+        .map((d) => {
+          const xs = drinkItems.filter((x) => x.day === d);
+          return { from: d, to: d, count: xs.length, spent: xs.reduce((a, x) => a + (x.price ?? 0), 0) };
+        })
+        .filter((x) => x.count > 0);
+  const total = Math.max(
+    1,
+    items.reduce((a, x) => a + x.kcal, 0),
+  );
+  const groups = new Map<string, RangeItem[]>();
+  for (const x of items) {
+    const key = baseName(x.name).toLowerCase();
+    groups.set(key, [...(groups.get(key) ?? []), x]);
+  }
+  const top = [...groups.entries()]
+    .map(([key, xs]): TopFood => {
+      const kcal = xs.reduce((a, x) => a + x.kcal, 0);
+      const drink = xs.every((x) => x.kind === "drink");
+      const prot = xs.filter((x) => x.proteinG !== null);
+      return {
+        key,
+        name: baseName(xs[0].name),
+        kcal,
+        times: xs.length,
+        share: kcal / total,
+        proteinEach: prot.length ? prot.reduce((a, x) => a + x.proteinG!, 0) / xs.length : null,
+        drink,
+        spent: drink && xs.every((x) => x.price !== null) ? xs.reduce((a, x) => a + x.price!, 0) : null,
+        last: xs[xs.length - 1].day,
+        each: [...xs].reverse().slice(0, 8),
+      };
+    })
+    .sort((a, b) => b.kcal - a.kcal);
+  const drinkDays = new Set(drinkItems.map((x) => x.day));
+  return {
+    byMeal: perKind(items, n),
+    weeks,
+    drinks,
+    daysWithout: days.filter((d) => !drinkDays.has(d)).length,
+    drinkKcal: drinkItems.reduce((a, x) => a + x.kcal, 0),
+    top,
+  };
+}
