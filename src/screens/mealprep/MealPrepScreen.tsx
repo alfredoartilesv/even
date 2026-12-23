@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import type { SqlDriver } from "../../db/driver";
-import { listTags } from "../../domain/mealprep/mealPrep";
-import { TagChips } from "../../ui/common";
 import type { Choice } from "../../ui/layout";
 import { RecipesView } from "./RecipesView";
 import { ShoppingLists } from "./ShoppingLists";
@@ -33,8 +31,6 @@ interface Props {
  * Recipes (cook, or put on a shopping list) and Shopping (named lists, checkout, history).
  */
 export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) {
-  const [tags, setTags] = useState<string[]>([]);
-  const [tag, setTag] = useState<string | null>(null);
   // Bumped after any write so the other views reload when opened.
   const [local, setLocal] = useState(0);
   const changed = () => {
@@ -42,16 +38,6 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
     onChanged();
   };
   const v = version + local;
-
-  const loadTags = useCallback(async () => {
-    const t = (await listTags(db)).map((r) => r.tag);
-    setTags(t);
-    setTag((cur) => (cur && !t.includes(cur) ? null : cur));
-  }, [db]);
-
-  useEffect(() => {
-    void loadTags();
-  }, [loadTags, v]);
 
   return (
     <section className="v-page v-wide">
@@ -61,11 +47,8 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
         </div>
         <Seg items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
       </header>
-      {view === "recipes" && <TagChips tags={tags} value={tag} onChange={setTag} />}
       {view === "plan" && <ReadyView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
-      {view === "recipes" && (
-        <RecipesView db={db} tag={tag} allTags={tags} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("plan")} />
-      )}
+      {view === "recipes" && <RecipesView db={db} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("plan")} />}
       {view === "shopping" && <ShoppingLists db={db} version={v} onChanged={changed} />}
     </section>
   );

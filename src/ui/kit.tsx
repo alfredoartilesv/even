@@ -23,6 +23,17 @@ export const WelcomeRings = () => (
   </div>
 );
 
+/** Short lines from a block to its label beside it (Food's stack): decoration, hidden from screen readers. */
+export function LeaderLines({ height, left, lines }: { height: number; left: number; lines: { key: string; from: number; to: number }[] }) {
+  return (
+    <svg width="30" height={height} aria-hidden style={{ position: "absolute", left, top: 0 }}>
+      {lines.map((l) => (
+        <path key={l.key} d={`M3 ${l.from.toFixed(1)}L24 ${l.to.toFixed(1)}`} stroke="var(--v-border)" fill="none" />
+      ))}
+    </svg>
+  );
+}
+
 /** The frame of a chart drawn by a screen: an image with a name, or a group of tappable marks. */
 export function Chart({
   w,
@@ -76,10 +87,13 @@ export function Sheet({ title, onClose, children, label }: { title?: ReactNode; 
 interface Notice {
   text: string;
   undo?: () => void | Promise<void>;
+  /** A second action beside Undo (the canvas's "4 in the fridge, 2 frozen · Change · Undo"). */
+  extra?: { label: string; run: () => void };
   id: number;
 }
 
-const NoticeContext = createContext<(text: string, undo?: () => void | Promise<void>) => void>(() => {});
+type Say = (text: string, undo?: () => void | Promise<void>, extra?: { label: string; run: () => void }) => void;
+const NoticeContext = createContext<Say>(() => {});
 
 /** say("Saved", undo): the notice at the bottom, with Undo when there is something to undo. */
 export const useSay = () => useContext(NoticeContext);
@@ -94,13 +108,25 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(() => setN((cur) => (cur?.id === n.id ? null : cur)), NOTICE_MS);
     return () => clearTimeout(t);
   }, [n]);
-  const say = useCallback((text: string, undo?: () => void | Promise<void>) => setN({ text, undo, id: ++seq.current }), []);
+  const say = useCallback<Say>((text, undo, extra) => setN({ text, undo, extra, id: ++seq.current }), []);
   return (
     <NoticeContext.Provider value={say}>
       {children}
       {n && (
         <div className="v-toast" role="status">
           <span>{n.text}</span>
+          {n.extra && (
+            <button
+              type="button"
+              onClick={() => {
+                const x = n.extra!;
+                setN(null);
+                x.run();
+              }}
+            >
+              {n.extra.label}
+            </button>
+          )}
           {n.undo && (
             <button
               type="button"
@@ -196,6 +222,22 @@ export const Svg = {
       <path d="m14 14 5 5" />
     </svg>
   ),
+  pencil: (
+    <svg width="18" height="18" viewBox="0 0 18 18" strokeWidth="1.8" aria-hidden {...P}>
+      <path d="M11.5 3.5l3 3L6 15H3v-3z" />
+    </svg>
+  ),
+  plus: (
+    <svg width="18" height="18" viewBox="0 0 18 18" strokeWidth="2" aria-hidden {...P}>
+      <path d="M9 3.5v11M3.5 9h11" />
+    </svg>
+  ),
+  clock: (
+    <svg width="20" height="20" viewBox="0 0 20 20" strokeWidth="1.9" aria-hidden {...P}>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 6v4.2l2.6 1.6" />
+    </svg>
+  ),
   snow: (
     <svg width="14" height="14" viewBox="0 0 16 16" strokeWidth="1.6" aria-label="Frozen" role="img" {...P}>
       <path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6 2.8 8 4.5l2-1.7M6 13.2l2-1.7 2 1.7" />
@@ -214,6 +256,11 @@ const utc = (day: string) => new Date(`${day}T12:00:00Z`);
 export const fmtShort = (day: string) => utc(day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 /** "Thu". Android's WebView writes "Thu, 24 Dec" for fmtShort, so never cut the weekday out of it. */
 export const fmtWeekday = (day: string) => utc(day).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+/** A day as the canvas writes it everywhere, "Wed 23 Dec" (no "Today": the day itself). */
+export const fmtDay = (day: string) => `${fmtWeekday(day)} ${fmtDM(day)}`;
+/** A span as the canvas writes it: "16–22 Dec" in one month, "25 Nov–22 Dec" across two. */
+export const fmtSpan = (from: string, to: string) =>
+  from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}–${fmtDM(to)}` : `${fmtDM(from)}–${fmtDM(to)}`;
 export const fmtDM = (day: string) => utc(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 export const fmtMonth = (month: string) => utc(`${month}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 export const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -368,36 +415,104 @@ export function DateTimeSheet({
   onSave: (day: string, time: string) => void;
   onClose: () => void;
 }) {
+  // The canvas's clock and calendar (board CT6): the day, the hour and the minutes in one row; the
+  // hour on a 24-hour dial (1 to 12 outside, 13 to 00 inside), then the minutes by five with a
+  // minute either way; a tap on the day opens the month.
   const [d, setD] = useState(day);
   const [h, setH] = useState(Number(time.slice(0, 2)));
   const [m, setM] = useState(Number(time.slice(3, 5)));
-  const step = (set: (f: (v: number) => number) => void, by: number, mod: number) => set((v) => (v + by + mod) % mod);
+  const [mode, setMode] = useState<"h" | "m" | "d">("h");
+  const at = (i: number, n: number, r: number) => {
+    const a = (i / n) * 2 * Math.PI;
+    return { x: 140 + r * Math.sin(a), y: 140 - r * Math.cos(a) };
+  };
+  const inner = (x: number) => x === 0 || x > 12;
+  const hand = mode === "h" ? at(h % 12, 12, inner(h) ? 76 : 116) : at(m, 60, 116);
+  const dial =
+    mode === "h"
+      ? Array.from({ length: 24 }, (_, x) => ({ v: x, label: x ? String(x) : "00", p: at(x % 12, 12, inner(x) ? 76 : 116), small: inner(x), on: x === h }))
+      : Array.from({ length: 12 }, (_, i) => ({ v: i * 5, label: pad2(i * 5), p: at(i, 12, 116), small: false, on: i * 5 === m }));
+  const when = `${fmtWeekday(d)} ${fmtDM(d)}, ${pad2(h)}:${pad2(m)}`;
   return (
-    <Sheet title={title} onClose={onClose}>
-      <Calendar selected={(x) => x === d} onPick={setD} min={min} max={max} today={today} start={d} />
-      <div className="v-clock" role="group" aria-label="Time">
-        <div className="v-unit">
-          <button type="button" className="v-icon-btn" aria-label="Hour later" onClick={() => step(setH, 1, 24)}>
-            <span style={{ transform: "rotate(-90deg)", display: "inline-flex" }}>{Svg.next}</span>
+    <Sheet
+      label={title}
+      title={
+        <span className="v-title-edit">
+          <span>{title}</span>
+          <button type="button" className="v-link" style={{ fontWeight: 600 }} onClick={onClose}>
+            Cancel
           </button>
-          <b aria-label="Hour">{pad2(h)}</b>
-          <button type="button" className="v-icon-btn" aria-label="Hour earlier" onClick={() => step(setH, -1, 24)}>
-            <span style={{ transform: "rotate(90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-        </div>
-        <b style={{ fontSize: 30 }}>:</b>
-        <div className="v-unit">
-          <button type="button" className="v-icon-btn" aria-label="Five minutes later" onClick={() => step(setM, 5, 60)}>
-            <span style={{ transform: "rotate(-90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-          <b aria-label="Minutes">{pad2(m)}</b>
-          <button type="button" className="v-icon-btn" aria-label="Five minutes earlier" onClick={() => step(setM, -5, 60)}>
-            <span style={{ transform: "rotate(90deg)", display: "inline-flex" }}>{Svg.next}</span>
-          </button>
-        </div>
+        </span>
+      }
+      onClose={onClose}
+    >
+      <div className="v-dt-row">
+        <button type="button" className="v-dt-day" aria-pressed={mode === "d"} aria-label={`Day, ${fmtShort(d)}`} onClick={() => setMode("d")}>
+          {fmtWeekday(d)} {fmtDM(d)}
+        </button>
+        <button type="button" className="v-dt-num" aria-pressed={mode === "h"} aria-label={`Hour ${pad2(h)}`} onClick={() => setMode("h")}>
+          {pad2(h)}
+        </button>
+        <b style={{ fontSize: 28 }}>:</b>
+        <button type="button" className="v-dt-num" aria-pressed={mode === "m"} aria-label={`Minutes ${pad2(m)}`} onClick={() => setMode("m")}>
+          {pad2(m)}
+        </button>
       </div>
-      <button type="button" className="v-btn v-wide" style={{ marginTop: 16 }} onClick={() => onSave(d, `${pad2(h)}:${pad2(m)}`)}>
-        Save
+      <div className="v-dt-panel">
+        {mode === "d" ? (
+          <Calendar
+            selected={(x) => x === d}
+            onPick={(x) => {
+              setD(x);
+              setMode("h");
+            }}
+            min={min}
+            max={max}
+            today={today}
+            start={d}
+          />
+        ) : (
+          <>
+            <div className="v-dial" role="group" aria-label={mode === "h" ? "Hour" : "Minutes"}>
+              <svg width="280" height="280" viewBox="0 0 280 280" aria-hidden>
+                <line x1="140" y1="140" x2={hand.x} y2={hand.y} stroke="var(--v-ink)" strokeWidth="2" />
+                <circle cx="140" cy="140" r="4" fill="var(--v-ink)" />
+                <circle cx={hand.x} cy={hand.y} r="20" fill="var(--v-ink)" />
+              </svg>
+              {dial.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  className={`v-dial-n${q.on ? " v-on" : ""}${q.small ? " v-small-n" : ""}`}
+                  style={{ left: q.p.x - 20, top: q.p.y - 20 }}
+                  aria-label={mode === "h" ? `${pad2(q.v)} hours` : `${q.v} minutes`}
+                  onClick={() => {
+                    if (mode === "h") {
+                      setH(q.v);
+                      setMode("m");
+                    } else setM(q.v);
+                  }}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+            {mode === "m" && (
+              <div className="v-dt-step">
+                <button type="button" className="v-btn-2" aria-label="One minute less" onClick={() => setM((x) => (x + 59) % 60)}>
+                  −1
+                </button>
+                <span className="v-muted">minute</span>
+                <button type="button" className="v-btn-2" aria-label="One minute more" onClick={() => setM((x) => (x + 1) % 60)}>
+                  +1
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <button type="button" className="v-btn v-wide" style={{ marginTop: 10 }} onClick={() => onSave(d, `${pad2(h)}:${pad2(m)}`)}>
+        Set {when}
       </button>
     </Sheet>
   );

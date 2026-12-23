@@ -278,6 +278,12 @@
   --area-you-deep: color-mix(in srgb, var(--area-you) 80%, var(--fg));
   --area-you-wash: color-mix(in srgb, var(--area-you) 5%, var(--bg));
   --area-you-line: color-mix(in srgb, var(--area-you) 24%, var(--surface));
+  --v-meal-breakfast: #5a3a26;
+  --v-meal-dinner: #d46a2e;
+  --v-meal-snack: #8f4a22;
+  --v-meal-prep: #a8761a;
+  --v-recipe-dark: #b23c0d;
+  --v-on-color: #ffffff;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -290,6 +296,13 @@
   --v-on-ink: #ffffff;
   --v-muted: #4d5766;
   --v-blue: #1c5fd4;
+  --v-blue-soft: #8fb0ee;
+  --v-feel-1: #dce6fa;
+  --v-feel-2: #a9c3f2;
+  --v-feel-3: #6b98e6;
+  --v-feel-4: #2f6bd8;
+  --v-feel-5: #163f8f;
+  --v-track-strong: #c4cad3;
   --v-food: #e8590c;
   --v-food-soft: #f7b78f;
   --v-drink: #8a3206;
@@ -303,6 +316,12 @@
   --v-warn: #b45309;
   --v-scrim: rgba(20, 24, 31, 0.45);
   --v-frozen: #1c5fd4;
+  --v-meal-breakfast: #fbd9c3;
+  --v-meal-dinner: #f08a4b;
+  --v-meal-snack: #f7b78f;
+  --v-meal-prep: #c98a1b;
+  --v-recipe-dark: #c8430f;
+  --v-on-color: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -311,6 +330,20 @@
     --v-on-ink: #12161c;
     --v-muted: #a9b3c1;
     --v-blue: #6a9df7;
+    --v-blue-soft: #3e5f96;
+    --v-feel-1: #24324a;
+    --v-feel-2: #2c4a7d;
+    --v-feel-3: #3a64ad;
+    --v-feel-4: #4f80d6;
+    --v-feel-5: #7fa6ef;
+    --v-feel-1: #24324a;
+    --v-feel-2: #2c4a7d;
+    --v-feel-3: #3a64ad;
+    --v-feel-4: #4f80d6;
+    --v-feel-5: #7fa6ef;
+    --v-track-strong: #4a5563;
+    --v-blue-soft: #3e5f96;
+    --v-track-strong: #4a5563;
     --v-food: #f5732a;
     --v-food-soft: #8f4a22;
     --v-drink: #ffc9a3;
@@ -323,6 +356,12 @@
     --v-warn: #f5a524;
     --v-scrim: rgba(0, 0, 0, 0.6);
     --v-frozen: #6a9df7;
+    --v-meal-breakfast: #5a3a26;
+    --v-meal-dinner: #d46a2e;
+    --v-meal-snack: #8f4a22;
+    --v-meal-prep: #a8761a;
+    --v-recipe-dark: #b23c0d;
+    --v-on-color: #ffffff;
   }
 }
 :root[data-theme="dark"] {
@@ -429,7 +468,7 @@ code { font-size: 0.9em; }
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-mealprep-shopping.webp" alt="Meal prep: Shopping (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-shopping.webp" alt="Meal prep: Shopping (dark)" loading="lazy"></div>
-  <figcaption><strong>Shopping</strong><span class="muted">Several lists with a name, each saying how many things are left to buy; New list and History (a year in months, each trip ready to change).</span></figcaption>
+  <figcaption><strong>Shopping</strong><span class="muted">Several lists with a name, each saying how many things are left to buy; New list, then the year's spending with a bar per month and the trips, each ready to change.</span></figcaption>
 </figure>
 </div>
 <h2 id="settings">Settings</h2>
@@ -479,7 +518,7 @@ code { font-size: 0.9em; }
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-wide-shopping.webp" alt="Web app: Shopping on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-shopping.webp" alt="Web app: Shopping on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Shopping on a computer</strong><span class="muted">The lists on the left; the one with something to buy opens beside them, as does History.</span></figcaption>
+  <figcaption><strong>Shopping on a computer</strong><span class="muted">The lists and the spending on the left; the one with something to buy opens beside them.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-wide-weight.webp" alt="Web app: Weight on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-weight.webp" alt="Web app: Weight on a computer (dark)" loading="lazy"></div>

@@ -1,8 +1,9 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, localDateTimeToMs } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import {
   dayFood,
+  foodRange,
   deleteFood,
   getNutritionTargets,
   nutritionRange,
@@ -14,11 +15,27 @@ import {
 } from "../../domain/food/food";
 import { deleteDrink, listDrinks, restoreDrink, updateDrink, type DrinkEntry } from "../../domain/alcohol/alcohol";
 import { timeZone, today } from "../../ui/common";
-import { Title, AutoNumber, DateTimeSheet, fmtDM, fmtShort, fmtTime, int, RangeSheet, Seg, Sheet, Svg, useSay } from "../../ui/kit";
-import { Macros } from "../today/TodayScreen";
+import {
+  Title,
+  fmtDay,
+  fmtSpan,
+  AutoNumber,
+  LeaderLines,
+  fmtWeekday,
+  DateTimeSheet,
+  fmtDM,
+  fmtTime,
+  int,
+  RangeSheet,
+  Seg,
+  Sheet,
+  Svg,
+  useSay,
+} from "../../ui/kit";
 import { useWide } from "../../ui/wide";
-import { QuickLog } from "../add/QuickLog";
-import { QuickAdd } from "../add/QuickAdd";
+import { loadTargets } from "../../domain/me/targets";
+import { AddFood } from "./AddFood";
+import { MEAL_NAME, MEAL_ORDER, summarizeRange, type MealKind, type RangeItem } from "../../domain/food/rangeSummary";
 import { searchLogged, type LoggedHit } from "../../domain/food/search";
 
 /**
@@ -49,6 +66,10 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   // On a computer the add panel sits beside the day, so the Add button would open what is already there.
   const wide = useWide(page);
   const [searching, setSearching] = useState(false);
+  // Drinks over the 7 days up to the day shown, against the weekly limit (the canvas's Drinks/wk).
+  const [weekDrinks, setWeekDrinks] = useState<number | null>(null);
+  const [rangeItems, setRangeItems] = useState<RangeItem[]>([]);
+  const [drinksGoal, setDrinksGoal] = useState<number | null>(null);
   const [local, setLocal] = useState(0);
   const n = period === "7" ? 7 : 28;
   const from = range?.from ?? (period === "day" ? end : addDays(end, -(n - 1)));
@@ -66,6 +87,36 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
     );
     setTargets(t);
     setDays(r);
+    if (period !== "day") {
+      const fs = await foodRange(db, from, to);
+      setRangeItems(
+        [
+          ...fs.map((e): RangeItem => ({
+            id: e.id,
+            kind: e.fromPrep ? "prep" : ((e.meal ?? "other") as MealKind),
+            name: e.name,
+            kcal: e.calories ?? 0,
+            proteinG: e.proteinG,
+            price: null,
+            day: e.localDay,
+            atMs: e.eatenAtMs,
+          })),
+          ...d.map((x): RangeItem => ({
+            id: x.id,
+            kind: "drink",
+            name: x.name,
+            kcal: x.kcal,
+            proteinG: null,
+            price: x.price,
+            day: x.localDay,
+            atMs: x.drunkAtMs,
+          })),
+        ].sort((p, q) => p.atMs - q.atMs),
+      );
+    }
+    const [wk, goals] = await Promise.all([listDrinks(db, addDays(to, -6), to), loadTargets(db, to)]);
+    setWeekDrinks(wk.length);
+    setDrinksGoal(goals.drinks);
   }, [db, from, to, period]);
   useEffect(() => {
     void load();
@@ -82,24 +133,32 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
     setRange(null);
     setEnd(addDays(end, (period === "day" ? 1 : n) * dir));
   };
-  const label = period === "day" ? (from === now ? "Today" : fmtShort(from)) : `${fmtDM(from)} – ${fmtDM(to)}`;
+  const label = period === "day" ? fmtDay(from) : fmtSpan(from, to);
   const openItem = items.find((i) => i.e.id === open) ?? null;
-  const top = Math.max(target ?? 0, total, 1);
+  const addTitle = `Add to ${period !== "day" || from === now ? "today" : `${fmtWeekday(from)} ${fmtDM(from)}`}`;
+  const added = (text: string, undo: () => Promise<void>) => {
+    setAdding(false);
+    changed();
+    say(text, async () => {
+      await undo();
+      changed();
+    });
+  };
 
   return (
     <div className="v-page v-wide" ref={page}>
       <header className="v-pagebar">
         <div className="v-head">
           <Title>Food</Title>
-          <span style={{ display: "flex", gap: 8 }}>
-            <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
-              {Svg.search}
-            </button>
+          <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
             {!(wide && period === "day") && (
-              <button type="button" className="v-btn v-small-btn" onClick={() => setAdding(true)}>
+              <button type="button" className="v-text-btn" style={{ marginRight: 0 }} onClick={() => setAdding(true)}>
                 Add
               </button>
             )}
+            <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
+              {Svg.search}
+            </button>
           </span>
         </div>
         <Seg
@@ -113,6 +172,9 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
           onChange={(p) => {
             setRange(null);
             setPeriod(p);
+            // 7 days and 4 weeks are the full days before today, as on the canvas; Day comes back to today.
+            if (p !== "day" && end === now) setEnd(addDays(now, -1));
+            if (p === "day" && end === addDays(now, -1)) setEnd(now);
           }}
         />
         <div className="v-datebar">
@@ -132,25 +194,23 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
         <div className="v-cols v-cols-side">
           <div className="v-col">
             <section aria-label="The day" className="v-section">
-              <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <span className="v-big">{int(total)}</span>
-                {target && <span className="v-muted">/ {int(target)} kcal</span>}
-              </div>
-              <div style={{ marginTop: 14 }}>
-                <Macros
-                  rows={[
-                    { name: "Protein", v: sum("proteinG"), goal: targets?.proteinG ?? null },
-                    { name: "Carbs", v: sum("carbsG"), goal: targets?.carbsG ?? null },
-                    { name: "Fat", v: sum("fatG"), goal: targets?.fatG ?? null },
-                  ]}
-                />
-              </div>
+              <FoodHead
+                total={total}
+                target={target}
+                macros={[
+                  { name: "Protein", v: sum("proteinG"), goal: targets?.proteinG ?? null },
+                  { name: "Carbs", v: sum("carbsG"), goal: targets?.carbsG ?? null },
+                  { name: "Fat", v: sum("fatG"), goal: targets?.fatG ?? null },
+                  { name: "Drinks/wk", v: weekDrinks, goal: drinksGoal, unit: "" },
+                ]}
+              />
             </section>
             {wide && (
               <section aria-label="Add" className="v-section">
-                <Suspense>
-                  <AddPanel db={db} version={version} onChanged={changed} />
-                </Suspense>
+                <h2 className="v-h2" style={{ margin: "0 0 4px" }}>
+                  {addTitle}
+                </h2>
+                <AddFood key={local} db={db} day={from} onDone={added} />
               </section>
             )}
           </div>
@@ -158,47 +218,35 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             <section aria-label="Everything eaten, stacked up to the target" className="v-section">
               {items.length === 0 ? (
                 <div className="v-empty">
-                  <p style={{ margin: "0 0 12px" }}>Nothing logged yet.</p>
-                  <button type="button" className="v-btn" onClick={() => setAdding(true)}>
+                  <p style={{ margin: "0 0 12px" }}>
+                    Nothing logged yet.
+                    <br />
+                    Tell Claude what you had.
+                  </p>
+                  <button type="button" className="v-btn-2" onClick={() => setAdding(true)}>
                     Add it yourself
                   </button>
                 </div>
               ) : (
-                <ul className="v-list">
-                  {[...items].reverse().map((i) => {
-                    const k = kcalOf(i);
-                    return (
-                      <li key={i.e.id} style={{ display: "grid", gridTemplateColumns: "8px 1fr", gap: 10, borderTop: 0 }}>
-                        <span
-                          aria-hidden
-                          style={{
-                            alignSelf: "stretch",
-                            minHeight: 44,
-                            height: `${Math.max(44, (k / top) * 360)}px`,
-                            borderRadius: 4,
-                            background: i.kind === "drink" ? "var(--v-drink)" : "var(--v-food)",
-                          }}
-                        />
-                        <button type="button" className="v-list-btn" style={{ gridTemplateColumns: "48px minmax(0,1fr) auto" }} onClick={() => setOpen(i.e.id)}>
-                          <span className="v-muted v-small">{fmtTime(at(i))}</span>
-                          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{i.e.name}</span>
-                          <b>{int(k)}</b>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              {target && (
-                <p className="v-small" style={{ color: "var(--v-blue)", margin: "8px 0 0" }}>
-                  Target {int(target)} · {total > target ? `${int(total - target)} over` : `${int(target - total)} left`}
-                </p>
+                <Stack items={items} target={target} onOpen={setOpen} />
               )}
             </section>
           </div>
         </div>
       ) : (
-        <RangeFood days={days} targets={targets} from={from} to={to} onDay={(d) => (setRange(null), setPeriod("day"), setEnd(d))} />
+        <RangeFood
+          days={days}
+          targets={targets}
+          drinksGoal={drinksGoal}
+          items={rangeItems}
+          weekly={period === "28"}
+          onEntry={(d, id) => {
+            setRange(null);
+            setPeriod("day");
+            setEnd(d);
+            setOpen(id);
+          }}
+        />
       )}
       {openItem && (
         <EntrySheet
@@ -227,10 +275,8 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
         />
       )}
       {adding && (
-        <Sheet title="Add" onClose={() => setAdding(false)}>
-          <Suspense>
-            <AddPanel db={db} version={version} onChanged={changed} onMore={() => setAdding(false)} />
-          </Suspense>
+        <Sheet title={addTitle} onClose={() => setAdding(false)}>
+          <AddFood db={db} day={period === "day" ? from : now} onDone={added} />
         </Sheet>
       )}
       {picking && (
@@ -260,59 +306,211 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
 function RangeFood({
   days,
   targets,
-  from,
-  to,
-  onDay,
+  drinksGoal,
+  items,
+  weekly,
+  onEntry,
 }: {
   days: DayTotals[];
   targets: NutritionTargets | null;
-  from: string;
-  to: string;
-  onDay: (d: string) => void;
+  drinksGoal: number | null;
+  items: RangeItem[];
+  weekly: boolean;
+  onEntry: (day: string, id: string) => void;
 }) {
-  const by = new Map(days.map((d) => [d.day, d]));
-  const list: string[] = [];
-  for (let d = to; d >= from; d = addDays(d, -1)) list.push(d);
-  const logged = days.filter((d) => d.entries > 0);
-  const avg = (k: "calories" | "proteinG" | "carbsG" | "fatG") => (logged.length ? logged.reduce((s, d) => s + (d[k] ?? 0), 0) / logged.length : null);
-  const top = Math.max(1, targets?.calories ?? 0, ...logged.map((d) => d.calories ?? 0));
+  const [week, setWeek] = useState<number | null>(null);
+  const [openTop, setOpenTop] = useState<string | null>(null);
+  const [many, setMany] = useState(false);
+  const dayList = days.map((d) => d.day);
+  const s = summarizeRange(items, dayList, weekly);
+  const n = Math.max(1, days.length);
+  const avg = (k: "calories" | "proteinG" | "carbsG" | "fatG") => days.reduce((a, d) => a + (d[k] ?? 0), 0) / n;
+  const target = targets?.calories ?? null;
+  const drinkCount = items.filter((x) => x.kind === "drink").length;
+  const mealTotal = Math.max(
+    1,
+    s.byMeal.reduce((a, m) => a + m.perDay, 0),
+  );
+  const top = s.top.slice(0, many ? 15 : 5);
+  const wOn = week !== null ? s.weeks[week] : null;
+  const wMax = Math.max(target ?? 0, ...s.weeks.map((w) => w.perDay), 1) * 1.04;
+  const dMax = Math.max(6, ...s.drinks.map((x) => x.count));
+  const spentAll = s.drinks.reduce((a, x) => a + x.spent, 0);
   return (
     <div className="v-cols v-cols-side">
       <section aria-label="Averages" className="v-section v-col">
-        <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-          <span className="v-big">{avg("calories") === null ? "–" : int(avg("calories")!)}</span>
-          <span className="v-muted">kcal a day{targets?.calories ? ` / ${int(targets.calories)}` : ""}</span>
-        </div>
-        <div style={{ marginTop: 14 }}>
-          <Macros
-            rows={[
-              { name: "Protein", v: avg("proteinG"), goal: targets?.proteinG ?? null },
-              { name: "Carbs", v: avg("carbsG"), goal: targets?.carbsG ?? null },
-              { name: "Fat", v: avg("fatG"), goal: targets?.fatG ?? null },
-            ]}
-          />
-        </div>
+        <FoodHead
+          total={avg("calories")}
+          target={target}
+          macros={[
+            { name: "Protein", v: avg("proteinG"), goal: targets?.proteinG ?? null },
+            { name: "Carbs", v: avg("carbsG"), goal: targets?.carbsG ?? null },
+            { name: "Fat", v: avg("fatG"), goal: targets?.fatG ?? null },
+            { name: "Drinks/wk", v: (drinkCount / n) * 7, goal: drinksGoal, unit: "" },
+          ]}
+        />
       </section>
-      <section className="v-rows v-col" aria-label="Days">
-        {list.map((d) => {
-          const t = by.get(d);
-          const k = t && t.entries > 0 ? (t.calories ?? 0) : null;
-          return (
-            <button key={d} type="button" onClick={() => onDay(d)}>
-              <span className="v-small">{fmtShort(d)}</span>
-              <span className="v-meter" aria-hidden>
-                <i style={{ width: `${((k ?? 0) / top) * 100}%` }} />
-                {targets?.calories && <em style={{ left: `${(targets.calories / top) * 100}%` }} />}
-              </span>
-              <b className="v-num">{k === null ? "–" : int(k)}</b>
-              <span className="v-chev">{Svg.chev}</span>
+      <div className="v-col">
+        {!weekly ? (
+          <section aria-label="Where it comes from" className="v-section">
+            <h2 className="v-h2" style={{ margin: "0 0 10px" }}>
+              Calories a day by meal
+            </h2>
+            <div className="v-meal-bar" aria-hidden>
+              {s.byMeal.map((m) => (
+                <span key={m.kind} style={{ width: `${(m.perDay / mealTotal) * 100}%`, background: KIND_COLOR[m.kind] }} />
+              ))}
+            </div>
+            <div className="v-meal-legend">
+              {s.byMeal.map((m) => (
+                <div key={m.kind}>
+                  <i style={{ background: KIND_COLOR[m.kind] }} />
+                  <span style={{ flex: 1 }}>{MEAL_NAME[m.kind]}</span>
+                  <b>{int(m.perDay)}</b>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section aria-label="Week by week" className="v-section">
+            <div className="v-h-row">
+              <h2 className="v-h2" style={{ margin: 0 }}>
+                Week by week
+              </h2>
+              <span className="v-muted v-small">{wOn ? `${fmtDM(wOn.from)} – ${fmtDM(wOn.to)}` : "Kcal a day"}</span>
+            </div>
+            {s.weeks.map((w, i) => (
+              <button
+                key={w.from}
+                type="button"
+                className="v-week-row"
+                aria-pressed={week === i}
+                style={{ opacity: wOn && week !== i ? 0.4 : 1 }}
+                onClick={() => setWeek(week === i ? null : i)}
+              >
+                <span style={{ fontWeight: week === i ? 700 : 400 }}>{fmtDM(w.from)}</span>
+                <span className="v-week-bar">
+                  <span style={{ width: `${(w.perDay / wMax) * 100}%` }}>
+                    {w.byMeal.map((m) => (
+                      <span key={m.kind} style={{ width: `${(m.perDay / Math.max(1, w.perDay)) * 100}%`, background: KIND_COLOR[m.kind] }} />
+                    ))}
+                  </span>
+                  {target !== null && <em style={{ left: `${(target / wMax) * 100}%` }} />}
+                </span>
+                <b>{int(w.perDay)}</b>
+              </button>
+            ))}
+            <div className="v-week-legend">
+              {MEAL_ORDER.filter((k) => k !== "other" && s.byMeal.some((m) => m.kind === k)).map((k) => (
+                <span key={k}>
+                  <i style={{ background: KIND_COLOR[k] }} />
+                  {k === "prep" ? "Prep" : MEAL_NAME[k]}
+                </span>
+              ))}
+              {target !== null && (
+                <span>
+                  <i style={{ width: 2, height: 12, borderRadius: 0, background: "var(--v-ink)" }} />
+                  {int(target)}
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+        <section aria-label="Drinks" className="v-section">
+          <div className="v-h-row">
+            <h2 className="v-h2" style={{ margin: 0 }}>
+              {weekly ? "Drinks a week" : "Days with drinks"}
+            </h2>
+            <span className="v-muted v-small">
+              {drinksGoal !== null ? `Limit ${drinksGoal}. ` : ""}
+              {spentAll > 0 ? "Spent" : ""}
+            </span>
+          </div>
+          {s.drinks.map((x) => {
+            // Within the limit in light, over it in dark; in 7 days the limit runs over the week.
+            const limit = drinksGoal ?? Infinity;
+            const before = s.drinks.filter((y) => y.from < x.from).reduce((t, y) => t + y.count, 0);
+            const inside = weekly ? Math.min(x.count, limit) : Math.max(0, Math.min(x.count, limit - before));
+            return (
+              <div key={x.from} className="v-drink-row">
+                <span>{weekly ? fmtDM(x.from) : `${fmtWeekday(x.from)} ${Number(x.from.slice(8))}`}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span className="v-drink-bar" style={{ width: `${(x.count / dMax) * 84}%` }}>
+                    <span style={{ width: `${(inside / Math.max(1, x.count)) * 100}%` }} />
+                    <span style={{ flex: 1, background: "var(--v-drink)" }} />
+                  </span>
+                  <b>{x.count}</b>
+                </span>
+                <span style={{ textAlign: "right" }}>{x.spent > 0 ? `€${x.spent.toFixed(2)}` : ""}</span>
+              </div>
+            );
+          })}
+          <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+            {s.daysWithout} days without, {int(s.drinkKcal)} kcal
+          </p>
+        </section>
+        <section aria-label="What added the most" className="v-section">
+          <h2 className="v-h2" style={{ margin: "0 0 4px" }}>
+            What added the most
+          </h2>
+          {top.map((t) => (
+            <div key={t.key}>
+              <button type="button" className="v-top-btn" aria-expanded={openTop === t.key} onClick={() => setOpenTop(openTop === t.key ? null : t.key)}>
+                <span className="v-top-grid">
+                  <span className="v-top-name">{t.name}</span>
+                  <b>{int(t.kcal)}</b>
+                  <span className="v-muted v-top-sub">
+                    {t.times > 1 ? `${t.times} times, ${int(t.kcal / t.times)} each` : "Once"}
+                    {t.drink ? (t.spent ? `, €${t.spent.toFixed(2)}` : "") : t.proteinEach !== null ? `, ${int(t.proteinEach)} g protein` : ""}
+                    {t.times > 1 ? ", last " : ", "}
+                    {fmtDM(t.last)}
+                  </span>
+                  <span className="v-muted" style={{ fontSize: 13, textAlign: "right" }}>
+                    {Math.round(t.share * 100)}%
+                  </span>
+                </span>
+                <span className="v-top-bar">
+                  <span style={{ width: `${(t.kcal / Math.max(1, s.top[0].kcal)) * 100}%`, background: t.drink ? "var(--v-drink)" : "var(--v-food)" }} />
+                </span>
+              </button>
+              {openTop === t.key && (
+                <div style={{ paddingBottom: 10 }}>
+                  {t.each.map((e) => (
+                    <button key={e.id} type="button" className="v-top-each" onClick={() => onEntry(e.day, e.id)}>
+                      <span>
+                        {fmtWeekday(e.day)} {fmtDM(e.day)}, {fmtTime(e.atMs)}
+                      </span>
+                      <span className="v-muted" style={{ fontSize: 13 }}>
+                        {MEAL_NAME[e.kind].replace("Drinks", "Drink").replace("Snacks", "Snack")}
+                      </span>
+                      <span>{int(e.kcal)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+          {s.top.length > 5 && (
+            <button type="button" className="v-link" style={{ minHeight: 44, textDecoration: "underline" }} onClick={() => setMany(!many)}>
+              {many ? "Show 5" : `Show ${Math.min(15, s.top.length)}`}
             </button>
-          );
-        })}
-      </section>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
+
+// Meal colours by kind, for the range views.
+const KIND_COLOR: Record<MealKind, string> = {
+  breakfast: "var(--v-meal-breakfast)",
+  prep: "var(--v-meal-prep)",
+  lunch: "var(--v-food)",
+  snack: "var(--v-meal-snack)",
+  dinner: "var(--v-meal-dinner)",
+  other: "var(--v-band)",
+  drink: "var(--v-drink)",
+};
 
 const hhmm = (ms: number) => fmtTime(ms);
 
@@ -375,6 +573,8 @@ function EntrySheet({
     });
   const atMs = food ? food.eatenAtMs : drink!.drunkAtMs;
   const day = food ? food.localDay : drink!.localDay;
+  // "Sun 20 Dec, 20:00", as the canvas writes a moment.
+  const whenText = `${fmtWeekday(day)} ${fmtDM(day)}, ${hhmm(atMs)}`;
   if (when)
     return (
       <DateTimeSheet
@@ -393,33 +593,37 @@ function EntrySheet({
       />
     );
   return (
-    <Sheet title={item.e.name} onClose={onClose}>
-      <div className="v-grid2" style={{ gap: 12, marginTop: 10 }}>
+    <Sheet
+      label={item.e.name}
+      title={
+        <span className="v-title-edit">
+          <span>{item.e.name}</span>
+          {/* Changing an entry is changing its name: a pencil beside it, not a button (the owner, 23 Dec 2026). */}
+          <button type="button" className="v-icon-btn" aria-label={`Change the name of ${item.e.name}`} onClick={() => setNaming(true)}>
+            {Svg.pencil}
+          </button>
+        </span>
+      }
+      onClose={onClose}
+    >
+      <div className="v-grid4">
         {food ? (
           <>
-            <AutoNumber label="Calories" value={food.calories} max={10_000} onSave={(v) => void saveFood({ calories: v })} />
-            <AutoNumber label="Protein" unit="g" value={food.proteinG} max={1000} onSave={(v) => void saveFood({ proteinG: v })} />
-            <AutoNumber label="Carbs" unit="g" value={food.carbsG} max={1000} onSave={(v) => void saveFood({ carbsG: v })} />
-            <AutoNumber label="Fat" unit="g" value={food.fatG} max={1000} onSave={(v) => void saveFood({ fatG: v })} />
+            <AutoNumber label="kcal" value={food.calories} max={10_000} onSave={(v) => void saveFood({ calories: v })} />
+            <AutoNumber label="Protein" value={food.proteinG} max={1000} onSave={(v) => void saveFood({ proteinG: v })} />
+            <AutoNumber label="Carbs" value={food.carbsG} max={1000} onSave={(v) => void saveFood({ carbsG: v })} />
+            <AutoNumber label="Fat" value={food.fatG} max={1000} onSave={(v) => void saveFood({ fatG: v })} />
           </>
         ) : (
           <>
-            <AutoNumber label="Calories" value={drink!.kcalEstimated ? null : drink!.kcal} max={5000} onSave={(v) => void saveDrink({ kcal: v as number })} />
-            <AutoNumber label="Price" value={drink!.price} max={10_000} onSave={(v) => void saveDrink({ price: v })} />
+            <AutoNumber label="kcal" value={drink!.kcalEstimated ? null : drink!.kcal} max={5000} onSave={(v) => void saveDrink({ kcal: v as number })} />
+            <AutoNumber label="€" value={drink!.price} max={10_000} onSave={(v) => void saveDrink({ price: v })} />
           </>
         )}
       </div>
-      <button
-        type="button"
-        className="v-row-btn"
-        style={{ marginTop: 14 }}
-        aria-label={`${fmtShort(day)}, ${hhmm(atMs)}, change the day or time`}
-        onClick={() => setWhen(true)}
-      >
-        <span className="v-grow">
-          {fmtShort(day)}, {hhmm(atMs)}
-        </span>
-        <span className="v-chev">{Svg.chev}</span>
+      <button type="button" className="v-when" aria-label={`${whenText}, change the day or time`} onClick={() => setWhen(true)}>
+        <span>{whenText}</span>
+        {Svg.clock}
       </button>
       {item.e.notes && <p className="v-muted v-small">{item.e.notes}</p>}
       {naming && (
@@ -439,12 +643,9 @@ function EntrySheet({
         </p>
       )}
       <div className="v-btns">
-        <button type="button" className="v-btn-2" onClick={() => setNaming(true)}>
-          Change
-        </button>
         <button
           type="button"
-          className="v-btn-2 v-danger"
+          className="v-btn-2"
           onClick={async () => {
             if (food) {
               await deleteFood(db, food.id);
@@ -514,19 +715,155 @@ function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => voi
   );
 }
 
-/** Typing what was had, then food and drinks had before: in a sheet on a phone, beside the day on a computer. */
-function AddPanel({ db, version, onChanged, onMore }: { db: SqlDriver; version: number; onChanged: () => void; onMore?: () => void }) {
+/** The day's total over the target, a bar that turns orange past it, and four figures under it. */
+function FoodHead({
+  total,
+  target,
+  macros,
+}: {
+  total: number;
+  target: number | null;
+  macros: { name: string; v: number | null; goal: number | null; unit?: string }[];
+}) {
+  const max = Math.max(target ?? 0, total, 1);
   return (
     <>
-      <QuickAdd db={db} version={version} onChanged={onChanged} compact />
-      <h3 className="v-h2" style={{ marginTop: 16 }}>
-        Food
-      </h3>
-      <QuickLog db={db} kind="food" version={version} onChanged={onChanged} onMore={onMore ?? (() => {})} />
-      <h3 className="v-h2" style={{ marginTop: 16 }}>
-        Drink
-      </h3>
-      <QuickLog db={db} kind="drink" version={version} onChanged={onChanged} onMore={onMore ?? (() => {})} />
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span className="v-food-big">{int(total)}</span>
+        {target !== null && (
+          <span className="v-muted" style={{ fontSize: 20, fontWeight: 500 }}>
+            / {int(target)}
+          </span>
+        )}
+      </div>
+      <div className="v-food-bar" aria-hidden>
+        <span style={{ width: `${(Math.min(total, target ?? total) / max) * 100}%`, background: "var(--v-ink)" }} />
+        {target !== null && total > target && <span style={{ width: `${((total - target) / max) * 100}%`, marginLeft: 2, background: "var(--v-food)" }} />}
+      </div>
+      <div className="v-food-macros">
+        {macros.map((m) => (
+          <div key={m.name}>
+            <div className="v-muted" style={{ fontSize: 12 }}>
+              {m.name}
+            </div>
+            <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>
+              {m.v === null ? "–" : int(m.v)}
+              {m.goal !== null && (
+                <span className="v-muted" style={{ fontSize: 12, fontWeight: 500 }}>
+                  {" "}
+                  / {int(m.goal)}
+                </span>
+              )}
+            </div>
+            <div className="v-avg-bar">
+              <i style={{ width: `${m.goal && m.v !== null ? Math.min(100, (m.v / m.goal) * 100) : 0}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
     </>
+  );
+}
+
+// The stack's colours by meal, as on the canvas; drinks are dark brown, meal prep amber.
+const MEAL_COLOR: Record<string, string> = {
+  breakfast: "var(--v-meal-breakfast)",
+  lunch: "var(--v-food)",
+  dinner: "var(--v-meal-dinner)",
+  snack: "var(--v-meal-snack)",
+  prep: "var(--v-meal-prep)",
+  drink: "var(--v-drink)",
+  other: "var(--v-border)",
+};
+const colorOf = (i: Item) => (i.kind === "drink" ? MEAL_COLOR.drink : i.e.fromPrep ? MEAL_COLOR.prep : (MEAL_COLOR[i.e.meal ?? "other"] ?? MEAL_COLOR.other));
+
+/**
+ * Everything eaten and drunk as one stack, first at the bottom, each block as tall as its calories,
+ * with the target as a line across it. Each name sits beside its block, pushed up or down so names
+ * never overlap, joined to it by a short line; macros show where there is room.
+ */
+function Stack({ items, target, onOpen }: { items: Item[]; target: number | null; onOpen: (id: string) => void }) {
+  const total = items.reduce((s, i) => s + kcalOf(i), 0);
+  const top = Math.max(total, target ?? 0, 1) * 1.03;
+  const LH = 17;
+  const MIN_H = 440;
+  const lines = (name: string) => {
+    let c = 1;
+    let w = 0;
+    for (const x of name.split(" ")) {
+      if (w && w + 1 + x.length > 24) {
+        c++;
+        w = x.length;
+      } else w += (w ? 1 : 0) + x.length;
+    }
+    return c;
+  };
+  const blk = items.map((i) => {
+    const need = lines(i.e.name);
+    const room = Math.floor(((kcalOf(i) / top) * MIN_H + 3) / LH);
+    return { i, need, nl: Math.max(1, Math.min(need, room)), more: i.kind === "food" && room > need, h: 0, y: 0, m: 0, lh: 0 };
+  });
+  const hOf = (b: (typeof blk)[number]) => Math.max(22, (b.nl + (b.more ? 1 : 0)) * LH + 2);
+  const sumH = () => blk.reduce((a, b) => a + hOf(b), 0);
+  if (sumH() > MIN_H) for (const b of blk) b.more = false;
+  for (const b of blk) {
+    const was = b.nl;
+    b.nl = Math.min(3, b.need);
+    if (sumH() > MIN_H) b.nl = was;
+  }
+  const HH = Math.max(MIN_H, sumH());
+  let up = 0;
+  for (const b of blk) {
+    b.h = (kcalOf(b.i) / top) * HH;
+    up += b.h;
+    b.y = HH - up;
+    b.lh = hOf(b);
+    b.m = b.y + b.h / 2;
+  }
+  blk.forEach((b, n) => {
+    b.m = Math.min(b.m, n ? blk[n - 1].m - (blk[n - 1].lh + b.lh) / 2 : HH - b.lh / 2);
+  });
+  for (let n = blk.length - 1; n >= 0; n--) {
+    const u = blk[n + 1];
+    blk[n].m = Math.max(blk[n].m, u ? u.m + (u.lh + blk[n].lh) / 2 : blk[n].lh / 2);
+  }
+  const targetY = target !== null ? HH - (target / top) * HH - 1 : null;
+  return (
+    <div className="v-stack" style={{ height: HH }}>
+      <LeaderLines height={HH} left={92} lines={blk.map((b) => ({ key: b.i.e.id, from: b.y + b.h / 2, to: b.m }))} />
+      {blk.map((b) => (
+        <span key={`b${b.i.e.id}`} className="v-stack-block" style={{ top: b.y, height: Math.max(1, b.h - 2), background: colorOf(b.i) }} />
+      ))}
+      {blk.map((b) => {
+        const f = b.i.kind === "food" ? b.i.e : null;
+        return (
+          <button
+            key={`l${b.i.e.id}`}
+            type="button"
+            className="v-stack-label"
+            style={{ top: b.m - b.lh / 2, height: b.lh }}
+            aria-label={`${b.i.e.name}, ${int(kcalOf(b.i))} kcal`}
+            onClick={() => onOpen(b.i.e.id)}
+          >
+            <span style={{ minWidth: 0 }}>
+              <span className="v-clamp" style={{ WebkitLineClamp: b.nl }}>
+                {b.i.e.name}
+              </span>
+              {b.more && f && (
+                <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
+                  P {int(f.proteinG ?? 0)} C {int(f.carbsG ?? 0)} F {int(f.fatG ?? 0)}
+                </span>
+              )}
+            </span>
+            <b>{int(kcalOf(b.i))}</b>
+          </button>
+        );
+      })}
+      {targetY !== null && (
+        <div className="v-stack-target" style={{ top: targetY }}>
+          <span>Target {int(target!)}</span>
+        </div>
+      )}
+    </div>
   );
 }
