@@ -13,7 +13,7 @@ import { listLists, type ShoppingList } from "../../domain/mealprep/lists";
 import { daySnapshots, type EnergySnapshot } from "../../domain/energy/snapshots";
 import { loadIdentity } from "../../domain/settings/profile";
 import { timeZone, today } from "../../ui/common";
-import { Chart, Title, fmtDM, fmtShort, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
+import { Chart, Title, fmtDM, fmtShort, fmtWeekday, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
 
 /**
  * Today (2.0): the day's ring and macros, tonight's portion, the latest entry, How are you, the
@@ -141,8 +141,8 @@ export function TodayScreen({ db, version, sync, onMe, onSettings, onFood, onSho
   const firstName = who.name?.split(" ")[0];
 
   return (
-    <div className="v-page">
-      <header>
+    <div className="v-page v-wide">
+      <header className="v-pagebar">
         <div className="v-head">
           <button type="button" className="v-avatar" aria-label="Your weight and activities" onClick={onMe}>
             {who.photo ? <img src={who.photo} alt="" /> : <span aria-hidden>{(firstName ?? "?").slice(0, 1).toUpperCase()}</span>}
@@ -297,120 +297,124 @@ function DayView({
   const askFeel = cards.feel;
 
   return (
-    <>
-      <section aria-label="Food" className="v-section">
-        <div className="v-ring-row">
-          <Ring food={foodK} drinks={drinkK} target={t.kcal} label={`${int(foodK + drinkK)} kcal eaten${t.kcal ? ` of ${int(t.kcal)}` : ""}`} />
-          <Macros
-            rows={[
-              { name: "Calories", v: foodK + drinkK, goal: t.kcal },
-              { name: "Protein", v: d.protein.total, goal: t.protein },
-              { name: "Carbs", v: d.carbs.total, goal: t.carbs },
-              { name: "Fat", v: d.fat.total, goal: t.fat },
-            ]}
-          />
-        </div>
-        <div className="v-legend">
-          <span>
-            <i className="v-key" style={{ background: "var(--v-food)" }} />
-            Food {int(foodK)}
-          </span>
-          <span>
-            <i className="v-key" style={{ background: "var(--v-drink)" }} />
-            Drinks {int(drinkK)}
-          </span>
-        </div>
-        {cards.next && data.next && (
-          <section
-            aria-label={data.next.meal === "lunch" ? "Lunch" : "Tonight"}
-            className="v-card"
-            style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 8px 8px 12px" }}
-          >
-            <span className="v-swatch" aria-hidden />
-            <button type="button" className="v-link" style={{ flex: 1, minWidth: 0, textAlign: "left", color: "var(--v-ink)" }} onClick={onPrep}>
-              <b style={{ display: "block" }}>{data.next.name}</b>
-              <span className="v-muted v-small" style={{ fontWeight: 400 }}>
-                {data.next.meal === "lunch" ? "Lunch" : "Tonight"}
-                {data.next.kcal !== null ? `, ${int(data.next.kcal)} kcal` : ""}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="v-btn v-small-btn"
-              onClick={async () => {
-                const id = await addMove(db, { batchId: data.next!.batchId, kind: "eat", portions: 1, timeZone: timeZone() });
-                onChanged();
-                say("Logged", async () => {
-                  await undoMove(db, id);
-                  onChanged();
-                });
-              }}
-            >
-              I ate it
-            </button>
-          </section>
-        )}
-        {latest ? (
-          <>
-            <button
-              type="button"
-              className="v-row-btn"
-              style={{ background: "var(--v-soft)", border: 0, minHeight: 44, marginBottom: 0 }}
-              aria-expanded={open}
-              onClick={() => setOpen(!open)}
-            >
-              <span className="v-grow">
-                <span className="v-muted">Latest</span> {latest.name}
-              </span>
-              <b style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {entries.length === 1 ? "1 entry" : `${entries.length} entries`}
-                <span style={{ display: "inline-flex", transform: open ? "rotate(180deg)" : undefined }}>{Svg.down}</span>
-              </b>
-            </button>
-            {open && (
-              <ul className="v-list" style={{ marginTop: 6 }}>
-                {entries.map((e) => (
-                  <li key={e.id}>
-                    <button type="button" className="v-list-btn" aria-expanded={picked === e.id} onClick={() => setPicked(picked === e.id ? null : e.id)}>
-                      <span className="v-muted v-small">{fmtTime(e.at)}</span>
-                      <span>{e.name}</span>
-                      <b>{e.k === null ? "–" : int(e.k)}</b>
-                    </button>
-                    {picked === e.id && (
-                      <div className="v-muted v-small" style={{ padding: "0 0 6px 52px", lineHeight: 1.4 }}>
-                        {e.macros && <div>{e.macros}</div>}
-                        {e.note && <div>{e.note}</div>}
-                        <button type="button" className="v-link" onClick={onFood}>
-                          Change it in Food
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <button type="button" className="v-row-btn" onClick={onFood}>
-            <span className="v-grow v-muted">Nothing logged{isToday ? " yet" : ""}</span>
-            <b>Add</b>
-          </button>
-        )}
-        <div style={{ height: 12 }} />
-        {askFeel && <HowAreYou db={db} day={day} note={data.note} onChanged={onChanged} />}
-        {cards.shopping && data.list && (
-          <button type="button" className="v-row-btn" onClick={onShopping}>
-            <span className="v-grow">
-              <b>Shopping</b> {data.list.name}
+    <div className="v-cols">
+      <div className="v-col">
+        <section aria-label="Food" className="v-section">
+          <div className="v-ring-row">
+            <Ring food={foodK} drinks={drinkK} target={t.kcal} label={`${int(foodK + drinkK)} kcal eaten${t.kcal ? ` of ${int(t.kcal)}` : ""}`} />
+            <Macros
+              rows={[
+                { name: "Calories", v: foodK + drinkK, goal: t.kcal },
+                { name: "Protein", v: d.protein.total, goal: t.protein },
+                { name: "Carbs", v: d.carbs.total, goal: t.carbs },
+                { name: "Fat", v: d.fat.total, goal: t.fat },
+              ]}
+            />
+          </div>
+          <div className="v-legend">
+            <span>
+              <i className="v-key" style={{ background: "var(--v-food)" }} />
+              Food {int(foodK)}
             </span>
-            <span className="v-muted">{data.list.open} to buy</span>
-            <span className="v-chev">{Svg.chev}</span>
-          </button>
-        )}
-      </section>
-      <Balance d={d} day={day} isToday={isToday} food={data.food} drinks={data.drinks} snaps={data.snaps} />
-      <Lines d={d} usual={data.usual} />
-    </>
+            <span>
+              <i className="v-key" style={{ background: "var(--v-drink)" }} />
+              Drinks {int(drinkK)}
+            </span>
+          </div>
+          {cards.next && data.next && (
+            <section
+              aria-label={data.next.meal === "lunch" ? "Lunch" : "Tonight"}
+              className="v-card"
+              style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 8px 8px 12px" }}
+            >
+              <span className="v-swatch" aria-hidden />
+              <button type="button" className="v-link" style={{ flex: 1, minWidth: 0, textAlign: "left", color: "var(--v-ink)" }} onClick={onPrep}>
+                <b style={{ display: "block" }}>{data.next.name}</b>
+                <span className="v-muted v-small" style={{ fontWeight: 400 }}>
+                  {data.next.meal === "lunch" ? "Lunch" : "Tonight"}
+                  {data.next.kcal !== null ? `, ${int(data.next.kcal)} kcal` : ""}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="v-btn v-small-btn"
+                onClick={async () => {
+                  const id = await addMove(db, { batchId: data.next!.batchId, kind: "eat", portions: 1, timeZone: timeZone() });
+                  onChanged();
+                  say("Logged", async () => {
+                    await undoMove(db, id);
+                    onChanged();
+                  });
+                }}
+              >
+                I ate it
+              </button>
+            </section>
+          )}
+          {latest ? (
+            <>
+              <button
+                type="button"
+                className="v-row-btn"
+                style={{ background: "var(--v-soft)", border: 0, minHeight: 44, marginBottom: 0 }}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+              >
+                <span className="v-grow">
+                  <span className="v-muted">Latest</span> {latest.name}
+                </span>
+                <b style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  {entries.length === 1 ? "1 entry" : `${entries.length} entries`}
+                  <span style={{ display: "inline-flex", transform: open ? "rotate(180deg)" : undefined }}>{Svg.down}</span>
+                </b>
+              </button>
+              {open && (
+                <ul className="v-list" style={{ marginTop: 6 }}>
+                  {entries.map((e) => (
+                    <li key={e.id}>
+                      <button type="button" className="v-list-btn" aria-expanded={picked === e.id} onClick={() => setPicked(picked === e.id ? null : e.id)}>
+                        <span className="v-muted v-small">{fmtTime(e.at)}</span>
+                        <span>{e.name}</span>
+                        <b>{e.k === null ? "–" : int(e.k)}</b>
+                      </button>
+                      {picked === e.id && (
+                        <div className="v-muted v-small" style={{ padding: "0 0 6px 52px", lineHeight: 1.4 }}>
+                          {e.macros && <div>{e.macros}</div>}
+                          {e.note && <div>{e.note}</div>}
+                          <button type="button" className="v-link" onClick={onFood}>
+                            Change it in Food
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <button type="button" className="v-row-btn" onClick={onFood}>
+              <span className="v-grow v-muted">Nothing logged{isToday ? " yet" : ""}</span>
+              <b>Add</b>
+            </button>
+          )}
+          <div style={{ height: 12 }} />
+          {askFeel && <HowAreYou db={db} day={day} note={data.note} onChanged={onChanged} />}
+          {cards.shopping && data.list && (
+            <button type="button" className="v-row-btn" onClick={onShopping}>
+              <span className="v-grow">
+                <b>Shopping</b> {data.list.name}
+              </span>
+              <span className="v-muted">{data.list.open} to buy</span>
+              <span className="v-chev">{Svg.chev}</span>
+            </button>
+          )}
+        </section>
+      </div>
+      <div className="v-col">
+        <Balance d={d} day={day} isToday={isToday} food={data.food} drinks={data.drinks} snaps={data.snaps} />
+        <Lines d={d} usual={data.usual} />
+      </div>
+    </div>
   );
 }
 
@@ -615,79 +619,83 @@ function RangeView({ d, weeks, onDay }: { d: Dashboard; weeks: boolean; onDay: (
       const g = days.slice(i, i + 7);
       if (g.length) groups.push({ key: g[0].day, label: `${fmtDM(g[0].day)}`, days: g });
     }
-  } else for (const x of [...days].reverse()) groups.push({ key: x.day, label: fmtShort(x.day).split(" ")[0] + " " + Number(x.day.slice(8)), days: [x] });
+  } else for (const x of [...days].reverse()) groups.push({ key: x.day, label: `${fmtWeekday(x.day)} ${Number(x.day.slice(8))}`, days: [x] });
   const avg = (xs: (number | null)[]) => {
     const h = xs.filter((n): n is number => n !== null);
     return h.length ? h.reduce((a, b) => a + b, 0) / h.length : null;
   };
   const top = Math.max(1, ...days.map((x) => Math.max(x.eatenKcal ?? 0, x.burnedKcal ?? 0)), d.targets.kcal ?? 0);
   return (
-    <>
-      <section className="v-section" aria-label="Averages">
-        <div style={{ display: "flex", gap: 16, alignItems: "baseline" }}>
-          <span className="v-big">{d.eaten.avg === null ? "–" : int(d.eaten.avg)}</span>
-          <span>kcal a day</span>
-        </div>
-        <div className="v-legend">
-          <span>
-            <i className="v-key" style={{ background: "var(--v-food)" }} />
-            Eaten
-          </span>
-          <span>
-            <i className="v-key" style={{ background: "var(--v-blue)" }} />
-            Burned {d.burned.avg === null ? "–" : int(d.burned.avg)}
-          </span>
-          {d.targets.kcal && <span>Target {int(d.targets.kcal)}</span>}
-        </div>
-      </section>
-      <section className="v-rows" aria-label={weeks ? "Weeks" : "Days"}>
-        {(weeks ? [...groups].reverse() : groups).map((g) => {
-          const e = avg(g.days.map((x) => x.eatenKcal));
-          const b = avg(g.days.map((x) => x.burnedKcal));
-          const isOpen = open === g.key;
-          return (
-            <div key={g.key}>
-              <button type="button" aria-expanded={weeks ? isOpen : undefined} onClick={() => (weeks ? setOpen(isOpen ? null : g.key) : onDay(g.key))}>
-                <span className="v-small">{weeks ? `Week of ${g.label}` : g.label}</span>
-                <span className="v-meter" aria-hidden>
-                  <i style={{ width: `${((e ?? 0) / top) * 100}%` }} />
-                  {b !== null && <em style={{ left: `${(b / top) * 100}%` }} />}
-                </span>
-                <b className="v-num">{e === null ? "–" : int(e)}</b>
-                <span className="v-chev">{Svg.chev}</span>
-              </button>
-              {weeks && isOpen && (
-                <div className="v-tiles" style={{ paddingTop: 4, paddingBottom: 10 }}>
-                  <Tile label="Eaten a day" v={e === null ? "–" : `${int(e)} kcal`} />
-                  <Tile label="Burned a day" v={b === null ? "–" : `${int(b)} kcal`} />
-                  <Tile
-                    label="Protein a day"
-                    v={(() => {
-                      const p = avg(g.days.map((x) => x.proteinG));
-                      return p === null ? "–" : `${int(p)} g`;
-                    })()}
-                  />
-                  <Tile
-                    label="Steps a day"
-                    v={(() => {
-                      const p = avg(g.days.map((x) => x.steps));
-                      return p === null ? "–" : int(p);
-                    })()}
-                  />
-                  {g.days.map((x) => (
-                    <button key={x.day} type="button" className="v-tile" onClick={() => onDay(x.day)}>
-                      <span>{fmtShort(x.day)}</span>
-                      <b>{x.eatenKcal === null ? "–" : int(x.eatenKcal)}</b>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </section>
-      <Lines d={d} usual={null} />
-    </>
+    <div className="v-cols">
+      <div className="v-col">
+        <section className="v-section" aria-label="Averages">
+          <div style={{ display: "flex", gap: 16, alignItems: "baseline" }}>
+            <span className="v-big">{d.eaten.avg === null ? "–" : int(d.eaten.avg)}</span>
+            <span>kcal a day</span>
+          </div>
+          <div className="v-legend">
+            <span>
+              <i className="v-key" style={{ background: "var(--v-food)" }} />
+              Eaten
+            </span>
+            <span>
+              <i className="v-key" style={{ background: "var(--v-blue)" }} />
+              Burned {d.burned.avg === null ? "–" : int(d.burned.avg)}
+            </span>
+            {d.targets.kcal && <span>Target {int(d.targets.kcal)}</span>}
+          </div>
+        </section>
+        <section className="v-rows" aria-label={weeks ? "Weeks" : "Days"}>
+          {(weeks ? [...groups].reverse() : groups).map((g) => {
+            const e = avg(g.days.map((x) => x.eatenKcal));
+            const b = avg(g.days.map((x) => x.burnedKcal));
+            const isOpen = open === g.key;
+            return (
+              <div key={g.key}>
+                <button type="button" aria-expanded={weeks ? isOpen : undefined} onClick={() => (weeks ? setOpen(isOpen ? null : g.key) : onDay(g.key))}>
+                  <span className="v-small">{weeks ? `Week of ${g.label}` : g.label}</span>
+                  <span className="v-meter" aria-hidden>
+                    <i style={{ width: `${((e ?? 0) / top) * 100}%` }} />
+                    {b !== null && <em style={{ left: `${(b / top) * 100}%` }} />}
+                  </span>
+                  <b className="v-num">{e === null ? "–" : int(e)}</b>
+                  <span className="v-chev">{Svg.chev}</span>
+                </button>
+                {weeks && isOpen && (
+                  <div className="v-tiles" style={{ paddingTop: 4, paddingBottom: 10 }}>
+                    <Tile label="Eaten a day" v={e === null ? "–" : `${int(e)} kcal`} />
+                    <Tile label="Burned a day" v={b === null ? "–" : `${int(b)} kcal`} />
+                    <Tile
+                      label="Protein a day"
+                      v={(() => {
+                        const p = avg(g.days.map((x) => x.proteinG));
+                        return p === null ? "–" : `${int(p)} g`;
+                      })()}
+                    />
+                    <Tile
+                      label="Steps a day"
+                      v={(() => {
+                        const p = avg(g.days.map((x) => x.steps));
+                        return p === null ? "–" : int(p);
+                      })()}
+                    />
+                    {g.days.map((x) => (
+                      <button key={x.day} type="button" className="v-tile" onClick={() => onDay(x.day)}>
+                        <span>{fmtShort(x.day)}</span>
+                        <b>{x.eatenKcal === null ? "–" : int(x.eatenKcal)}</b>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      </div>
+      <div className="v-col">
+        <Lines d={d} usual={null} />
+      </div>
+    </div>
   );
 }
 

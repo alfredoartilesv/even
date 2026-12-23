@@ -54,11 +54,13 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
   }, [loadTags, v]);
 
   return (
-    <section className="v-page">
-      <div className="v-head">
-        <Title>Meal prep</Title>
-      </div>
-      <Seg items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
+    <section className="v-page v-wide">
+      <header className="v-pagebar">
+        <div className="v-head">
+          <Title>Meal prep</Title>
+        </div>
+        <Seg items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
+      </header>
       {view === "recipes" && <TagChips tags={tags} value={tag} onChange={setTag} />}
       {view === "plan" && <ReadyView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
       {view === "recipes" && (

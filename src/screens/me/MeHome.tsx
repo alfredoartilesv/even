@@ -37,22 +37,24 @@ export function MeHome({ db, version, onBack, onChanged }: { db: SqlDriver; vers
     }
   };
   return (
-    <div className="v-page">
-      <div className="v-head">
-        <button type="button" className="v-icon-btn" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
-          {Svg.back}
-        </button>
-        <Title>{tab === "activities" ? "Activities" : "Weight"}</Title>
-      </div>
-      <Seg
-        label="Show"
-        items={[
-          { id: "activities", label: "Activities" },
-          { id: "weight", label: "Weight" },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
+    <div className="v-page v-wide">
+      <header className="v-pagebar">
+        <div className="v-head">
+          <button type="button" className="v-icon-btn" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
+            {Svg.back}
+          </button>
+          <Title>{tab === "activities" ? "Activities" : "Weight"}</Title>
+        </div>
+        <Seg
+          label="Show"
+          items={[
+            { id: "activities", label: "Activities" },
+            { id: "weight", label: "Weight" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </header>
       {tab === "activities" ? <Activities db={db} version={version} /> : <WeightView db={db} version={version} onChanged={onChanged} />}
     </div>
   );
@@ -99,37 +101,39 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
       ) : list.length === 0 ? (
         <p className="v-empty">No activities in this time.</p>
       ) : (
-        <>
-          {dots.length > 0 && (
-            <section className="v-section" aria-label="Pace and distance">
-              <div className="v-muted v-small" style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>Faster</span>
-                <span>Distance, km</span>
-              </div>
-              <Chart w={W} h={H} group label="Each dot is an activity">
-                <line x1="0" x2={W} y1={H - 1} y2={H - 1} stroke="var(--v-line)" />
-                {dots.map((w) => {
-                  const x = (w.distanceM! / 1000 / maxKm) * (W - 16) + 8;
-                  const y = pHi === pLo ? H / 2 : ((pace(w)! - pLo) / (pHi - pLo)) * (H - 20) + 10;
-                  return (
-                    <g
-                      key={w.key}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${SPORT_LABEL[w.sport]}, ${fmtShort(w.day)}`}
-                      onClick={() => setOpen(w)}
-                      onKeyDown={(e) => e.key === "Enter" && setOpen(w)}
-                      style={{ cursor: "pointer" }}
-                    >
-                      <circle cx={x} cy={y} r="14" fill="transparent" />
-                      <circle cx={x} cy={y} r="6" fill={open?.key === w.key ? "var(--v-food)" : "var(--v-ink)"} />
-                    </g>
-                  );
-                })}
-              </Chart>
-            </section>
-          )}
-          <ul className="v-list">
+        <div className="v-cols v-cols-main">
+          <div className="v-col">
+            {dots.length > 0 && (
+              <section className="v-section" aria-label="Pace and distance">
+                <div className="v-muted v-small" style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span>Faster</span>
+                  <span>Distance, km</span>
+                </div>
+                <Chart w={W} h={H} group label="Each dot is an activity">
+                  <line x1="0" x2={W} y1={H - 1} y2={H - 1} stroke="var(--v-line)" />
+                  {dots.map((w) => {
+                    const x = (w.distanceM! / 1000 / maxKm) * (W - 16) + 8;
+                    const y = pHi === pLo ? H / 2 : ((pace(w)! - pLo) / (pHi - pLo)) * (H - 20) + 10;
+                    return (
+                      <g
+                        key={w.key}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${SPORT_LABEL[w.sport]}, ${fmtShort(w.day)}`}
+                        onClick={() => setOpen(w)}
+                        onKeyDown={(e) => e.key === "Enter" && setOpen(w)}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <circle cx={x} cy={y} r="14" fill="transparent" />
+                        <circle cx={x} cy={y} r="6" fill={open?.key === w.key ? "var(--v-food)" : "var(--v-ink)"} />
+                      </g>
+                    );
+                  })}
+                </Chart>
+              </section>
+            )}
+          </div>
+          <ul className="v-list v-col">
             {list.map((w) => (
               <li key={w.key}>
                 <button type="button" className="v-list-btn v-two" onClick={() => setOpen(w)}>
@@ -141,7 +145,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
       {open && (
         <Sheet title={SPORT_LABEL[open.sport]} onClose={() => setOpen(null)}>
@@ -211,48 +215,52 @@ function WeightView({ db, version, onChanged }: { db: SqlDriver; version: number
         value={period}
         onChange={setPeriod}
       />
-      <section className="v-section">
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-          <span>
-            <span className="v-big">{latest ? latest.kg.toFixed(1) : "–"}</span> kg
-          </span>
-          <button type="button" className="v-btn v-small-btn" onClick={() => setEditing("new")}>
-            Add
-          </button>
+      <div className="v-cols v-cols-main">
+        <section className="v-section v-col">
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+            <span>
+              <span className="v-big">{latest ? latest.kg.toFixed(1) : "–"}</span> kg
+            </span>
+            <button type="button" className="v-btn v-small-btn" onClick={() => setEditing("new")}>
+              Add
+            </button>
+          </div>
+          {pts.length > 1 && (
+            <Chart w={W} h={H} label={`Weight from ${pts[0].kg.toFixed(1)} to ${latest!.kg.toFixed(1)} kg`} style={{ marginTop: 10 }}>
+              <path
+                d={pts.map((p, i) => `${i ? "L" : "M"}${x(p.atMs).toFixed(1)},${y(p.kg).toFixed(1)}`).join(" ")}
+                fill="none"
+                stroke="var(--v-ink)"
+                strokeWidth="2"
+              />
+              {pts.map((p) => (
+                <circle key={p.key} cx={x(p.atMs)} cy={y(p.kg)} r="3" fill={p.corrected ? "var(--v-food)" : "var(--v-ink)"} />
+              ))}
+            </Chart>
+          )}
+        </section>
+        <div className="v-col">
+          {list === null ? (
+            <p className="v-empty">Loading</p>
+          ) : list.length === 0 ? (
+            <p className="v-empty">No weigh-ins in this time.</p>
+          ) : (
+            <ul className="v-list">
+              {[...list].reverse().map((w) => (
+                <li key={w.key}>
+                  <button type="button" className="v-list-btn v-two" onClick={() => setEditing(w)}>
+                    <span>
+                      {fmtDM(w.day)} <span className="v-muted v-small">{fmtTime(w.atMs)}</span>
+                      {w.source === "synced" && <span className="v-muted v-small">{w.corrected ? " · changed" : " · scale"}</span>}
+                    </span>
+                    <b>{w.kg.toFixed(1)} kg</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {pts.length > 1 && (
-          <Chart w={W} h={H} label={`Weight from ${pts[0].kg.toFixed(1)} to ${latest!.kg.toFixed(1)} kg`} style={{ marginTop: 10 }}>
-            <path
-              d={pts.map((p, i) => `${i ? "L" : "M"}${x(p.atMs).toFixed(1)},${y(p.kg).toFixed(1)}`).join(" ")}
-              fill="none"
-              stroke="var(--v-ink)"
-              strokeWidth="2"
-            />
-            {pts.map((p) => (
-              <circle key={p.key} cx={x(p.atMs)} cy={y(p.kg)} r="3" fill={p.corrected ? "var(--v-food)" : "var(--v-ink)"} />
-            ))}
-          </Chart>
-        )}
-      </section>
-      {list === null ? (
-        <p className="v-empty">Loading</p>
-      ) : list.length === 0 ? (
-        <p className="v-empty">No weigh-ins in this time.</p>
-      ) : (
-        <ul className="v-list">
-          {[...list].reverse().map((w) => (
-            <li key={w.key}>
-              <button type="button" className="v-list-btn v-two" onClick={() => setEditing(w)}>
-                <span>
-                  {fmtDM(w.day)} <span className="v-muted v-small">{fmtTime(w.atMs)}</span>
-                  {w.source === "synced" && <span className="v-muted v-small">{w.corrected ? " · changed" : " · scale"}</span>}
-                </span>
-                <b>{w.kg.toFixed(1)} kg</b>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      </div>
       {editing && (
         <WeighInSheet
           w={editing === "new" ? null : editing}

@@ -212,6 +212,8 @@ export const Svg = {
 
 const utc = (day: string) => new Date(`${day}T12:00:00Z`);
 export const fmtShort = (day: string) => utc(day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+/** "Thu". Android's WebView writes "Thu, 24 Dec" for fmtShort, so never cut the weekday out of it. */
+export const fmtWeekday = (day: string) => utc(day).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
 export const fmtDM = (day: string) => utc(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 export const fmtMonth = (month: string) => utc(`${month}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 export const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
