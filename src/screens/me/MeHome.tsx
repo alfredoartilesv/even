@@ -113,6 +113,8 @@ function dotTone(day: string, now: string): 0 | 1 | 2 {
   return day.startsWith(d.toISOString().slice(0, 7)) ? 1 : 2;
 }
 const TONE = ["var(--v-blue)", "var(--v-blue-soft)", "var(--v-track-strong)"];
+/** The four weeks of 4 weeks, oldest to latest, light to dark. */
+const WEEK_TONE = ["var(--v-feel-2)", "var(--v-feel-3)", "var(--v-feel-4)", "var(--v-feel-5)"];
 const monthName = (day: string) => new Date(`${day.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 
 function Activities({ db, version }: { db: SqlDriver; version: number }) {
@@ -129,23 +131,39 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const runs = (list ?? []).filter((w) => w.sport === "running" && pace(w) !== null);
   const W = 320;
   const H = 250;
+  // Zoomed to the runs shown, with a little room, so a few close runs still spread across the chart.
   const kms = runs.map((w) => w.distanceM! / 1000);
-  const kLo = Math.floor(Math.min(...kms, 5));
-  const kHi = Math.ceil(Math.max(...kms, kLo + 2));
+  const kMin = Math.min(...kms);
+  const kMax = Math.max(...kms);
+  const pad = Math.max(0.3, (kMax - kMin) * 0.08);
+  const kLo = kMin - pad;
+  const kHi = kMax + pad;
   const paces = runs.map((w) => pace(w)!);
-  const pLo = Math.min(...paces, 99);
-  const pHi = Math.max(...paces, 0);
+  const pPad = Math.max(0.05, (Math.max(...paces, 0) - Math.min(...paces, 99)) * 0.08);
+  const pLo = Math.min(...paces, 99) - pPad;
+  const pHi = Math.max(...paces, 0) + pPad;
   const x = (km: number) => ((km - kLo) / (kHi - kLo || 1)) * (W - 30) + 15;
   const y = (p: number) => (pHi === pLo ? H / 2 : ((p - pLo) / (pHi - pLo)) * (H - 40) + 18);
   const km = runs.reduce((a, w) => a + w.distanceM! / 1000, 0);
   const time = runs.reduce((a, w) => a + (w.durationS ?? 0), 0);
   const longest = runs.reduce<Workout | null>((a, w) => (!a || w.distanceM! > a.distanceM! ? w : a), null);
   const firstDay = runs.length ? runs[runs.length - 1].day : null;
+  // 4 weeks is coloured week by week, the latest darkest; 7 days and Year by month (the owner, 23 Dec).
+  const byWeek = period === "28";
+  const weekOf = (day: string) => Math.min(3, Math.floor((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${span.from}T12:00:00Z`)) / (7 * 86_400_000)));
+  const color = (w: Workout) => (byWeek ? WEEK_TONE[weekOf(w.day)] : TONE[dotTone(w.day, now)]);
   const tones = [...new Set(runs.map((w) => dotTone(w.day, now)))].sort();
+  const weeksShown = [...new Set(runs.map((w) => weekOf(w.day)))].sort().reverse();
   const label = period === "year" ? span.from.slice(0, 4) : fmtSpan(span.from, span.to);
-  const ticks = Array.from({ length: kHi - kLo + 1 }, (_, i) => kLo + i).filter(
-    (_, i, a) => a.length <= 4 || i % Math.ceil(a.length / 3) === 0 || i === a.length - 1,
-  );
+  const whole = Array.from({ length: Math.max(0, Math.floor(kHi) - Math.ceil(kLo) + 1) }, (_, i) => Math.ceil(kLo) + i);
+  const ticks =
+    whole.length >= 2 ? whole.filter((_, i, a) => a.length <= 4 || i % Math.ceil(a.length / 3) === 0) : [kMin, kMax].map((k) => Math.round(k * 10) / 10);
+  const months: { m: string; list: Workout[] }[] = [];
+  for (const w of runs) {
+    const m = w.day.slice(0, 7);
+    if (months[months.length - 1]?.m !== m) months.push({ m, list: [] });
+    months[months.length - 1].list.push(w);
+  }
   return (
     <>
       <Seg
@@ -203,7 +221,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                     >
                       <circle cx={cx} cy={cy} r="16" fill="transparent" />
                       {(on || (!open && w.key === longest?.key)) && <circle cx={cx} cy={cy} r="12" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
-                      <circle cx={cx} cy={cy} r="8" fill={TONE[dotTone(w.day, now)]} />
+                      <circle cx={cx} cy={cy} r="8" fill={color(w)} />
                     </g>
                   );
                 })}
@@ -217,31 +235,54 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
               ))}
             </div>
             <div className="v-legend" style={{ marginTop: 10 }}>
-              {tones.map((t) => (
-                <span key={t}>
-                  <i className="v-key" style={{ background: TONE[t], borderRadius: "50%" }} />
-                  {t === 0 ? monthName(now) : t === 1 ? `Late ${monthName(addDays(`${now.slice(0, 7)}-01`, -1))}` : "Before"}
-                </span>
-              ))}
+              {byWeek
+                ? weeksShown.map((i) => (
+                    <span key={i}>
+                      <i className="v-key" style={{ background: WEEK_TONE[i], borderRadius: "50%" }} />
+                      {i === 3 ? "Latest week" : `From ${fmtDM(addDays(span.from, i * 7))}`}
+                    </span>
+                  ))
+                : tones.map((t) => (
+                    <span key={t}>
+                      <i className="v-key" style={{ background: TONE[t], borderRadius: "50%" }} />
+                      {t === 0 ? monthName(now) : t === 1 ? `Late ${monthName(addDays(`${now.slice(0, 7)}-01`, -1))}` : "Before"}
+                    </span>
+                  ))}
             </div>
           </section>
           <div className="v-col">
-            {open ? (
-              <RunCard w={open} onClose={() => setOpen(null)} />
-            ) : (
-              longest && (
-                <button type="button" className="v-run-row" onClick={() => setOpen(longest)}>
-                  <span>
-                    {fmtWeekday(longest.day)} {fmtDM(longest.day)}
-                    <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
-                      Run, {longest.durationS ? fmtDur(longest.durationS) : ""} at {fmtPace(pace(longest)!)}
-                    </span>
+            {open && <RunCard w={open} onClose={() => setOpen(null)} />}
+            {/* Every run of the time shown, month by month: it follows the period and the arrows. */}
+            {months.map((g) => (
+              <section key={g.m} aria-label={monthName(`${g.m}-01`)} className="v-run-month">
+                <div className="v-h-row" style={{ margin: "14px 0 2px" }}>
+                  <h2 className="v-h2" style={{ margin: 0 }}>
+                    {monthName(`${g.m}-01`)}
+                  </h2>
+                  <span className="v-muted v-small">
+                    {g.list.length} {g.list.length === 1 ? "run" : "runs"}, {int(g.list.reduce((a, w) => a + w.distanceM! / 1000, 0))} km
                   </span>
-                  <b>{(longest.distanceM! / 1000).toFixed(1)} km</b>
-                  <span className="v-chev">{Svg.chev}</span>
-                </button>
-              )
-            )}
+                </div>
+                {g.list.map((w) => (
+                  <button
+                    key={w.key}
+                    type="button"
+                    className="v-run-row"
+                    aria-pressed={open?.key === w.key}
+                    onClick={() => setOpen(open?.key === w.key ? null : w)}
+                  >
+                    <span>
+                      {fmtWeekday(w.day)} {fmtDM(w.day)}
+                      <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
+                        Run, {w.durationS ? fmtDur(w.durationS) : ""} at {fmtPace(pace(w)!)}
+                      </span>
+                    </span>
+                    <b>{(w.distanceM! / 1000).toFixed(1)} km</b>
+                    <span className="v-chev">{Svg.chev}</span>
+                  </button>
+                ))}
+              </section>
+            ))}
           </div>
         </div>
       )}
