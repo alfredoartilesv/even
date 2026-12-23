@@ -15,6 +15,10 @@
   --accent: var(--v-ink);
   --on-accent: var(--v-on-ink);
   --accent-soft: var(--v-soft);
+  /* No section colours in 2.0: every area is ink on white. */
+  --area-wash: var(--v-bg);
+  --area-deep: var(--v-ink);
+  --area-line: var(--v-line);
 }
 body {
   font-family: "Hanken Grotesk Variable", system-ui, sans-serif;
@@ -499,6 +503,7 @@ a {
 }
 .v-macro-top {
   display: flex;
+  gap: 6px;
   justify-content: space-between;
   align-items: baseline;
   font-size: 13px;
