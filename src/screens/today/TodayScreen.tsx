@@ -12,6 +12,7 @@ import { addMove, undoMove } from "../../domain/mealprep/mealPrep";
 import { listLists, type ShoppingList } from "../../domain/mealprep/lists";
 import { daySnapshots, type EnergySnapshot } from "../../domain/energy/snapshots";
 import { loadIdentity } from "../../domain/settings/profile";
+import { loadTargets } from "../../domain/me/targets";
 import { timeZone, today } from "../../ui/common";
 import { Chart, Title, fmtDM, fmtShort, fmtWeekday, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
 
@@ -59,6 +60,9 @@ interface Loaded {
   d: Dashboard;
   /** The 4 weeks before the day, for the "your range" tracks. */
   usual: Dashboard | null;
+  /** Drinks over the 7 days up to the day shown, and the weekly limit (canvas: Drinks/wk). */
+  weekDrinks: number | null;
+  drinksGoal: number | null;
   food: FoodEntry[];
   drinks: DrinkEntry[];
   note: DayNote | null;
@@ -103,7 +107,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
     const isNewest = begin();
     const day = view.period === "day";
     const span = day ? "day" : view.period === "7" ? "week" : "month";
-    const [d, usual, food, drinks, note, next, lists, snaps] = await Promise.all([
+    const [d, usual, food, drinks, note, next, lists, snaps, wk, goals] = await Promise.all([
       loadDashboardRange(db, span, view.from, view.to, today()),
       loadDashboardRange(db, "month", addDays(view.from, -28), addDays(view.from, -1), today()),
       day ? dayFood(db, view.from) : Promise.resolve([]),
@@ -112,8 +116,22 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
       day && view.from === today() ? nextUp(db, timeZone()) : Promise.resolve(null),
       day && view.from === today() ? listLists(db) : Promise.resolve([]),
       day ? daySnapshots(db, view.from) : Promise.resolve([]),
+      day ? listDrinks(db, addDays(view.from, -6), view.from) : Promise.resolve([]),
+      loadTargets(db, view.from),
     ]);
-    if (isNewest()) setData({ d, usual, food, drinks, note, next, list: lists.find((l) => l.open > 0) ?? null, snaps });
+    if (isNewest())
+      setData({
+        d,
+        usual,
+        food,
+        drinks,
+        note,
+        next,
+        list: lists.find((l) => l.open > 0) ?? null,
+        snaps,
+        weekDrinks: day ? wk.length : null,
+        drinksGoal: goals.drinks,
+      });
   }, [db, view, begin]);
 
   useEffect(() => {
@@ -213,7 +231,7 @@ export function Ring({ food, drinks, target, label }: { food: number; drinks: nu
   const fa = (food / scale) * C;
   const da = (drinks / scale) * C;
   const big = target ? Math.abs(target - eaten) : eaten;
-  const unit = target ? (eaten > target ? "kcal over" : "kcal left") : "kcal eaten";
+  const unit = target ? (eaten > target ? `over ${int(target)}` : `left of ${int(target)}`) : "kcal eaten";
   return (
     <div className="v-ring">
       <Chart w={170} h={170} label={label}>
@@ -231,7 +249,7 @@ export function Ring({ food, drinks, target, label }: { food: number; drinks: nu
   );
 }
 
-export function Macros({ rows }: { rows: { name: string; v: number | null; goal: number | null }[] }) {
+export function Macros({ rows }: { rows: { name: string; v: number | null; goal: number | null; unit?: string }[] }) {
   return (
     <div className="v-macros">
       {rows.map((m) => {
@@ -242,7 +260,7 @@ export function Macros({ rows }: { rows: { name: string; v: number | null; goal:
               <span className="v-muted">{m.name}</span>
               <b>
                 {m.v === null ? "–" : int(m.v)}
-                {m.goal ? <small> / {int(m.goal)}</small> : <small> g</small>}
+                {m.goal ? <small> / {int(m.goal)}</small> : <small> {m.unit ?? "g"}</small>}
               </b>
             </div>
             <div className="v-bar">
@@ -306,10 +324,10 @@ function DayView({
             <Ring food={foodK} drinks={drinkK} target={t.kcal} label={`${int(foodK + drinkK)} kcal eaten${t.kcal ? ` of ${int(t.kcal)}` : ""}`} />
             <Macros
               rows={[
-                { name: "Calories", v: foodK + drinkK, goal: t.kcal },
                 { name: "Protein", v: d.protein.total, goal: t.protein },
                 { name: "Carbs", v: d.carbs.total, goal: t.carbs },
                 { name: "Fat", v: d.fat.total, goal: t.fat },
+                { name: "Drinks/wk", v: data.weekDrinks, goal: data.drinksGoal, unit: "" },
               ]}
             />
           </div>
@@ -363,7 +381,7 @@ function DayView({
                 onClick={() => setOpen(!open)}
               >
                 <span className="v-grow">
-                  <span className="v-muted">Latest</span> {latest.name}
+                  <span className="v-muted">Latest</span> {latest.name}, {fmtTime(latest.at)}
                 </span>
                 <b style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {entries.length === 1 ? "1 entry" : `${entries.length} entries`}
