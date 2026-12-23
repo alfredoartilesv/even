@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SqlDriver } from "../../db/driver";
 import {
   DEFAULT_MEAL_PREP,
+  deleteBatch,
   deleteMealPrep,
   listMealPreps,
   logBatch,
@@ -10,13 +11,18 @@ import {
   type MealPrep,
   type MealPrepInput,
 } from "../../domain/mealprep/mealPrep";
-import { addRecipesToShopping, formatQuantity, normalizeUnit } from "../../domain/mealprep/shopping";
+import { formatQuantity, normalizeUnit } from "../../domain/mealprep/shopping";
+import { addRecipeAsList } from "../../domain/mealprep/lists";
+import { useSay } from "../../ui/kit";
 import { kcalFromMacros } from "../../core/health";
 import { failed, MsgLine, numOrNull, plural, timeZone, type Msg } from "../../ui/common";
 import { Icon } from "../../ui/icons";
 import { Stepper } from "../../ui/controls";
 import { estimateKcal, MacroInputs } from "../../ui/nutrition";
 import { UnitSelect } from "./UnitSelect";
+
+/** Portions that go in the fridge when a batch is cooked; the rest are frozen. */
+const FRIDGE_FIRST = 4;
 
 interface Props {
   db: SqlDriver;
@@ -144,6 +150,7 @@ export function RecipesView({ db, tag, allTags, version, onChanged, onShopping, 
   const [search, setSearch] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   const [next, setNext] = useState<"shopping" | "stock" | null>(null);
+  const say = useSay();
 
   const load = useCallback(async () => setPreps(await listMealPreps(db, tag)), [db, tag]);
   useEffect(() => {
@@ -190,6 +197,21 @@ export function RecipesView({ db, tag, allTags, version, onChanged, onShopping, 
     }
   }
 
+  /** "I cooked it" saves at once: 4 portions in the fridge, the rest frozen; Undo takes the batch back. */
+  async function cookNow(p: MealPrep) {
+    try {
+      const frozen = Math.max(0, p.portions - FRIDGE_FIRST);
+      const batchId = await logBatch(db, { mealPrepId: p.id, portions: p.portions, frozen, timeZone: timeZone() });
+      onChanged();
+      say(`${Math.min(p.portions, FRIDGE_FIRST)} in the fridge${frozen ? `, ${frozen} frozen` : ""}`, async () => {
+        await deleteBatch(db, batchId);
+        onChanged();
+      });
+    } catch (err) {
+      setMsg(failed(err, "mealprep"));
+    }
+  }
+
   async function remove() {
     if (!draft?.id || !confirm(`Delete ${draft.name}? Batches already cooked stay in stock.`)) return;
     await deleteMealPrep(db, draft.id);
@@ -204,9 +226,9 @@ export function RecipesView({ db, tag, allTags, version, onChanged, onShopping, 
       .map(([mealPrepId, n]) => ({ mealPrepId, batches: n }));
     if (!picks.length) return setMsg({ kind: "error", text: "Set how many batches of each recipe you will cook." });
     try {
-      const lines = await addRecipesToShopping(db, picks);
+      for (const pick of picks) await addRecipeAsList(db, pick.mealPrepId, pick.batches);
       setBatches({});
-      setMsg({ kind: "ok", text: `Added ${plural(lines, "ingredient")} to the shopping list.` });
+      setMsg({ kind: "ok", text: picks.length === 1 ? "Added as a shopping list." : `Added as ${picks.length} shopping lists.` });
       setNext("shopping");
       onChanged();
     } catch (err) {
@@ -404,11 +426,12 @@ export function RecipesView({ db, tag, allTags, version, onChanged, onShopping, 
             ) : (
               <div className="recipe-actions">
                 <div className="actions compact">
-                  <button className="secondary" onClick={() => setDraft(toDraft(p))}>
-                    Edit
+                  <button onClick={() => void cookNow(p)}>I cooked it</button>
+                  <button className="secondary" onClick={() => setCooking({ id: p.id, portions: p.portions, frozen: Math.max(0, p.portions - FRIDGE_FIRST) })}>
+                    Split
                   </button>
-                  <button className="secondary" onClick={() => setCooking({ id: p.id, portions: p.portions, frozen: 0 })}>
-                    Cook
+                  <button className="secondary" onClick={() => setDraft(toDraft(p))}>
+                    Change
                   </button>
                   <button className="secondary" onClick={() => setDraft(copyDraft(p))}>
                     Duplicate

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { deviceFetch, garminFetch } from "../../platform/device";
 import type { SyncSession } from "../../domain/cloudsync/session";
-import { failed, fmtDay, MsgLine, timeZone, type Msg } from "../../ui/common";
+import { failed, MsgLine, type Msg } from "../../ui/common";
 import { ConnHead, SecretInput, type Status, Switch } from "../../ui/controls";
 import { claudeKeyVerifier } from "../../domain/chat/client";
 import { coachSwitchedOff, setCoachSwitchedOff } from "../../domain/chat/mode";
@@ -15,9 +15,6 @@ import {
   type ClaudeConnection,
   type ConnectionStatus,
 } from "../../domain/chat/connect";
-import type { GarminImport, GarminKind } from "../../domain/import/garmin";
-import { garminExportCoverage, MAX_ZIP_BYTES, storeGarminImport, type ExportCoverage } from "../../domain/import/garminImport";
-import { parseGarminZip } from "../../domain/import/garminParse";
 import { appleHealthSupported, requestAppleHealthAccess } from "../../platform/health";
 import { APPLE_HEALTH_READ, APPLE_HEALTH_SOURCE, appleHealthEnabled, setAppleHealthEnabled } from "../../domain/sync/appleHealth";
 import { GARMIN_KEY_PAGE } from "../../domain/sync/garmin";
@@ -48,24 +45,12 @@ interface Props {
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 
-/** One line per kind of data in the import report, in the words the owner uses. */
-const KINDS: { kind: GarminKind; label: string; unit: string }[] = [
-  { kind: "daily", label: "Daily summaries", unit: "day" },
-  { kind: "sleep", label: "Sleep", unit: "night" },
-  { kind: "activities", label: "Activities", unit: "activity" },
-  { kind: "biometrics", label: "Weight", unit: "weigh-in" },
-  { kind: "vo2max", label: "VO2 max", unit: "value" },
-];
-
-const count = (n: number, unit: string) => `${n.toLocaleString()} ${n === 1 ? unit : unit === "activity" ? "activities" : `${unit}s`}`;
-
 /** Where the data comes from (Apple Health on the iPhone, the Garmin sync, the Garmin export) and where questions go (Claude: API key or connector). */
 export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, onCoach, version }: Props) {
   return (
     <div className="settings-cards">
       {appleHealthSupported && <AppleHealthCard db={db} onChanged={onChanged} />}
       <GarminSync db={db} secrets={secrets} isNative={isNative} session={session} onChanged={onChanged} onConnected={onConnected} />
-      <GarminHistory db={db} onChanged={onChanged} />
       <ClaudeCard
         db={db}
         secrets={secrets}
@@ -272,13 +257,6 @@ export function GarminSync({ db, secrets, isNative, session, onChanged, onConnec
               : "Not connected"
         }
         note="Steps, sleep, heart rate and workouts"
-        action={
-          conn?.status === "connected" && (
-            <button type="button" className="secondary" onClick={onConnected}>
-              Sync now
-            </button>
-          )
-        }
       />
       {conn && conn.status !== "not_connected" ? (
         <>
@@ -330,133 +308,6 @@ export function GarminSync({ db, secrets, isNative, session, onChanged, onConnec
         label="Remind me when sync stops"
         description={`A notification 3 days after the last successful sync${isNative ? "" : " (on the phone only)"}, usually a sign the key has expired. The app syncs when it opens and when you come back to it.`}
       />
-    </section>
-  );
-}
-
-/** The Garmin export ZIP, imported on the phone: years of history the sync's first 30 days do not reach. */
-/** The running import outlives the screen: leaving Connections and coming back shows where it is. */
-interface ImportJob {
-  busy: string | null;
-  result: { written: number; report: GarminImport["report"] } | null;
-  msg: Msg;
-}
-let job: ImportJob = { busy: null, result: null, msg: null };
-/** The last count, shown at once when the screen opens again while a fresh one loads. */
-let lastCoverage: ExportCoverage | null = null;
-const jobListeners = new Set<() => void>();
-function setJob(patch: Partial<ImportJob>) {
-  job = { ...job, ...patch };
-  jobListeners.forEach((l) => l());
-}
-function subscribeJob(l: () => void) {
-  jobListeners.add(l);
-  return () => void jobListeners.delete(l);
-}
-
-function GarminHistory({ db, onChanged }: { db: SqlDriver; onChanged: () => void }) {
-  const [coverage, setCoverage] = useState<ExportCoverage | null>(lastCoverage);
-  const [file, setFile] = useState<File | null>(null);
-  const { busy, result, msg } = useSyncExternalStore(subscribeJob, () => job);
-  const setBusy = (b: string | null) => setJob({ busy: b });
-
-  const load = useCallback(async () => setCoverage((lastCoverage = await garminExportCoverage(db))), [db]);
-  // Also when an import ends, even one started before this screen was opened again.
-  useEffect(() => {
-    if (!busy) void load();
-  }, [busy, load]);
-
-  async function run(e: FormEvent) {
-    e.preventDefault();
-    if (!file) return;
-    setJob({ result: null, msg: null });
-    try {
-      if (!/\.zip$/i.test(file.name)) throw new Error("Pick the .zip file Garmin sent (not a folder or a single file from inside it).");
-      if (file.size > MAX_ZIP_BYTES) throw new Error("The file is over 1 GB, too big to read on the phone. Use npm run import:garmin on a PC instead.");
-      setBusy(`Reading ${(file.size / 1024 / 1024).toFixed(0)} MB…`);
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      setBusy("Unpacking…");
-      const parsed = await parseGarminZip(bytes, timeZone());
-      let shown = -1;
-      const written = await storeGarminImport(db, parsed, Date.now(), (saved, total) => {
-        const pct = Math.floor((saved / total) * 100);
-        if (pct === shown) return;
-        shown = pct;
-        setBusy(`Saving ${saved.toLocaleString()} of ${total.toLocaleString()} readings (${pct}%)…`);
-      });
-      setJob({
-        result: { written, report: parsed.report },
-        msg: { kind: "ok", text: `Imported ${written.toLocaleString()} readings. Importing the same file again changes nothing.` },
-      });
-      setFile(null);
-      onChanged();
-    } catch (err) {
-      setJob({ msg: failed(err, "settings.import") });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <section className="card">
-      {/* No word until the count is in: a "not imported" flash would be wrong. */}
-      <ConnHead
-        name="Garmin history"
-        tone={coverage && coverage.readings > 0 ? "good" : "info"}
-        status={!coverage ? "" : coverage.readings > 0 ? "Imported" : "Not imported"}
-        note="Years before the sync's first 30 days, from Garmin's export"
-      />
-      <p className="muted small">
-        The sync starts with the last 30 days. For everything before, import the export Garmin emails you.{" "}
-        {coverage && coverage.readings > 0 && coverage.from && coverage.to
-          ? `Imported so far: ${coverage.readings.toLocaleString()} readings, ${fmtDay(coverage.from)} to ${fmtDay(coverage.to)}.`
-          : ""}
-      </p>
-      <form onSubmit={run} className="stack">
-        <label className="file-button">
-          <input
-            type="file"
-            accept=".zip,application/zip,application/x-zip-compressed"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            disabled={Boolean(busy)}
-          />
-          {file ? `${file.name} (${(file.size / 1024 / 1024).toFixed(0)} MB)` : "Choose the Garmin export (.zip)"}
-        </label>
-        <button type="submit" disabled={!file || Boolean(busy)}>
-          {busy ? "Importing…" : "Import"}
-        </button>
-        {busy && (
-          <p className="muted small" role="status">
-            {busy}
-          </p>
-        )}
-        <MsgLine msg={msg} />
-      </form>
-      {result && (
-        <ul className="report small" aria-label="What was imported">
-          {KINDS.map(({ kind, label, unit }) => {
-            const k = result.report[kind];
-            return (
-              <li key={kind}>
-                <span>{label}</span>
-                <span className="muted">
-                  {k.imported ? count(k.imported, unit) : "none"}
-                  {k.firstDay && k.lastDay ? `, ${fmtDay(k.firstDay)} to ${fmtDay(k.lastDay)}` : ""}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <details className="more">
-        <summary className="small accent">How do I get the export?</summary>
-        <ol className="small muted">
-          <li>In Garmin Connect on the web: Account → Data Management → Export Your Data → Request Data Export.</li>
-          <li>Garmin emails a download link, usually within a day or two.</li>
-          <li>Download the ZIP on the phone and choose it above. It stays on the phone; nothing is uploaded.</li>
-        </ol>
-        <p className="muted small">Days the sync also has are shown once, from the sync. Weight comes from weigh-ins only, not profile settings.</p>
-      </details>
     </section>
   );
 }

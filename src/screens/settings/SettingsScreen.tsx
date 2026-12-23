@@ -16,12 +16,11 @@ import { ProfileSettings } from "./ProfileSettings";
 import { backupDue, hints, useSettingsSummary } from "./summary";
 import { SettingsOverview } from "./SettingsOverview";
 import type { SecretStore } from "../../domain/settings/secrets";
-import type { TabSlot } from "../../ui/tabSlot";
 
 export type SettingsPage = "targets" | "profile" | "sync" | "friends" | "connections" | "privacy" | "logs" | "about" | "admin";
 
-/** Rows in You that open another section (Activity, Meal prep, Journal) rather than a page of You. */
-export type YouLink = "activity" | "journal" | "prep";
+/** Rows in Settings that open another section rather than a page of Settings: How I feel (2.0). */
+export type YouLink = "feel";
 
 interface Props {
   db: SqlDriver;
@@ -31,8 +30,6 @@ interface Props {
   navListsAll?: boolean;
   /** The target has a tab bar (Android): About offers the choice of its fourth button. */
   tabBar?: boolean;
-  /** Which section is in the tab bar's fourth button, so You links to the other one. Held by the shell. */
-  slot?: TabSlot;
   /** Bumped when data changes, so the menu shows a new profile picture. */
   version: number;
   /** The open page, or null for the menu. Owned by the app shell, so other tabs can open a page (Edit profile, Connect Claude). */
@@ -47,6 +44,8 @@ interface Props {
   onSession: (s: SyncSession | null) => void;
   /** Activity, Meal prep and Journal are sections of their own; their rows here open them. */
   onLink: (to: YouLink) => void;
+  /** Back to Today, from the menu. */
+  onBack?: () => void;
   /** The goals as You > Targets (MeScreen with only its goals). */
   targets: ReactNode;
   /** You > Connections' Coach switch changed: the shell shows or hides Coach. */
@@ -55,27 +54,25 @@ interface Props {
 
 export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouLink>[] }[] = [
   {
-    title: "Your health",
+    title: "You",
     items: [
       { id: "profile", label: "Profile", description: "Picture, name, body, units", icon: "user" },
       { id: "targets", label: "Targets", description: "Calories, protein, steps, drinks and your other goals", icon: "flame" },
+      { id: "feel", label: "How I feel", description: "Mood and energy, a month at a time", icon: "note" },
       { id: "friends", label: "Friends", description: "Who sees which daily numbers", icon: "user" },
-      { id: "activity", label: "Activity and sleep", description: "Workouts, steps and sleep from Garmin", icon: "pulse" },
-      { id: "prep", label: "Meal prep", description: "Plan, stock, shopping, recipes", icon: "mealprep" },
-      { id: "journal", label: "Journal", description: "Check-ins and measurements", icon: "book" },
     ],
   },
   {
     title: "Data",
     items: [
-      { id: "connections", label: "Connections", description: "Garmin, Coach and Claude", icon: "link" },
-      { id: "sync", label: "Sync & devices", description: "Account, phones, passphrase", icon: "sync" },
+      { id: "connections", label: "Connections", description: "Garmin and Claude", icon: "link" },
+      { id: "sync", label: "Sync and devices", description: "Account, phones, passphrase", icon: "sync" },
       { id: "privacy", label: "Privacy and data", description: "What Claude may see, backup", icon: "shield" },
     ],
   },
   {
     title: "App",
-    items: [{ id: "about", label: "About", description: "Version, build and platform", icon: "info" }],
+    items: [{ id: "about", label: "About", description: "Version and build", icon: "info" }],
   },
 ];
 
@@ -86,20 +83,16 @@ export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouL
 export const ADMIN_MENU: { title: string; items: MenuItem<SettingsPage | YouLink>[] } = {
   title: "Admin",
   items: [
-    { id: "admin", label: "Admin", description: "Invites, accounts, devices and the audit log. Never anyone's data", icon: "settings" },
+    { id: "admin", label: "Invite someone", description: "Send an invite to Even", icon: "settings" },
     { id: "logs", label: "Debug logs", description: "What the app did on this device, kept across runs, export them for Claude", icon: "bug" },
   ],
 };
 
 const LABEL = Object.fromEntries([...SETTINGS_MENU, ADMIN_MENU].flatMap((g) => g.items.map((i) => [i.id, i.label]))) as Record<SettingsPage | YouLink, string>;
-const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "activity" || id === "journal" || id === "prep";
+const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "feel";
 
-/**
- * Whether You lists a row. The web's side menu has every section, so You leaves out the links to
- * them (the owner's call, 8 Nov 2026). On the phone You is the only way into the sections the tab
- * bar leaves out, so it lists all but the one in the bar's fourth button (ui/tabSlot.ts).
- */
-export const youLinkShown = (id: SettingsPage | YouLink, navListsAll: boolean, slot: TabSlot): boolean => !isLink(id) || (!navListsAll && id !== slot);
+/** Whether Settings lists a row: every row, on every target, since 2.0 (How I feel opens only from here). */
+export const youLinkShown = (_id: SettingsPage | YouLink, _navListsAll?: boolean, _slot?: unknown): boolean => true;
 
 /**
  * A menu of pages: who you are, where data comes from and goes, what is kept and shared, the app
@@ -113,7 +106,6 @@ export function SettingsScreen({
   isNative,
   navListsAll = false,
   tabBar = false,
-  slot = "activity",
   version,
   page,
   onPage,
@@ -124,6 +116,7 @@ export function SettingsScreen({
   onLink,
   targets,
   onCoach,
+  onBack,
 }: Props) {
   const summary = useSettingsSummary(db, secrets, version);
   const [admin, setAdmin] = useState(false);
@@ -152,7 +145,7 @@ export function SettingsScreen({
   const groups = menu.map((g) => ({
     ...g,
     items: g.items
-      .filter((i) => youLinkShown(i.id, navListsAll, slot))
+      .filter((i) => youLinkShown(i.id, navListsAll))
       .map((i) => ({
         ...i,
         hint: status[i.id],
@@ -171,7 +164,7 @@ export function SettingsScreen({
   return (
     <section className="settings-layout">
       <div className={page === null ? "settings-menu" : "settings-menu wide-only"}>
-        <PageHeader title="You" />
+        <PageHeader title="Settings" onBack={onBack} backLabel="Today" />
         {nudge}
         <MenuList groups={groups} onOpen={(id) => (isLink(id) ? onLink(id) : onPage(id))} current={page} />
       </div>
@@ -186,7 +179,7 @@ export function SettingsScreen({
         ) : (
           <>
             <div className="narrow-only">
-              <PageHeader title={LABEL[page]} onBack={() => onPage(null)} backLabel="You" />
+              <PageHeader title={LABEL[page]} onBack={() => onPage(null)} backLabel="Settings" />
             </div>
             <h2 className="settings-page-title wide-only">{LABEL[page]}</h2>
             {pageBody()}

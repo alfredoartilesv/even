@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { listTags } from "../../domain/mealprep/mealPrep";
 import { TagChips } from "../../ui/common";
-import { PageHeader, SubTabs, type Choice } from "../../ui/layout";
+import { SubTabs, type Choice } from "../../ui/layout";
 import { RecipesView } from "./RecipesView";
-import { ShoppingView } from "./ShoppingView";
+import { ShoppingLists } from "./ShoppingLists";
+import { Title } from "../../ui/kit";
 import { PlanView } from "./PlanView";
 import { StockView } from "./StockView";
 
@@ -56,8 +57,10 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
   }, [loadTags, v]);
 
   return (
-    <section>
-      <PageHeader title="Meal prep" />
+    <section className="v-page">
+      <div className="v-head">
+        <Title>Meal prep</Title>
+      </div>
       <SubTabs items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
       {(view === "stock" || view === "recipes") && <TagChips tags={tags} value={tag} onChange={setTag} />}
       {view === "plan" && <PlanView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
@@ -65,7 +68,7 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
       {view === "recipes" && (
         <RecipesView db={db} tag={tag} allTags={tags} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("stock")} />
       )}
-      {view === "shopping" && <ShoppingView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} />}
+      {view === "shopping" && <ShoppingLists db={db} version={v} onChanged={changed} />}
     </section>
   );
 }

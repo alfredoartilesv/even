@@ -232,6 +232,8 @@ test("every var(--token) the app uses is defined", () => {
   // Defined in CSS ("--x: …") or set inline from a component (style={{ ["--x"]: … }}).
   const defined = new Set([
     ...Object.keys(light),
+    // The 2.0 tokens (--v-*) sit at the end of the palette, after the older dark blocks.
+    ...[...palette.matchAll(/(--v-[\w-]+):/g)].map((m) => m[1].slice(2)),
     ...files.flatMap((f) => [...source.get(f)!.matchAll(/(--[\w-]+):|["'](--[\w-]+)["']/g)].map((m) => (m[1] ?? m[2]).slice(2))),
   ]);
   const used = files

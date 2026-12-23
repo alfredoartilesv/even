@@ -199,6 +199,12 @@ export async function deleteDrink(db: SqlDriver, id: string, nowMs: number = Dat
   log.info("drink deleted", { id });
 }
 
+/** Undo deleteDrink. */
+export async function restoreDrink(db: SqlDriver, id: string, nowMs: number = Date.now()): Promise<void> {
+  await db.run("UPDATE drink_entries SET deleted_at = NULL, updated_at = ? WHERE id = ?", [nowMs, id]);
+  log.info("drink restored", { id });
+}
+
 export interface DrinkUpdate {
   name: string;
   volumeMl: number;
