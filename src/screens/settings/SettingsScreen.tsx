@@ -5,7 +5,11 @@ import { deviceFetch } from "../../platform/device";
 import { AdminSettings } from "../admin/AdminSettings";
 import { FriendsSettings } from "../cloudsync/FriendsSettings";
 import { SyncSettings } from "../cloudsync/SyncSettings";
-import { MenuList, PageHeader, type MenuItem } from "../../ui/layout";
+import { type MenuItem } from "../../ui/layout";
+import { Icon, type IconName } from "../../ui/icons";
+import { fmtDM, Svg, Title } from "../../ui/kit";
+import { storedTheme } from "../../ui/theme";
+import { APP_VERSION } from "../../platform/buildInfo";
 import { LogsScreen } from "../logs/LogsScreen";
 import { Avatar } from "../me/avatar";
 import { AboutSettings } from "./AboutSettings";
@@ -13,7 +17,7 @@ import { ConnectionSettings } from "./ConnectionSettings";
 import { PrivacySettings } from "./PrivacySettings";
 import { rememberAdmin, wasAdmin } from "../../domain/settings/adminFlag";
 import { ProfileSettings } from "./ProfileSettings";
-import { backupDue, hints, useSettingsSummary } from "./summary";
+import { backupDue, useSettingsSummary } from "./summary";
 import { SettingsOverview } from "./SettingsOverview";
 import type { SecretStore } from "../../domain/settings/secrets";
 
@@ -104,7 +108,7 @@ export function SettingsScreen({
   db,
   secrets,
   isNative,
-  navListsAll = false,
+  navListsAll: _navListsAll = false,
   tabBar = false,
   version,
   page,
@@ -139,40 +143,107 @@ export function SettingsScreen({
     return () => void (live = false);
   }, [db, session]);
 
-  // The Profile row shows the picture (or initials) once there is either, and every row where it stands.
-  const menu = admin ? [...SETTINGS_MENU, ADMIN_MENU] : SETTINGS_MENU;
-  const status = summary ? (hints(summary) as Partial<Record<SettingsPage | YouLink, string>>) : {};
-  const groups = menu.map((g) => ({
-    ...g,
-    items: g.items
-      .filter((i) => youLinkShown(i.id, navListsAll))
-      .map((i) => ({
-        ...i,
-        hint: status[i.id],
-        picture: i.id === "profile" && summary && (summary.photo || summary.name) ? <Avatar photo={summary.photo} name={summary.name} size={36} /> : undefined,
-      })),
-  }));
-  const nudge = summary && backupDue(summary) && (
-    <div className="backup-nudge">
-      <span className="small">
-        {summary.lastBackupMs ? "Last backup over a month ago." : "No backup yet."} Your food, weigh-ins and meal prep exist only on this phone.
-      </span>
-      <button type="button" className="secondary" onClick={() => onPage("privacy")}>
-        Back up
-      </button>
+  const theme = storedTheme();
+  const row = (id: SettingsPage | YouLink): string | undefined => {
+    if (!summary) return undefined;
+    const sm = summary;
+    switch (id) {
+      case "profile":
+        return [sm.name?.split(" ")[0], sm.heightCm !== null && `${Math.round(sm.heightCm)} cm`].filter(Boolean).join(", ") || "Name, body, units";
+      case "targets":
+        return sm.calorieTarget !== null ? `${Math.round(sm.calorieTarget).toLocaleString("en-GB")} kcal a day` : "Calories and your goals";
+      case "feel":
+        return sm.lastCheckIn ? `Last check-in ${fmtDM(sm.lastCheckIn)}` : "No check-in yet";
+      case "friends":
+        return session ? "Who sees your days" : "Needs an Even account";
+      case "connections":
+        return sm.garmin === "connected" ? "Garmin connected" : sm.garmin === "needs_attention" ? "Garmin did not sync" : "Garmin not connected";
+      case "sync":
+        return session ? "Signed in" : "Not signed in";
+      case "privacy":
+        return sm.lastBackupMs
+          ? new Date(sm.lastBackupMs).toLocaleDateString("en-CA") === new Date().toLocaleDateString("en-CA")
+            ? "Backed up today"
+            : `Backed up ${fmtDM(new Date(sm.lastBackupMs).toLocaleDateString("en-CA"))}`
+          : "No backup yet";
+      case "about":
+        return `Version ${APP_VERSION}, ${theme === "system" ? "auto" : theme} theme`;
+      case "admin":
+        return "Invites and logs";
+      default:
+        return undefined;
+    }
+  };
+  const ICON: Record<string, IconName> = {
+    profile: "user",
+    targets: "flame",
+    feel: "note",
+    friends: "user",
+    connections: "link",
+    sync: "sync",
+    privacy: "shield",
+    about: "info",
+    admin: "settings",
+  };
+  const v2groups: { title: string; ids: (SettingsPage | YouLink)[] }[] = [
+    { title: "Your health", ids: ["profile", "targets", "feel", "friends"] },
+    { title: "Data", ids: ["connections", "sync", "privacy"] },
+    { title: "App", ids: admin ? ["about", "admin"] : ["about"] },
+  ];
+  const v2menu = (
+    <div className="v-settings-menu">
+      <div className="v-head">
+        {onBack && (
+          <button type="button" className="v-icon-btn" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
+            {Svg.back}
+          </button>
+        )}
+        <Title>Settings</Title>
+      </div>
+      {summary && backupDue(summary) && (
+        <div className="v-backup-banner">
+          <b>{summary.lastBackupMs ? "Last backup over a month ago" : "No backup yet"}</b>
+          <button type="button" className="v-btn" onClick={() => onPage("privacy")}>
+            Back up
+          </button>
+        </div>
+      )}
+      {v2groups.map((g) => (
+        <section key={g.title} aria-label={g.title}>
+          <h2 className="v-settings-title">{g.title}</h2>
+          <ul className="v-list">
+            {g.ids.map((id) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  className="v-settings-row"
+                  aria-current={id === page ? "page" : undefined}
+                  onClick={() => (isLink(id) ? onLink(id) : onPage(id))}
+                >
+                  <span className="v-settings-icon">
+                    {id === "profile" && summary?.photo ? <Avatar photo={summary.photo} name={summary.name} size={36} /> : <Icon name={ICON[id]} size={18} />}
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block" }}>{id === "admin" ? "Admin" : LABEL[id]}</span>
+                    <span className="v-muted v-ellipsis" style={{ display: "block", fontSize: 12 }}>
+                      {row(id)}
+                    </span>
+                  </span>
+                  <span className="v-chev">{Svg.chev}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
-
   return (
     <section className="settings-layout">
-      <div className={page === null ? "settings-menu" : "settings-menu wide-only"}>
-        <PageHeader title="Settings" onBack={onBack} backLabel="Today" />
-        {nudge}
-        <MenuList groups={groups} onOpen={(id) => (isLink(id) ? onLink(id) : onPage(id))} current={page} />
-      </div>
+      <div className={page === null ? "settings-menu" : "settings-menu wide-only"}>{v2menu}</div>
       <div className={page === null ? "settings-page wide-only" : "settings-page"}>
         {page === null ? (
-          // A wide screen opens You on Targets beside the menu (handoff 0.7); the overview follows.
+          // A wide screen opens Targets beside the menu (handoff 0.7); the overview follows.
           <>
             <h2 className="settings-page-title">Targets</h2>
             {targets}
@@ -180,10 +251,19 @@ export function SettingsScreen({
           </>
         ) : (
           <>
-            <div className="narrow-only">
-              <PageHeader title={LABEL[page]} onBack={() => onPage(null)} backLabel="Settings" />
+            <div className="narrow-only v-head">
+              <button type="button" className="v-icon-btn" aria-label="Back to Settings" onClick={() => onPage(null)} style={{ marginLeft: -10 }}>
+                {Svg.back}
+              </button>
+              <Title>{page === "admin" || page === "logs" ? "Admin" : LABEL[page]}</Title>
             </div>
             <h2 className="settings-page-title wide-only">{LABEL[page]}</h2>
+            {page === "admin" && admin && (
+              <button type="button" className="v-row-btn" style={{ marginBottom: 12 }} onClick={() => onPage("logs")}>
+                <span className="v-grow">Debug logs</span>
+                <span className="v-chev">{Svg.chev}</span>
+              </button>
+            )}
             {pageBody()}
           </>
         )}

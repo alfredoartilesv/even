@@ -4,7 +4,7 @@ import { lastBackupSaved } from "../../domain/backup/backup";
 import { backupIsDue, getBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { chatAvailable } from "../../domain/chat/mode";
 import { loadTargets, type DailyTargets } from "../../domain/me/targets";
-import { loadIdentity } from "../../domain/settings/profile";
+import { loadIdentity, loadProfile } from "../../domain/settings/profile";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import type { SecretStore } from "../../domain/settings/secrets";
 import { garminConnection } from "../../domain/sync/garminConnect";
@@ -18,6 +18,9 @@ export const PLATFORM: Record<string, string> = { android: "Android", ios: "iOS"
 export interface SettingsSummary {
   name: string | null;
   photo: string | null;
+  heightCm: number | null;
+  /** The last day with a mood or energy, for How I feel's row. */
+  lastCheckIn: string | null;
   calorieTarget: number | null;
   /** Every daily target (the overview's Profile card lists them). */
   targets: DailyTargets;
@@ -42,11 +45,15 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
       db.all<{ user_version: number }>("PRAGMA user_version"),
       dataInventory(db),
       getBackupFrequency(db),
-    ]).then(([who, targets, garmin, chatOn, backup, v, inventory, backupFrequency]) => {
+      loadProfile(db),
+      db.all<{ day: string }>("SELECT MAX(local_day) AS day FROM day_notes WHERE deleted_at IS NULL AND (mood IS NOT NULL OR energy IS NOT NULL)"),
+    ]).then(([who, targets, garmin, chatOn, backup, v, inventory, backupFrequency, profile, check]) => {
       if (!live) return;
       setS({
         name: who.name,
         photo: who.photo,
+        heightCm: profile.heightCm,
+        lastCheckIn: check[0]?.day ?? null,
         calorieTarget: targets.kcal,
         targets,
         garmin: garmin?.status ?? "not_connected",

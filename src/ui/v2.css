@@ -2284,3 +2284,118 @@ button.v-year-tile {
   font-size: 11px;
   font-weight: 400;
 }
+
+/* Settings (canvas O09). */
+.v-settings-menu {
+  padding-bottom: 16px;
+}
+.v-backup-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: var(--v-soft);
+  font-size: 14px;
+}
+.v-backup-banner .v-btn {
+  min-height: 40px;
+  padding: 0 14px;
+}
+.v-settings-title {
+  margin: 18px 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--v-muted);
+}
+.v-settings-row {
+  width: 100%;
+  min-height: 60px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--v-ink);
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) 16px;
+  align-items: center;
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.v-settings-row[aria-current="page"] {
+  background: var(--v-soft);
+}
+.v-settings-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--v-soft);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* Targets (canvas O11). */
+.v-split-bar {
+  display: flex;
+  height: 26px;
+  margin-top: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  gap: 2px;
+}
+.v-targets-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 18px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--v-track);
+  font-size: 14px;
+}
+.v-target-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 61px;
+  font-size: 15px;
+}
+.v-target-step,
+.v-target-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.v-target-step .v-btn-2 {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.v-target-val {
+  min-width: 76px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: text;
+}
+.v-target-edit .v-input {
+  width: 76px;
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+}
+.v-target-edit span {
+  width: 10px;
+}
