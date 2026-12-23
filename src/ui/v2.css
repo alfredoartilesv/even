@@ -1767,3 +1767,196 @@ button.v-year-tile {
   flex: none;
   margin-right: -10px;
 }
+
+/* Meal prep, Ready (canvas, boards Prep, PrepStock, PrepOpen). */
+.v-count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 0 4px;
+}
+.v-count span:last-child {
+  font-size: 16px;
+  font-weight: 500;
+}
+.v-plan .v-meal.v-filled {
+  position: relative;
+  min-height: 68px;
+  align-content: space-between;
+  border: 0;
+}
+.v-meal-name {
+  font-weight: 600;
+  padding-right: 22px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.v-meal-sub {
+  font-size: 12px;
+  opacity: 0.85;
+}
+.v-snow-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--v-bg);
+  color: var(--v-frozen);
+  display: grid;
+  place-items: center;
+}
+.v-plan .v-meal.v-free {
+  min-height: 68px;
+  background: var(--v-bg);
+  border: 1px solid var(--v-border);
+  border-style: solid;
+}
+.v-recipe-row,
+.v-spare-row {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--v-ink);
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.v-recipe-row > i,
+.v-spare-row > i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.v-portion-where {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.v-chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--v-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.v-portion-figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.v-portion-plan {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--v-track);
+  font-size: 14px;
+}
+.v-portion-bar {
+  display: flex;
+  height: 8px;
+  margin-top: 14px;
+  border-radius: 4px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+
+/* Meal prep, Recipes (canvas, PrepRecipes and PrepNew). */
+.v-recipe-card {
+  width: 100%;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--v-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: block;
+  min-height: 0;
+}
+.v-recipe-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.v-recipe-title > i {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+}
+.v-recipe-figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0 22px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.v-ingredient {
+  display: flex;
+  justify-content: space-between;
+  min-height: 40px;
+  align-items: center;
+  font-size: 15px;
+}
+.v-ingredient-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 44px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.v-form-step {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 56px;
+  border-top: 1px solid var(--v-track);
+  font-size: 15px;
+}
+.v-form-step-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.v-form-step-ctl .v-btn-2 {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.v-form-step-ctl b {
+  min-width: 70px;
+  text-align: center;
+}
+.v-split-range {
+  width: 100%;
+  accent-color: var(--v-ink);
+  min-height: 44px;
+}
+.v-toast button + button {
+  margin-left: 4px;
+}

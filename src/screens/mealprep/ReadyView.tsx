@@ -7,7 +7,7 @@ import { loadFivePlan, moveMeal, setSlot } from "../../domain/mealprep/planStore
 import { nutritionRange, getNutritionTargets } from "../../domain/food/food";
 import { listDrinks } from "../../domain/alcohol/alcohol";
 import { failed, timeZone, today } from "../../ui/common";
-import { fmtWeekday, int, Sheet, Svg, useSay } from "../../ui/kit";
+import { fmtDM, fmtWeekday, int, Sheet, Svg, useSay } from "../../ui/kit";
 
 interface Props {
   db: SqlDriver;
@@ -116,6 +116,13 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping }: Pro
   const left = (p: MealPrep) => stock.filter((s) => s.batch.mealPrepId === p.id).reduce((n, s) => n + s.left, 0);
   const cookNext = [...preps].sort((a, b) => left(a) - left(b))[0] ?? null;
   const emptyFrom = plan.cells.find((c) => c.kind === "empty");
+  const planned = plan.cells.filter((c) => c.kind === "planned").length;
+  const ready = stock.reduce((n, s) => n + s.left, 0);
+  const hour = new Date().getHours();
+  // Each recipe keeps one colour across the plan, Spare and Recipes (the canvas's blocks).
+  const colorOf = (batchId: string | null) => recipeColor(preps.findIndex((p) => p.id === stock.find((s) => s.batch.id === batchId)?.batch.mealPrepId));
+  const kcalOf = (batchId: string | null) => (batchId ? recipeOf(batchId)?.calories : null) ?? null;
+  const dayLabel = (day: string) => (day === now ? "Today" : `${fmtWeekday(day)} ${Number(day.slice(8))}`);
 
   return (
     <div className="v-ready">
@@ -133,111 +140,160 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping }: Pro
         </div>
       ))}
 
-      <section aria-label="The next five days" className="v-section v-plan" onPointerMove={move}>
-        <div className="v-plan-day" aria-hidden>
-          <span />
-          <span className="v-muted v-small">Lunch</span>
-          <span className="v-muted v-small">Dinner</span>
-        </div>
-        {plan.days.map((day) => (
-          <div key={day} className="v-plan-day">
-            <span>{dayWord(day, now)}</span>
-            {plan.cells
-              .filter((c) => c.day === day)
-              .map((c) => (
-                <button
-                  key={key(c)}
-                  type="button"
-                  data-slot={key(c)}
-                  className={`v-meal${c.kind === "planned" ? " v-filled" : ""}${c.kind === "free" || c.kind === "empty" ? " v-free" : ""}`}
-                  style={{ opacity: dragging === key(c) ? 0.4 : 1, touchAction: c.kind === "planned" ? "none" : undefined }}
-                  aria-label={`${dayWord(day, now)} ${c.meal}: ${cellText(c)}`}
-                  onPointerDown={down(c)}
-                  onPointerUp={up(c)}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap(c))}
-                >
-                  <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {c.frozen && <span className="v-snow">{Svg.snow} </span>}
-                    {c.kind === "planned" ? c.name : c.kind === "eaten" ? "Eaten" : c.kind === "free" ? "Free" : "–"}
-                  </span>
-                  {c.kind === "planned" && (
-                    <span className="v-muted" style={{ fontSize: 12 }}>
-                      {c.frozen ? (c.late ? "Thaw now" : `Thaw ${dayWord(c.thawDay!, now).toLowerCase()}`) : c.eatBy === c.day ? "Last day" : ""}
-                    </span>
-                  )}
-                </button>
-              ))}
-          </div>
-        ))}
-        <p className="v-muted v-small" style={{ margin: "4px 0 0" }}>
-          Hold and drag a meal to move it.
-        </p>
-      </section>
+      <div className="v-count">
+        <span className="v-big">{ready === 0 ? 0 : planned}</span>
+        <span>{ready === 0 ? "portions ready" : planned === 1 ? "meal planned" : "meals planned"}</span>
+      </div>
 
-      <div className="v-cols">
-        {plan.spare.length > 0 && (
-          <section aria-label="Spare" className="v-section v-col">
-            <h2 className="v-h2">Spare</h2>
-            <ul className="v-list">
-              {plan.spare.map((s) => (
-                <li key={`${s.batchId}:${s.frozen}`}>
-                  <button
-                    type="button"
-                    className="v-list-btn"
-                    style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}
-                    onClick={() => setOpen({ batchId: s.batchId, frozen: s.frozen, cell: null })}
-                  >
-                    <span>
-                      {s.frozen && <span className="v-snow">{Svg.snow} </span>}
-                      {s.name}
-                    </span>
-                    <b>{s.portions}</b>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section aria-label="Cook next" className="v-section v-col">
+      {ready === 0 ? (
+        <section aria-label="Cook next" className="v-section">
           <h2 className="v-h2">Cook next</h2>
-          {cookNext ? (
-            <>
-              <p style={{ margin: "0 0 12px" }}>
-                {cookNext.name}
-                {emptyFrom ? <span className="v-muted"> · the plan runs out {dayWord(emptyFrom.day, now).toLowerCase()}</span> : null}
-              </p>
-              <div className="v-btns" style={{ marginTop: 0 }}>
-                <button
-                  type="button"
-                  className="v-btn"
-                  onClick={() =>
-                    void act("Added to a shopping list", async () => {
-                      await addRecipeAsList(db, cookNext.id);
-                      return null;
-                    }).then(onShopping)
-                  }
-                >
-                  Add to shopping
+          <ul className="v-list">
+            {preps.map((r, i) => (
+              <li key={r.id}>
+                <button type="button" className="v-recipe-row" onClick={onRecipes}>
+                  <i style={{ background: recipeColor(i).bg }} />
+                  <span style={{ minWidth: 0 }}>
+                    <span className="v-ellipsis">{r.name}</span>
+                    <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
+                      {r.portions} portions{r.proteinG !== null ? `, ${int(r.proteinG)} g protein` : ""}
+                    </span>
+                  </span>
+                  <b>{r.calories === null ? "–" : int(r.calories)}</b>
                 </button>
-                <button type="button" className="v-btn-2" onClick={onRecipes}>
-                  Recipes
-                </button>
-              </div>
-            </>
-          ) : (
-            <button type="button" className="v-btn" onClick={onRecipes}>
+              </li>
+            ))}
+          </ul>
+          {preps.length === 0 && (
+            <button type="button" className="v-btn-2 v-wide" onClick={onRecipes}>
               Add a recipe
             </button>
           )}
         </section>
-      </div>
+      ) : (
+        <>
+          <section aria-label="The next five days" className="v-section v-plan" onPointerMove={move}>
+            <div className="v-plan-day" aria-hidden>
+              <span />
+              <span className="v-muted v-small">Lunch</span>
+              <span className="v-muted v-small">Dinner</span>
+            </div>
+            {plan.days.map((day) => (
+              <div key={day} className="v-plan-day">
+                <span>{dayLabel(day)}</span>
+                {plan.cells
+                  .filter((c) => c.day === day)
+                  .map((c) => {
+                    const passed = c.kind !== "planned" && day === now && c.meal === "lunch" && hour >= 15;
+                    const col = c.kind === "planned" ? colorOf(c.batchId) : null;
+                    const kcal = c.kind === "planned" ? kcalOf(c.batchId) : null;
+                    return (
+                      <button
+                        key={key(c)}
+                        type="button"
+                        data-slot={key(c)}
+                        className={`v-meal${c.kind === "planned" ? " v-filled" : ""}${c.kind === "free" || c.kind === "empty" ? " v-free" : ""}`}
+                        style={{
+                          opacity: dragging === key(c) ? 0.4 : 1,
+                          touchAction: c.kind === "planned" ? "none" : undefined,
+                          ...(col ? { background: col.bg, color: col.fg } : {}),
+                        }}
+                        aria-label={`${dayLabel(day)} ${c.meal}: ${cellText(c)}`}
+                        onPointerDown={down(c)}
+                        onPointerUp={up(c)}
+                        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap(c))}
+                      >
+                        {c.kind === "planned" ? (
+                          <>
+                            <span className="v-meal-name">{c.name}</span>
+                            {c.frozen && <span className="v-snow-badge">{Svg.snow}</span>}
+                            <span className="v-meal-sub">
+                              {c.frozen ? (c.late ? "Thaw now" : `Thaw ${dayLabel(c.thawDay!)}`) : kcal !== null ? `${int(kcal)} kcal` : ""}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="v-muted">{passed ? "Passed" : c.kind === "eaten" ? "Eaten" : "Free"}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+              </div>
+            ))}
+            <p className="v-muted v-small" style={{ margin: "4px 0 0" }}>
+              Hold and drag a meal to move it.
+            </p>
+          </section>
+
+          <div className="v-cols">
+            {plan.spare.length > 0 && (
+              <section aria-label="Spare" className="v-section v-col">
+                <h2 className="v-h2">Spare</h2>
+                <ul className="v-list">
+                  {plan.spare.map((sp) => (
+                    <li key={`${sp.batchId}:${sp.frozen}`}>
+                      <button type="button" className="v-spare-row" onClick={() => setOpen({ batchId: sp.batchId, frozen: sp.frozen, cell: null })}>
+                        <i style={{ background: colorOf(sp.batchId).bg }} />
+                        <span className="v-ellipsis">
+                          <b>{sp.portions}</b> {sp.name}
+                        </span>
+                        <span className="v-muted v-small">
+                          {sp.frozen ? (
+                            <>
+                              <span className="v-snow">{Svg.snow}</span> Freezer, by {fmtDM(sp.until)}
+                            </>
+                          ) : (
+                            `Fridge, by ${fmtDM(sp.until)}`
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section aria-label="Cook next" className="v-section v-col">
+              <h2 className="v-h2">Cook next</h2>
+              {cookNext ? (
+                <>
+                  <p style={{ margin: "0 0 12px" }}>
+                    {cookNext.name}
+                    {emptyFrom ? <span className="v-muted"> · the plan runs out {dayWord(emptyFrom.day, now).toLowerCase()}</span> : null}
+                  </p>
+                  <div className="v-btns" style={{ marginTop: 0 }}>
+                    <button
+                      type="button"
+                      className="v-btn"
+                      onClick={() =>
+                        void act("Added to a shopping list", async () => {
+                          await addRecipeAsList(db, cookNext.id);
+                          return null;
+                        }).then(onShopping)
+                      }
+                    >
+                      Add to shopping
+                    </button>
+                    <button type="button" className="v-btn-2" onClick={onRecipes}>
+                      Recipes
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" className="v-btn" onClick={onRecipes}>
+                  Add a recipe
+                </button>
+              )}
+            </section>
+          </div>
+        </>
+      )}
 
       {open && (
         <PortionSheet
           db={db}
           open={open}
           recipe={recipeOf(open.batchId)}
+          batch={stock.find((x) => x.batch.id === open.batchId)?.batch ?? null}
+          until={open.cell?.eatBy ?? plan.spare.find((x) => x.batchId === open.batchId && x.frozen === open.frozen)?.until ?? null}
           onClose={() => setOpen(null)}
           act={(text, fn) => {
             setOpen(null);
@@ -283,100 +339,139 @@ function cellText(c: PlanCell): string {
   return c.kind === "eaten" ? "eaten" : c.kind === "free" ? "free, tap to fill" : "nothing planned";
 }
 
+/** The canvas's recipe colours, one per recipe in order: light ones carry ink, dark ones white. */
+const RECIPE_COLORS = [
+  { bg: "var(--v-food-soft)", fg: "var(--v-ink)" },
+  { bg: "var(--v-recipe-dark)", fg: "var(--v-on-color)" },
+  { bg: "var(--v-meal-dinner)", fg: "var(--v-ink)" },
+  { bg: "var(--v-meal-prep)", fg: "var(--v-on-color)" },
+  { bg: "var(--v-drink)", fg: "var(--v-on-color)" },
+  { bg: "var(--v-meal-breakfast)", fg: "var(--v-ink)" },
+];
+export const recipeColor = (i: number) => RECIPE_COLORS[(i < 0 ? 0 : i) % RECIPE_COLORS.length];
+
 /**
- * A portion: where it is first (Frozen, In the fridge), its macros and what it leaves for today,
- * then I ate it (also in Food), Freeze or Thaw, Throw away, and Leave free for a planned meal.
+ * A portion (canvas, board PrepOpen): its name; where it is and since when; its four figures; the
+ * meal it is planned for with Skip meal; what today would come to with it; I ate it; Freeze (or
+ * Thaw in fridge) and Throw away. Each with Undo.
  */
 function PortionSheet({
   db,
   open,
   recipe,
+  batch,
+  until,
   onClose,
   act,
 }: {
   db: SqlDriver;
   open: Open;
   recipe: MealPrep | null;
+  batch: { localDay: string } | null;
+  until: string | null;
   onClose: () => void;
   act: (text: string, fn: () => Promise<(() => Promise<unknown>) | null>) => void;
 }) {
-  const [leaves, setLeaves] = useState<number | null>(null);
+  const [day, setDay] = useState<{ eaten: number; target: number } | null>(null);
   useEffect(() => {
     const d = today();
     void Promise.all([nutritionRange(db, d, d), listDrinks(db, d, d), getNutritionTargets(db)]).then(([n, drinks, t]) => {
-      if (t.calories === null || !recipe?.calories) return;
-      const eaten = (n[0]?.calories ?? 0) + drinks.reduce((s, x) => s + x.kcal, 0);
-      setLeaves(t.calories - eaten - recipe.calories);
+      if (t.calories === null) return;
+      setDay({ eaten: (n[0]?.calories ?? 0) + drinks.reduce((s, x) => s + x.kcal, 0), target: t.calories });
     });
-  }, [db, recipe]);
+  }, [db]);
   const tz = timeZone();
   const moveAndUndo = (kind: "freeze" | "thaw" | "discard") => async () => {
     const id = await addMove(db, { batchId: open.batchId, kind, fromLoc: open.frozen ? "freezer" : "fridge", portions: 1, timeZone: tz });
     return () => undoMove(db, id);
   };
   const c = open.cell;
+  const kcal = recipe?.calories ?? null;
+  const leaves = day && kcal !== null ? day.target - day.eaten - kcal : null;
+  const scale = day ? Math.max(day.target, day.eaten + (kcal ?? 0)) : 1;
+  const fig = (label: string, v: number | null, unit = "") => (
+    <div>
+      <div className="v-muted" style={{ fontSize: 12 }}>
+        {label}
+      </div>
+      <b style={{ fontSize: 16 }}>{v === null ? "–" : `${int(v)}${unit}`}</b>
+    </div>
+  );
   return (
     <Sheet title={recipe?.name ?? "Portion"} onClose={onClose}>
-      <p style={{ margin: "0 0 8px", fontWeight: 600 }}>
-        {open.frozen ? (
-          <>
-            <span className="v-snow">{Svg.snow}</span> Frozen
-          </>
-        ) : (
-          "In the fridge"
+      <div className="v-portion-where">
+        <span className="v-chip">{open.frozen ? "In the freezer" : "In the fridge"}</span>
+        {batch && (
+          <span className="v-muted v-small">
+            Cooked {fmtWeekday(batch.localDay)} {Number(batch.localDay.slice(8))}
+            {until ? `, ${open.frozen ? "good until" : "eat by"} ${fmtWeekday(until)} ${Number(until.slice(8))}` : ""}
+          </span>
         )}
-      </p>
-      {recipe && (
-        <p className="v-muted" style={{ margin: "0 0 4px" }}>
-          {recipe.calories === null ? "–" : int(recipe.calories)} kcal · P {int(recipe.proteinG ?? 0)} · C {int(recipe.carbsG ?? 0)} · F {int(recipe.fatG ?? 0)}{" "}
-          g
-        </p>
-      )}
-      {leaves !== null && (
-        <p className="v-muted v-small" style={{ margin: 0 }}>
-          {leaves >= 0 ? `Leaves ${int(leaves)} kcal for today` : `${int(-leaves)} kcal over today`}
-        </p>
-      )}
-      <div className="v-btns">
-        {!open.frozen && (
-          <button
-            type="button"
-            className="v-btn"
-            onClick={() =>
-              act("Eaten, and in Food", async () => {
-                const foodId = await eatPortions(db, { batchId: open.batchId, portions: 1, timeZone: tz });
-                const [m] = await db.all<{ id: string }>("SELECT id FROM meal_prep_moves WHERE food_entry_id = ?", [foodId]);
-                return () => undoMove(db, m.id);
-              })
-            }
-          >
-            I ate it
-          </button>
-        )}
-        <button
-          type="button"
-          className="v-btn-2"
-          onClick={() => act(open.frozen ? "Out of the freezer" : "Frozen", moveAndUndo(open.frozen ? "thaw" : "freeze"))}
-        >
-          {open.frozen ? "Thaw" : "Freeze"}
-        </button>
       </div>
-      <div className="v-btns" style={{ marginTop: 10 }}>
-        {c && (
+      {recipe && (
+        <div className="v-portion-figs">
+          {fig("Calories", recipe.calories)}
+          {fig("Protein", recipe.proteinG, " g")}
+          {fig("Carbs", recipe.carbsG, " g")}
+          {fig("Fat", recipe.fatG, " g")}
+        </div>
+      )}
+      {c && (
+        <div className="v-portion-plan">
+          <span>
+            Planned for {c.day === today() ? "today" : `${fmtWeekday(c.day)} ${Number(c.day.slice(8))}`} {c.meal}
+          </span>
           <button
             type="button"
-            className="v-btn-2"
+            className="v-link"
+            style={{ fontWeight: 600 }}
             onClick={() =>
-              act("Left free", async () => {
+              act("Meal skipped, the portion is in Spare", async () => {
                 const prev = await setSlot(db, c.day, c.meal, { state: "free", batchId: null });
                 return () => setSlot(db, c.day, c.meal, prev);
               })
             }
           >
-            Leave free
+            Skip meal
           </button>
-        )}
-        <button type="button" className="v-btn-2 v-danger" onClick={() => act("Thrown away", moveAndUndo("discard"))}>
+        </div>
+      )}
+      {day && kcal !== null && (
+        <>
+          <div className="v-portion-bar" aria-hidden>
+            <span style={{ width: `${(day.eaten / scale) * 100}%`, background: "var(--v-ink)" }} />
+            <span style={{ width: `${(kcal / scale) * 100}%`, background: "var(--v-food)" }} />
+          </div>
+          <p className="v-muted v-small" style={{ margin: "6px 0 0" }}>
+            {leaves !== null && leaves >= 0 ? `Leaves ${int(leaves)} kcal today` : `${int(-(leaves ?? 0))} kcal over today`}
+          </p>
+        </>
+      )}
+      {!open.frozen && (
+        <button
+          type="button"
+          className="v-btn v-wide"
+          style={{ marginTop: 14 }}
+          onClick={() =>
+            act("Eaten, and in Food", async () => {
+              const foodId = await eatPortions(db, { batchId: open.batchId, portions: 1, timeZone: tz });
+              const [m] = await db.all<{ id: string }>("SELECT id FROM meal_prep_moves WHERE food_entry_id = ?", [foodId]);
+              return () => undoMove(db, m.id);
+            })
+          }
+        >
+          I ate it
+        </button>
+      )}
+      <div className="v-btns" style={{ marginTop: 10 }}>
+        <button
+          type="button"
+          className="v-btn-2"
+          onClick={() => act(open.frozen ? "Thawing in the fridge" : "Moved to the freezer", moveAndUndo(open.frozen ? "thaw" : "freeze"))}
+        >
+          {open.frozen ? "Thaw in fridge" : "Freeze"}
+        </button>
+        <button type="button" className="v-btn-2" onClick={() => act("Thrown away", moveAndUndo("discard"))}>
           Throw away
         </button>
       </div>

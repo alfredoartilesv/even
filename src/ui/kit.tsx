@@ -87,10 +87,13 @@ export function Sheet({ title, onClose, children, label }: { title?: ReactNode; 
 interface Notice {
   text: string;
   undo?: () => void | Promise<void>;
+  /** A second action beside Undo (the canvas's "4 in the fridge, 2 frozen · Change · Undo"). */
+  extra?: { label: string; run: () => void };
   id: number;
 }
 
-const NoticeContext = createContext<(text: string, undo?: () => void | Promise<void>) => void>(() => {});
+type Say = (text: string, undo?: () => void | Promise<void>, extra?: { label: string; run: () => void }) => void;
+const NoticeContext = createContext<Say>(() => {});
 
 /** say("Saved", undo): the notice at the bottom, with Undo when there is something to undo. */
 export const useSay = () => useContext(NoticeContext);
@@ -105,13 +108,25 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(() => setN((cur) => (cur?.id === n.id ? null : cur)), NOTICE_MS);
     return () => clearTimeout(t);
   }, [n]);
-  const say = useCallback((text: string, undo?: () => void | Promise<void>) => setN({ text, undo, id: ++seq.current }), []);
+  const say = useCallback<Say>((text, undo, extra) => setN({ text, undo, extra, id: ++seq.current }), []);
   return (
     <NoticeContext.Provider value={say}>
       {children}
       {n && (
         <div className="v-toast" role="status">
           <span>{n.text}</span>
+          {n.extra && (
+            <button
+              type="button"
+              onClick={() => {
+                const x = n.extra!;
+                setN(null);
+                x.run();
+              }}
+            >
+              {n.extra.label}
+            </button>
+          )}
           {n.undo && (
             <button
               type="button"

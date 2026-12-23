@@ -275,6 +275,8 @@
   --v-meal-dinner: #d46a2e;
   --v-meal-snack: #8f4a22;
   --v-meal-prep: #a8761a;
+  --v-recipe-dark: #b23c0d;
+  --v-on-color: #ffffff;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -304,6 +306,8 @@
   --v-meal-dinner: #f08a4b;
   --v-meal-snack: #f7b78f;
   --v-meal-prep: #c98a1b;
+  --v-recipe-dark: #c8430f;
+  --v-on-color: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -328,6 +332,8 @@
     --v-meal-dinner: #d46a2e;
     --v-meal-snack: #8f4a22;
     --v-meal-prep: #a8761a;
+    --v-recipe-dark: #b23c0d;
+    --v-on-color: #ffffff;
   }
 }
 :root[data-theme="dark"] {
