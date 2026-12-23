@@ -16,10 +16,10 @@ import {
   type TripItem,
 } from "../../domain/mealprep/lists";
 import { formatQuantity, removeShoppingItem, setShoppingChecked, type ShoppingItem } from "../../domain/mealprep/shopping";
-import { deleteTrip, knownShops, listTrips, monthRange, restoreTrip, type Trip } from "../../domain/mealprep/spending";
+import { deleteTrip, knownShops, listTrips, restoreTrip, type Trip } from "../../domain/mealprep/spending";
 import { getCurrency } from "../../domain/alcohol/alcohol";
 import { timeZone, today } from "../../ui/common";
-import { fmtDM, fmtMonth, Sheet, Svg, Toggle, useSay } from "../../ui/kit";
+import { fmtDM, fmtMonth, fmtWeekday, Sheet, Svg, Toggle, useSay } from "../../ui/kit";
 import { useWide } from "../../ui/wide";
 
 /**
@@ -35,7 +35,6 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
   const say = useSay();
   const [lists, setLists] = useState<ShoppingList[] | null>(null);
   const [open, setOpen] = useState<ShoppingList | null>(null);
-  const [history, setHistory] = useState(false);
   const [local, setLocal] = useState(0);
   const ref = useRef<HTMLElement>(null);
   const wide = useWide(ref);
@@ -48,7 +47,7 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
   };
   // On a computer the lists stay on the left and the one picked (the first with something to buy, at
   // first) or the history opens beside them; on a phone each opens on its own, with a back button.
-  const shown = open ?? (history || !lists ? null : (lists.find((l) => l.open > 0) ?? lists[0] ?? null));
+  const shown = open ?? (!lists ? null : (lists.find((l) => l.open > 0) ?? lists[0] ?? null));
   const picker = (
     <>
       {lists === null ? (
@@ -61,8 +60,8 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
             key={l.id ?? "old"}
             type="button"
             className="v-row-btn"
-            aria-current={wide && shown?.id === l.id && !history ? "true" : undefined}
-            onClick={() => (setHistory(false), setOpen(l))}
+            aria-current={wide && shown?.id === l.id ? "true" : undefined}
+            onClick={() => setOpen(l)}
           >
             <span className="v-grow">
               <b>{l.name}</b>
@@ -72,47 +71,36 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
           </button>
         ))
       )}
-      <div className="v-btns">
-        <button
-          type="button"
-          className="v-btn-2"
-          onClick={async () => {
-            const id = await createList(db, "New list");
+      <button
+        type="button"
+        className="v-btn-2 v-wide"
+        style={{ marginTop: 10 }}
+        onClick={async () => {
+          const id = await createList(db, "New list");
+          changed();
+          setOpen({ id, name: "New list", open: 0, total: 0, createdAt: Date.now() });
+          say("List added", async () => {
+            await deleteList(db, id);
             changed();
-            setOpen({ id, name: "New list", open: 0, total: 0, createdAt: Date.now() });
-            say("List added", async () => {
-              await deleteList(db, id);
-              changed();
-            });
-          }}
-        >
-          New list
-        </button>
-        <button type="button" className="v-btn-2" aria-pressed={wide ? history : undefined} onClick={() => (setOpen(null), setHistory(true))}>
-          History
-        </button>
-      </div>
+          });
+        }}
+      >
+        New list
+      </button>
+      <Spending db={db} version={version + local} onChanged={changed} />
     </>
   );
   if (!wide)
     return (
       <section aria-label="Shopping lists" ref={ref}>
-        {open ? (
-          <ListView db={db} list={open} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />
-        ) : history ? (
-          <History db={db} version={version + local} onBack={() => setHistory(false)} onChanged={changed} />
-        ) : (
-          picker
-        )}
+        {open ? <ListView db={db} list={open} version={version + local} onBack={() => setOpen(null)} onChanged={changed} /> : picker}
       </section>
     );
   return (
     <section aria-label="Shopping lists" ref={ref} className="v-cols v-cols-side">
       <div className="v-col">{picker}</div>
       <div className="v-col">
-        {history ? (
-          <History db={db} version={version + local} onBack={() => setHistory(false)} onChanged={changed} />
-        ) : shown ? (
+        {shown ? (
           <ListView key={shown.id ?? "old"} db={db} list={shown} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />
         ) : (
           <p className="v-empty">Pick a list, or start one.</p>
@@ -137,44 +125,87 @@ function ListView({ db, list, version, onBack, onChanged }: { db: SqlDriver; lis
     onChanged();
   };
   const bought = items.filter((i) => i.checked).length;
+  const [naming, setNaming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const saveName = async () => {
+    setNaming(false);
+    if (name.trim() && name !== list.name) {
+      setId(await renameList(db, id, name));
+      onChanged();
+    }
+  };
   return (
     <section aria-label={name}>
-      <div className="v-head" style={{ marginTop: 8 }}>
+      <div className="v-head v-list-head">
         <button type="button" className="v-icon-btn v-back-list" aria-label="Back to the lists" onClick={onBack} style={{ marginLeft: -10 }}>
           {Svg.back}
         </button>
-        <input
-          className="v-input"
-          aria-label="List name"
-          value={name}
-          style={{ margin: 0, fontWeight: 700, fontSize: 18, border: 0, padding: 0 }}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={async () => {
-            if (name.trim() && name !== list.name) {
-              setId(await renameList(db, id, name));
-              onChanged();
-            }
-          }}
-        />
-        <button
-          type="button"
-          className="v-link"
-          style={{ color: "var(--v-danger)" }}
-          onClick={async () => {
-            const ids = await deleteList(db, id);
-            onChanged();
-            onBack();
-            say("List deleted", async () => {
-              await restoreList(db, id, ids);
-              onChanged();
-            });
-          }}
-        >
-          Delete
+        {naming ? (
+          <input
+            className="v-input"
+            aria-label="List name"
+            autoFocus
+            value={name}
+            style={{ margin: 0, fontWeight: 600, fontSize: 17 }}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => void saveName()}
+            onKeyDown={(e) => e.key === "Enter" && void saveName()}
+          />
+        ) : (
+          <b style={{ flex: 1, fontSize: 17 }}>{name}</b>
+        )}
+        {!naming && (
+          <button type="button" className="v-icon-btn" aria-label="Change the list's name" onClick={() => setNaming(true)} style={{ marginRight: -10 }}>
+            {Svg.pencil}
+          </button>
+        )}
+      </div>
+      <div className="v-tobuy">
+        <span>
+          <span className="v-big">{items.length - bought}</span> to buy
+        </span>
+        <button type="button" className="v-link" style={{ fontWeight: 600 }} onClick={() => setEditing(!editing)}>
+          {editing ? "Done" : "Edit"}
         </button>
       </div>
+      <ul className="v-list">
+        {items.map((i) => (
+          <li key={i.id} className="v-shop-row">
+            <button
+              type="button"
+              className="v-shop-item"
+              aria-pressed={i.checked}
+              onClick={async () => {
+                await setShoppingChecked(db, i.id, !i.checked);
+                changed();
+              }}
+            >
+              <span className={`v-check${i.checked ? " v-on" : ""}`} aria-hidden>
+                {i.checked && Svg.tick}
+              </span>
+              <span className={i.checked ? "v-strike" : undefined}>{i.name}</span>
+              <span className="v-muted v-small">{formatQuantity(i.quantity, i.unit)}</span>
+            </button>
+            {editing && (
+              <button
+                type="button"
+                className="v-link"
+                style={{ color: "var(--v-danger)", fontWeight: 600 }}
+                aria-label={`Remove ${i.name}`}
+                onClick={async () => {
+                  await removeShoppingItem(db, i.id);
+                  changed();
+                  say(`${i.name} removed`);
+                }}
+              >
+                Remove
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
       <form
-        style={{ display: "flex", gap: 8, margin: "8px 0 12px" }}
+        style={{ display: "flex", gap: 8, margin: "12px 0" }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (!text.trim()) return;
@@ -191,45 +222,28 @@ function ListView({ db, list, version, onBack, onChanged }: { db: SqlDriver; lis
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" className="v-btn">
+        <button type="submit" className="v-btn-2">
           Add
         </button>
       </form>
-      <ul className="v-list">
-        {items.map((i) => (
-          <li key={i.id} style={{ display: "flex", alignItems: "center" }}>
-            <button
-              type="button"
-              className="v-list-btn"
-              style={{ gridTemplateColumns: "36px minmax(0,1fr) auto" }}
-              aria-pressed={i.checked}
-              onClick={async () => {
-                await setShoppingChecked(db, i.id, !i.checked);
-                changed();
-              }}
-            >
-              <span className={`v-check${i.checked ? " v-on" : ""}`} aria-hidden>
-                {i.checked && Svg.tick}
-              </span>
-              <span className={i.checked ? "v-strike" : undefined}>{i.name}</span>
-              <span className="v-muted v-small">{formatQuantity(i.quantity, i.unit)}</span>
-            </button>
-            <button
-              type="button"
-              className="v-icon-btn"
-              aria-label={`Remove ${i.name}`}
-              onClick={async () => {
-                await removeShoppingItem(db, i.id);
-                changed();
-              }}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="v-btn v-wide" style={{ marginTop: 16 }} disabled={bought === 0} onClick={() => setPaying(true)}>
-        Checkout{bought ? `, ${bought} bought` : ""}
+      <button type="button" className="v-btn v-wide" disabled={bought === 0} onClick={() => setPaying(true)}>
+        Checkout{bought ? `, ${bought} ${bought === 1 ? "item" : "items"}` : ""}
+      </button>
+      <button
+        type="button"
+        className="v-link"
+        style={{ color: "var(--v-danger)", fontWeight: 600, minHeight: 44, marginTop: 8 }}
+        onClick={async () => {
+          const ids = await deleteList(db, id);
+          onChanged();
+          onBack();
+          say("List deleted", async () => {
+            await restoreList(db, id, ids);
+            onChanged();
+          });
+        }}
+      >
+        Delete the list
       </button>
       {paying && (
         <CheckoutSheet
@@ -242,7 +256,7 @@ function ListView({ db, list, version, onBack, onChanged }: { db: SqlDriver; lis
             onChanged();
             if (r.listDeleted || items.length === bought) onBack();
             else changed();
-            say("Saved", async () => {
+            say(`Saved, ${amount === null ? "" : `€${amount.toFixed(2)} `}at ${shop}`, async () => {
               await undoCheckout(db, r, id);
               onChanged();
             });
@@ -287,7 +301,7 @@ function CheckoutSheet({
         </datalist>
       </label>
       <label className="v-field">
-        Total
+        Total on the receipt, €
         <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
       {left > 0 && (
@@ -295,7 +309,7 @@ function CheckoutSheet({
           <span>
             Delete the list after
             <span className="v-muted v-small" style={{ display: "block" }}>
-              {del ? `The ${left} not bought go too` : `Keeps the ${left} not bought`}
+              {left} {left === 1 ? "item" : "items"} not bought
             </span>
           </span>
           <Toggle on={del} onChange={setDel} label="Delete the list after" />
@@ -314,65 +328,75 @@ function CheckoutSheet({
   );
 }
 
-const addMonth = (m: string, n: number) => {
-  const d = new Date(`${m}-15T12:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d.toISOString().slice(0, 7);
-};
+const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
-function History({ db, version, onBack, onChanged }: { db: SqlDriver; version: number; onBack: () => void; onChanged: () => void }) {
+/**
+ * What groceries cost (canvas, boards PrepShop and PrepHist): the year's total and trips, a bar per
+ * month (tap one for its own total and trips), then the trips, each opening ready to change.
+ */
+function Spending({ db, version, onChanged }: { db: SqlDriver; version: number; onChanged: () => void }) {
   const say = useSay();
-  const [month, setMonth] = useState(today().slice(0, 7));
+  const year = today().slice(0, 4);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [cur, setCur] = useState("EUR");
+  const [month, setMonth] = useState<string | null>(null);
   const [open, setOpen] = useState<Trip | null>(null);
   const [local, setLocal] = useState(0);
   useEffect(() => {
-    const r = monthRange(month);
-    void listTrips(db, r.from, r.to).then(setTrips);
+    void listTrips(db, `${year}-01-01`, `${year}-12-31`).then(setTrips);
     void getCurrency(db).then(setCur);
-  }, [db, month, version, local]);
-  const total = trips.reduce((s, t) => s + t.amount, 0);
+  }, [db, year, version, local]);
+  const byMonth = MONTH_LETTERS.map((_, i) => trips.filter((t) => Number(t.day.slice(5, 7)) === i + 1));
+  const top = Math.max(1, ...byMonth.map((m) => m.reduce((a, t) => a + t.amount, 0)));
+  const shown = month ? trips.filter((t) => t.day.startsWith(month)) : trips;
+  const total = shown.reduce((a, t) => a + t.amount, 0);
+  const done = () => (setLocal((n) => n + 1), onChanged());
+  if (trips.length === 0) return null;
   return (
-    <section aria-label="History">
-      <div className="v-cal-head">
-        <button type="button" className="v-icon-btn v-back-list" aria-label="Back to the lists" onClick={onBack} style={{ marginLeft: -10 }}>
-          {Svg.back}
-        </button>
-        <b style={{ flex: 1 }}>History</b>
-      </div>
-      <div className="v-cal-head">
-        <button type="button" className="v-icon-btn" aria-label="Previous month" onClick={() => setMonth(addMonth(month, -1))}>
-          {Svg.back}
-        </button>
-        <span>
-          {fmtMonth(month)} · {money(total, cur)}
+    <section aria-label="What you spent" className="v-section" style={{ marginTop: 12 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span className="v-big">{money(total, cur)}</span>
+        <span className="v-muted">
+          {shown.length} {shown.length === 1 ? "trip" : "trips"} in {month ? fmtMonth(month).split(" ")[0].slice(0, 3) : year}
         </span>
-        <button
-          type="button"
-          className="v-icon-btn"
-          aria-label="Next month"
-          disabled={month >= today().slice(0, 7)}
-          onClick={() => setMonth(addMonth(month, 1))}
-        >
-          {Svg.next}
-        </button>
       </div>
-      {trips.length === 0 ? (
-        <p className="v-empty">No shopping this month.</p>
-      ) : (
-        <ul className="v-list">
-          {trips.map((t) => (
-            <li key={t.id}>
-              <button type="button" className="v-list-btn" onClick={() => setOpen(t)}>
-                <span className="v-muted v-small">{fmtDM(t.day)}</span>
-                <span>{t.shop}</span>
-                <b>{money(t.amount, cur)}</b>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="v-month-bars" role="group" aria-label="A bar per month">
+        {byMonth.map((m, i) => {
+          const key = `${year}-${String(i + 1).padStart(2, "0")}`;
+          const sum = m.reduce((a, t) => a + t.amount, 0);
+          const on = month === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${fmtMonth(key)}: ${money(sum, cur)}`}
+              disabled={sum === 0}
+              onClick={() => setMonth(on ? null : key)}
+            >
+              <span className="v-month-val">{sum > 0 ? Math.round(sum) : ""}</span>
+              <span className="v-month-bar" style={{ height: `${(sum / top) * 56}px`, opacity: month && !on ? 0.35 : 1 }} />
+              <span className="v-muted">{MONTH_LETTERS[i]}</span>
+            </button>
+          );
+        })}
+      </div>
+      <ul className="v-list">
+        {shown.map((t) => (
+          <li key={t.id}>
+            <button type="button" className="v-trip" onClick={() => setOpen(t)}>
+              <span>
+                {t.shop}
+                <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
+                  {fmtWeekday(t.day)} {fmtDM(t.day)}
+                </span>
+              </span>
+              <b>{money(t.amount, cur)}</b>
+              <span className="v-chev">{Svg.chev}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
       {open && (
         <TripSheet
           db={db}
@@ -382,23 +406,19 @@ function History({ db, version, onBack, onChanged }: { db: SqlDriver; version: n
             const before = { shop: open.shop, amount: open.amount };
             await updateTrip(db, open.id, { shop, amount });
             setOpen(null);
-            setLocal((n) => n + 1);
-            onChanged();
-            say("Saved", async () => {
+            done();
+            say("Corrected", async () => {
               await updateTrip(db, open.id, before);
-              setLocal((n) => n + 1);
-              onChanged();
+              done();
             });
           }}
           onRemove={async () => {
             await deleteTrip(db, open.id);
             setOpen(null);
-            setLocal((n) => n + 1);
-            onChanged();
+            done();
             say("Removed", async () => {
               await restoreTrip(db, open.id);
-              setLocal((n) => n + 1);
-              onChanged();
+              done();
             });
           }}
         />
@@ -428,28 +448,33 @@ function TripSheet({
   }, [db, trip.id]);
   const v = Number(amount.replace(",", "."));
   return (
-    <Sheet title={fmtDM(trip.day)} onClose={onClose}>
-      <label className="v-field">
-        Shop
-        <input value={shop} onChange={(e) => setShop(e.target.value)} />
-      </label>
-      <label className="v-field">
-        Total
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </label>
+    <Sheet title={`${fmtWeekday(trip.day)} ${fmtDM(trip.day)}`} onClose={onClose}>
+      <div className="v-add-form">
+        <label className="v-add-field" style={{ gridColumn: "span 4" }}>
+          Shop
+          <input value={shop} onChange={(e) => setShop(e.target.value)} />
+        </label>
+        <label className="v-add-field" style={{ gridColumn: "span 2" }}>
+          Total, €
+          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+      </div>
       {items.length > 0 && (
         <p className="v-muted v-small" style={{ marginTop: 12 }}>
           {items.map((i) => i.name).join(", ")}
         </p>
       )}
-      <div className="v-btns">
-        <button type="button" className="v-btn-2 v-danger" onClick={onRemove}>
-          Remove
-        </button>
-        <button type="button" className="v-btn" disabled={!shop.trim() || !(v >= 0)} onClick={() => onSave(shop.trim(), v)}>
-          Save
-        </button>
-      </div>
+      <button type="button" className="v-btn v-wide" style={{ marginTop: 14 }} disabled={!shop.trim() || !(v >= 0)} onClick={() => onSave(shop.trim(), v)}>
+        Save
+      </button>
+      <button type="button" className="v-btn-2 v-wide" style={{ marginTop: 10 }} onClick={onRemove}>
+        Remove
+      </button>
+      {items.length === 0 && (
+        <p className="v-muted v-small" style={{ marginTop: 10 }}>
+          What you bought is saved from now on. This trip only has the total.
+        </p>
+      )}
     </Sheet>
   );
 }
