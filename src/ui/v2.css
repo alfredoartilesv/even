@@ -1047,3 +1047,195 @@ body:not(:has(.v-tabbar)) .v-toast {
 .v-cols .v-back-list {
   display: none;
 }
+
+/* Eaten against burned, as the canvas draws it: the balance large on the left, the two figures on
+   the right; in 7 days and 4 weeks one bar a day, burned in light blue under what was eaten, a blue
+   tick where burned ends, and the balance at the end of the row. */
+.v-bal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.v-bal-big {
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.v-bal-key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--v-muted);
+}
+.v-bal-key i {
+  display: inline-block;
+}
+.v-bal-num {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.v-avg-macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 12px;
+}
+.v-avg-bar {
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: var(--v-track);
+  overflow: hidden;
+}
+.v-avg-bar i {
+  display: block;
+  height: 4px;
+  background: var(--v-ink);
+}
+.v-rows {
+  margin-top: 10px;
+}
+.v-rows button {
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  min-height: 34px;
+  gap: 8px;
+}
+.v-rows button.v-week {
+  grid-template-columns: 96px minmax(0, 1fr) 64px 14px;
+}
+.v-balbar {
+  position: relative;
+  display: block;
+  height: 22px;
+}
+.v-balbar-burn,
+.v-balbar-eat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+}
+.v-balbar-burn {
+  background: color-mix(in srgb, var(--v-blue) 32%, var(--v-bg));
+}
+.v-balbar-eat {
+  background: var(--v-food);
+}
+.v-balbar-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -3px;
+  border-radius: 2px;
+  background: var(--v-blue);
+}
+/* The row picked in 7 days or 4 weeks: taller, on a grey band, its label bold. */
+.v-rows button.v-on {
+  min-height: 50px;
+  margin-bottom: 6px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--v-soft);
+  font-weight: 700;
+}
+.v-rows button.v-on .v-balbar {
+  height: 26px;
+}
+/* A macro of the day picked, with a tick where the 7-day average sits. */
+.v-avg-cmp {
+  position: relative;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--v-track);
+}
+.v-avg-cmp i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: var(--v-ink);
+}
+.v-avg-cmp em {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--v-muted);
+}
+/* A week opened in 4 weeks: its days as columns, eaten up to the blue line of what was burned. */
+.v-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+  text-align: center;
+  font-size: 12px;
+}
+.v-weekdays > div {
+  min-width: 0;
+}
+.v-weekdays > div > div {
+  line-height: 20px;
+}
+.v-weekdays > div > b {
+  display: block;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.v-weekdays button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 160px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--v-soft);
+  overflow: hidden;
+  cursor: pointer;
+  font: inherit;
+  color: var(--v-ink);
+}
+.v-weekdays button.v-on {
+  box-shadow: inset 0 0 0 2.5px var(--v-ink);
+}
+.v-wd-under,
+.v-wd-over,
+.v-wd-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.v-wd-under {
+  bottom: 0;
+  background: color-mix(in srgb, var(--v-food) 50%, var(--v-bg));
+}
+.v-wd-over {
+  bottom: 70%;
+  background: var(--v-food);
+}
+.v-wd-line {
+  bottom: 70%;
+  height: 3px;
+  margin-bottom: -1px;
+  background: var(--v-blue);
+}
+.v-wd-n {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}

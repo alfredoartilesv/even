@@ -23,7 +23,7 @@ import {
 } from "./screens";
 import { NoticeProvider } from "../ui/kit";
 import type { AddActions, Target } from "./target";
-import { disconnect, loadSession, type SyncSession } from "../domain/cloudsync/session";
+import { disconnect, loadSession, sessionApi, type SyncSession } from "../domain/cloudsync/session";
 import { today } from "../ui/common";
 import { loadGarminKey, removeLegacySecrets } from "../domain/settings/secrets";
 import { secretStore } from "../platform/secureStore";
@@ -110,6 +110,17 @@ export function App({ target }: { target: Target }) {
   useEffect(() => {
     if (db) void loadIdentity(db).then(setWho, (err) => log.warn("profile not read", { err }));
   }, [db, version]);
+  // The Even account's name, for the greeting when Profile has none (the owner's ask, 23 Dec 2026).
+  const [accountName, setAccountName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!session) return setAccountName(null);
+    void sessionApi(session, deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 30_000 }))
+      .me()
+      .then(
+        (me) => setAccountName(me.account.displayName || null),
+        (err) => log.warn("account name not read", { err }),
+      );
+  }, [session]);
 
   // The open section's colour for the whole page, the page wash behind the shell included (ui/areas.css).
   useEffect(() => {
@@ -404,6 +415,7 @@ export function App({ target }: { target: Target }) {
                         <NotificationBell db={ready} status={status} configured={configured} syncing={syncing} nowMs={now} onSync={() => void sync()} />
                       </>
                     }
+                    accountName={accountName}
                     onMe={() => go("me")}
                     onSettings={() => openYou(null)}
                     onFood={() => go("food")}
