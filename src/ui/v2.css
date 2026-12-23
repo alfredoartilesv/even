@@ -31,8 +31,8 @@ a {
 
 /* ---- Page ---- */
 .v-page {
-  /* Clear the status bar on top and the fixed tab bar (64px plus the gesture area) below. */
-  padding: calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+  /* The shell already keeps the tab bar's height free below the page: only a little air here. */
+  padding: calc(14px + env(safe-area-inset-top)) 16px 16px;
   max-width: 560px;
   margin: 0 auto;
   box-sizing: border-box;
@@ -1276,6 +1276,10 @@ body:not(:has(.v-tabbar)) .v-toast {
   position: absolute;
   left: 0;
   right: 0;
+  /* Exactly as tall as its lines: the app's 44px minimum for buttons would push it off its leader line. */
+  min-height: 0;
+  margin: 0;
+  box-sizing: border-box;
   padding: 0 0 0 122px;
   border: 0;
   background: none;
@@ -1326,4 +1330,93 @@ body:not(:has(.v-tabbar)) .v-toast {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
+}
+/* Inside the app's frame (.shell), which already keeps the status bar, the sides and the tab bar
+   clear, a page adds no margin of its own: the canvas's 16px sides, not 32. */
+.shell .v-page {
+  padding: 0;
+}
+/* 4 weeks: a week's row is taller, its bar thicker (canvas: 62px rows, 34px bars). */
+.v-rows button.v-week {
+  min-height: 62px;
+}
+.v-rows button.v-week .v-balbar {
+  height: 34px;
+}
+.v-rows button .v-balbar {
+  height: 20px;
+}
+/* Year (canvas, board Year): the weight across the top in ink, then the year's records two by two;
+   a record with a day opens it. */
+.v-year {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 14px;
+}
+.v-year-tile {
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--v-soft);
+  color: var(--v-ink);
+  text-align: left;
+  font: inherit;
+  box-sizing: border-box;
+}
+button.v-year-tile {
+  cursor: pointer;
+}
+.v-year-tile > span {
+  display: block;
+  font-size: 13px;
+}
+.v-year-tile > span:last-child {
+  margin-top: 5px;
+}
+.v-year-tile > b {
+  display: block;
+  margin-top: 3px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.v-year-dark {
+  grid-column: span 2;
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+}
+@container page (min-width: 52rem) {
+  .v-year {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* An entry's day and time: a field-like button with the clock, as the canvas draws it. */
+.v-when {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  margin: 10px 0;
+  padding: 0 14px;
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: none;
+  color: var(--v-ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.v-notice {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--v-track);
 }

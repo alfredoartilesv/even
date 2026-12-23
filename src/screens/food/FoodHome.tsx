@@ -14,7 +14,7 @@ import {
 } from "../../domain/food/food";
 import { deleteDrink, listDrinks, restoreDrink, updateDrink, type DrinkEntry } from "../../domain/alcohol/alcohol";
 import { timeZone, today } from "../../ui/common";
-import { Title, AutoNumber, LeaderLines, DateTimeSheet, fmtDM, fmtShort, fmtTime, int, RangeSheet, Seg, Sheet, Svg, useSay } from "../../ui/kit";
+import { Title, AutoNumber, LeaderLines, fmtWeekday, DateTimeSheet, fmtDM, fmtShort, fmtTime, int, RangeSheet, Seg, Sheet, Svg, useSay } from "../../ui/kit";
 import { Macros } from "../today/TodayScreen";
 import { useWide } from "../../ui/wide";
 import { loadTargets } from "../../domain/me/targets";
@@ -354,6 +354,8 @@ function EntrySheet({
     });
   const atMs = food ? food.eatenAtMs : drink!.drunkAtMs;
   const day = food ? food.localDay : drink!.localDay;
+  // "Sun 20 Dec, 20:00", as the canvas writes a moment.
+  const whenText = `${fmtWeekday(day)} ${fmtDM(day)}, ${hhmm(atMs)}`;
   if (when)
     return (
       <DateTimeSheet
@@ -388,17 +390,9 @@ function EntrySheet({
           </>
         )}
       </div>
-      <button
-        type="button"
-        className="v-row-btn"
-        style={{ marginTop: 14 }}
-        aria-label={`${fmtShort(day)}, ${hhmm(atMs)}, change the day or time`}
-        onClick={() => setWhen(true)}
-      >
-        <span className="v-grow">
-          {fmtShort(day)}, {hhmm(atMs)}
-        </span>
-        <span className="v-chev">{Svg.chev}</span>
+      <button type="button" className="v-when" aria-label={`${whenText}, change the day or time`} onClick={() => setWhen(true)}>
+        <span>{whenText}</span>
+        {Svg.clock}
       </button>
       {item.e.notes && <p className="v-muted v-small">{item.e.notes}</p>}
       {naming && (

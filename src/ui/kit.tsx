@@ -207,6 +207,12 @@ export const Svg = {
       <path d="m14 14 5 5" />
     </svg>
   ),
+  clock: (
+    <svg width="20" height="20" viewBox="0 0 20 20" strokeWidth="1.9" aria-hidden {...P}>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 6v4.2l2.6 1.6" />
+    </svg>
+  ),
   snow: (
     <svg width="14" height="14" viewBox="0 0 16 16" strokeWidth="1.6" aria-label="Frozen" role="img" {...P}>
       <path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6 2.8 8 4.5l2-1.7M6 13.2l2-1.7 2 1.7" />

@@ -13,6 +13,7 @@ import { listLists, type ShoppingList } from "../../domain/mealprep/lists";
 import { daySnapshots, type EnergySnapshot } from "../../domain/energy/snapshots";
 import { loadIdentity } from "../../domain/settings/profile";
 import { loadTargets } from "../../domain/me/targets";
+import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
 import { timeZone, today } from "../../ui/common";
 import { Chart, Title, fmtDM, fmtShort, fmtWeekday, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
 
@@ -62,6 +63,8 @@ interface Loaded {
   usual: Dashboard | null;
   /** Drinks over the 7 days up to the day shown, and the weekly limit (canvas: Drinks/wk). */
   weekDrinks: number | null;
+  /** Drinks from 6 days before the first day shown to the last: each day's week of drinks. */
+  rangeDrinks: DrinkEntry[];
   drinksGoal: number | null;
   food: FoodEntry[];
   drinks: DrinkEntry[];
@@ -116,7 +119,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
       day && view.from === today() ? nextUp(db, timeZone()) : Promise.resolve(null),
       day && view.from === today() ? listLists(db) : Promise.resolve([]),
       day ? daySnapshots(db, view.from) : Promise.resolve([]),
-      day ? listDrinks(db, addDays(view.from, -6), view.from) : Promise.resolve([]),
+      listDrinks(db, addDays(view.from, -6), view.to),
       loadTargets(db, view.from),
     ]);
     if (isNewest())
@@ -130,6 +133,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
         list: lists.find((l) => l.open > 0) ?? null,
         snaps,
         weekDrinks: day ? wk.length : null,
+        rangeDrinks: wk,
         drinksGoal: goals.drinks,
       });
   }, [db, view, begin]);
@@ -156,7 +160,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
       ? "Today"
       : fmtShort(view.from)
     : view.period === "year"
-      ? yearOf(view.from)
+      ? `${yearOf(view.from)}${view.from.endsWith("-01-01") ? "" : `, from ${fmtDM(view.from)}`}`
       : `${fmtDM(view.from)} – ${fmtDM(view.to > now ? now : view.to)}`;
   const firstName = (who.name ?? accountName ?? null)?.split(" ")[0];
 
@@ -194,9 +198,16 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
       ) : isDay ? (
         <DayView db={db} day={view.from} isToday={view.from === now} data={data} onFood={onFood} onShopping={onShopping} onPrep={onPrep} onChanged={changed} />
       ) : view.period === "year" ? (
-        <YearView d={data.d} />
+        <YearView d={data.d} db={db} from={view.from} to={view.to} onDay={(day) => setView(viewFor("day", day, first))} />
       ) : (
-        <RangeView d={data.d} usual={data.usual} weeks={view.period === "28"} onDay={(day) => setView(viewFor("day", day, first))} />
+        <RangeView
+          d={data.d}
+          usual={data.usual}
+          drinks={data.rangeDrinks}
+          drinksGoal={data.drinksGoal}
+          weeks={view.period === "28"}
+          onDay={(day) => setView(viewFor("day", day, first))}
+        />
       )}
       {picking && (
         <RangeSheet
@@ -596,7 +607,7 @@ function Balance({
 
 const hm = (s: number) => {
   const m = Math.round(s / 60);
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 };
 
 /** Where a value sits against the owner's last 4 weeks: the band is the middle half of those days. */
@@ -663,7 +674,20 @@ function Lines({ d, usual, avg = false }: { d: Dashboard; usual: Dashboard | nul
 /** A balance with its sign, as the canvas writes it: −654, +458. */
 const signed = (n: number) => `${n < 0 ? "−" : "+"}${int(Math.abs(n))}`;
 
-function RangeView({ d, usual, weeks }: { d: Dashboard; usual: Dashboard | null; weeks: boolean; onDay: (day: string) => void }) {
+function RangeView({
+  d,
+  usual,
+  drinks,
+  drinksGoal,
+  weeks,
+}: {
+  d: Dashboard;
+  usual: Dashboard | null;
+  drinks: DrinkEntry[];
+  drinksGoal: number | null;
+  weeks: boolean;
+  onDay: (day: string) => void;
+}) {
   // What is picked (canvas, boards Week7 and Weeks4): in 7 days a day opens in place, with its ring
   // and its macros against the 7-day average; in 4 weeks a week opens as its seven days, and a day of
   // it can be picked too. A second tap on what is open closes it.
@@ -797,7 +821,9 @@ function RangeView({ d, usual, weeks }: { d: Dashboard; usual: Dashboard | null;
               );
             })}
           </div>
-          {!weeks && pd && <DayOpen x={pd} d={d} />}
+          {!weeks && pd && (
+            <DayOpen x={pd} d={d} drinks={drinks.filter((k) => k.localDay > addDays(pd.day, -7) && k.localDay <= pd.day).length} drinksGoal={drinksGoal} />
+          )}
           {pw && (
             <div className="v-weekdays">
               {pw.days.map((x) => {
@@ -837,62 +863,109 @@ function RangeView({ d, usual, weeks }: { d: Dashboard; usual: Dashboard | null;
 }
 
 /** A day opened in 7 days: its ring, and each macro beside the 7-day average (the grey tick). */
-function DayOpen({ x, d }: { x: DashDay; d: Dashboard }) {
+function DayOpen({ x, d, drinks, drinksGoal }: { x: DashDay; d: Dashboard; drinks: number; drinksGoal: number | null }) {
   const t = d.targets;
   const food = (x.eatenKcal ?? 0) - (x.drinkKcal ?? 0);
   const mac = [
     { name: "Protein", v: x.proteinG, a: d.protein.avg, goal: t.protein },
     { name: "Carbs", v: x.carbsG, a: d.carbs.avg, goal: t.carbs },
     { name: "Fat", v: x.fatG, a: d.fat.avg, goal: t.fat },
+    { name: "Drinks/wk", v: drinks, a: null, goal: drinksGoal, unit: "" },
   ];
   return (
-    <div className="v-ring-row" style={{ marginTop: 16 }}>
-      <Ring food={food} drinks={x.drinkKcal ?? 0} target={t.kcal} label={`${int(x.eatenKcal ?? 0)} kcal eaten on ${fmtShort(x.day)}`} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-        {mac.map((m) => {
-          const top = Math.max(1, m.v ?? 0, m.a ?? 0, m.goal ?? 0) * 1.04;
-          return (
-            <div key={m.name}>
-              <div className="v-macro-top">
-                <span className="v-muted">{m.name}</span>
-                <b>
-                  {m.v === null ? "–" : int(m.v)}
-                  {m.goal ? <small> / {int(m.goal)}</small> : <small> g</small>}
-                </b>
+    <>
+      <div className="v-ring-row" style={{ marginTop: 16 }}>
+        <Ring food={food} drinks={x.drinkKcal ?? 0} target={t.kcal} label={`${int(x.eatenKcal ?? 0)} kcal eaten on ${fmtShort(x.day)}`} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+          {mac.map((m) => {
+            const top = Math.max(1, m.v ?? 0, m.a ?? 0, m.goal ?? 0) * 1.04;
+            return (
+              <div key={m.name}>
+                <div className="v-macro-top">
+                  <span className="v-muted">{m.name}</span>
+                  <b>
+                    {m.v === null ? "–" : int(m.v)}
+                    {m.goal ? <small> / {int(m.goal)}</small> : <small> {"unit" in m ? m.unit : "g"}</small>}
+                  </b>
+                </div>
+                <div className="v-avg-cmp" aria-label={`7-day average ${m.a === null ? "unknown" : int(m.a)}`}>
+                  <i style={{ width: `${((m.v ?? 0) / top) * 100}%` }} />
+                  {m.a !== null && <em style={{ left: `${(m.a / top) * 100}%` }} />}
+                </div>
               </div>
-              <div className="v-avg-cmp" aria-label={`7-day average ${m.a === null ? "unknown" : int(m.a)}`}>
-                <i style={{ width: `${((m.v ?? 0) / top) * 100}%` }} />
-                {m.a !== null && <em style={{ left: `${(m.a / top) * 100}%` }} />}
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+      <div className="v-legend">
+        <span>
+          <i className="v-key" style={{ background: "var(--v-food)" }} />
+          Food {int(food)}
+        </span>
+        <span>
+          <i className="v-key" style={{ background: "var(--v-drink)" }} />
+          Drinks {int(x.drinkKcal ?? 0)}
+        </span>
+      </div>
+    </>
   );
 }
 
-const Tile = ({ label, v }: { label: string; v: string }) => (
-  <div className="v-tile">
-    <span>{label}</span>
-    <b>{v}</b>
-  </div>
-);
-
 // ---- Year ----
 
-function YearView({ d }: { d: Dashboard }) {
-  const w = d.journal.weight;
+function YearView({ d, db, from, to, onDay }: { d: Dashboard; db: SqlDriver; from: string; to: string; onDay: (day: string) => void }) {
+  const [y, setY] = useState<YearSummary | null>(null);
+  useEffect(() => {
+    const end = to > today() ? today() : to;
+    void loadYearSummary(
+      db,
+      d.days.filter((x) => x.day >= from && x.day <= end),
+      { from, to: end, stepsGoal: d.targets.steps ?? 8000, kcalTarget: d.targets.kcal },
+    ).then(setY);
+  }, [db, d, from, to]);
+  if (!y) return null;
+  const dayName = (day: string) => fmtShort(day).replace(",", "");
+  const tile = (t: string, v: string, x: string, day?: string) => ({ t, v, x, day });
+  const tiles = [
+    y.steps && tile("Steps", int(y.steps.total), `${int(y.steps.perDay)} a day`),
+    y.streak && tile("Longest streak", `${y.streak.days} days`, `over ${int(y.streak.goal)} steps, to ${fmtDM(y.streak.to)}`, y.streak.to),
+    y.running && tile("Running", `${int(y.running.km)} km`, `${y.running.runs} runs, longest ${y.running.longestKm.toFixed(1)}`, y.running.longestDay),
+    y.mostSteps && tile("Most steps", int(y.mostSteps.value), dayName(y.mostSteps.day), y.mostSteps.day),
+    y.highestDay && tile("Highest day", int(y.highestDay.value), dayName(y.highestDay.day), y.highestDay.day),
+    y.onTarget && tile("On target", `${y.onTarget.days} days`, `of ${y.onTarget.of}`),
+    tile("Drinks", int(y.drinks.count), `${y.drinks.daysWithout} days without`),
+    y.mostEaten && tile("Most eaten", y.mostEaten.name, `${y.mostEaten.times} times`),
+  ].filter((x): x is { t: string; v: string; x: string; day: string | undefined } => !!x);
+  const w = y.weight;
   return (
-    <div className="v-tiles">
-      <Tile label="Eaten a day" v={d.eaten.avg === null ? "–" : `${int(d.eaten.avg)} kcal`} />
-      <Tile label="Burned a day" v={d.burned.avg === null ? "–" : `${int(d.burned.avg)} kcal`} />
-      <Tile label="Days logged" v={String(d.eaten.daysWithData)} />
-      <Tile label="Protein a day" v={d.protein.avg === null ? "–" : `${int(d.protein.avg)} g`} />
-      <Tile label="Steps a day" v={d.steps.avg === null ? "–" : int(d.steps.avg)} />
-      <Tile label="Sleep a night" v={d.body.sleep.avg === null ? "–" : hm(d.body.sleep.avg)} />
-      <Tile label="Drinks, kcal" v={d.drinks.total === null ? "–" : int(d.drinks.total)} />
-      <Tile label="Weight now" v={w ? `${w.kg.toFixed(1)} kg` : "–"} />
+    <div className="v-year">
+      {w && (
+        <div className="v-year-tile v-year-dark">
+          <span>Weight</span>
+          <b style={{ fontSize: 44 }}>{`${w.lastKg - w.firstKg < 0 ? "−" : "+"}${Math.abs(w.lastKg - w.firstKg).toFixed(1)} kg`}</b>
+          <span>
+            {w.firstKg.toFixed(1)} to {w.lastKg.toFixed(1)} since {fmtDM(w.since)}
+          </span>
+        </div>
+      )}
+      {tiles.map((g) => {
+        const inner = (
+          <>
+            <span>{g.t}</span>
+            <b style={{ fontSize: g.v.length > 11 ? 18 : 26 }}>{g.v}</b>
+            <span>{g.x}</span>
+          </>
+        );
+        return g.day ? (
+          <button key={g.t} type="button" className="v-year-tile" aria-label={`${g.t}: ${g.v}, ${g.x}. Open that day`} onClick={() => onDay(g.day!)}>
+            {inner}
+          </button>
+        ) : (
+          <div key={g.t} className="v-year-tile">
+            {inner}
+          </div>
+        );
+      })}
     </div>
   );
 }
