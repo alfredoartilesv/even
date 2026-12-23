@@ -5,7 +5,7 @@ import { deleteDrink, listDrinkTypes, logDrink, servingKcal, type DrinkType } fr
 import { deleteFood, logFood, logSavedMeal, relogFood, suggestions } from "../../domain/food/food";
 import { mealForHour, type Candidate } from "../../domain/food/suggest";
 import { timeZone, today } from "../../ui/common";
-import { DateTimeSheet, fmtDM, fmtTime, fmtWeekday, int, Seg, Svg } from "../../ui/kit";
+import { DateTimeSheet, fmtDM, fmtTime, int, Seg, Svg } from "../../ui/kit";
 
 type Kind = "food" | "drink";
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -152,7 +152,7 @@ export function AddFood({ db, day, onDone }: { db: SqlDriver; day: string; onDon
                           <span className="v-ellipsis">{c.name}</span>
                           <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
                             {c.uses > 1 ? `${c.uses} times` : "Once"}
-                            {c.lastMs ? `, usually ${usualTime(c.lastMs)}` : ""}
+                            {c.proteinG !== null ? `, P ${int(c.proteinG)}` : ""}
                           </span>
                         </span>
                         <b>{c.calories === null ? "–" : int(c.calories)}</b>
@@ -168,7 +168,8 @@ export function AddFood({ db, day, onDone }: { db: SqlDriver; day: string; onDon
                         <span style={{ minWidth: 0 }}>
                           <span className="v-ellipsis">{t.name}</span>
                           <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
-                            {t.volumeMl} ml, {t.abvPercent}%
+                            {t.uses > 1 ? `${t.uses} times` : t.uses === 1 ? "Once" : "New"}
+                            {t.price !== null ? `, €${t.price.toFixed(2)}` : ""}
                           </span>
                         </span>
                         <b>{int(servingKcal(t))}</b>
@@ -185,30 +186,25 @@ export function AddFood({ db, day, onDone }: { db: SqlDriver; day: string; onDon
         <>
           <div className="v-add-form">
             {field("name", "Name", 6, "text")}
-            {kind === "food" ? (
-              <>
-                {field("kcal", "kcal", 3)}
-                {field("p", "Protein, g", 3)}
-                {field("c", "Carbs, g", 3)}
-                {field("f", "Fat, g", 3)}
-              </>
-            ) : (
-              <>
-                {field("kcal", "kcal", 3)}
-                {field("price", "Price, €", 3)}
-                {field("ml", "ml", 3)}
-                {field("abv", "Alcohol, %", 3)}
-              </>
-            )}
-            <div className="v-add-field" style={{ gridColumn: "span 6" }}>
+            {field("kcal", "Calories", 3)}
+            <div className="v-add-field" style={{ gridColumn: "span 3" }}>
               When
               <button type="button" className="v-when" style={{ margin: "4px 0 0" }} aria-label={`Change when, ${w.time}`} onClick={() => setPicking(true)}>
                 <span>
-                  {fmtWeekday(w.day)} {fmtDM(w.day)}, {w.time}
+                  {Number(w.day.slice(8))} {fmtDM(w.day).split(" ")[1]}, {w.time}
                 </span>
                 {Svg.clock}
               </button>
             </div>
+            {kind === "food" ? (
+              <>
+                {field("p", "Protein, g", 2)}
+                {field("c", "Carbs, g", 2)}
+                {field("f", "Fat, g", 2)}
+              </>
+            ) : (
+              field("price", "Price, €", 3)
+            )}
           </div>
           {error && (
             <p role="alert" style={{ color: "var(--v-danger)" }}>

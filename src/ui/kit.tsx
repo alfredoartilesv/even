@@ -207,6 +207,11 @@ export const Svg = {
       <path d="m14 14 5 5" />
     </svg>
   ),
+  pencil: (
+    <svg width="18" height="18" viewBox="0 0 18 18" strokeWidth="1.8" aria-hidden {...P}>
+      <path d="M11.5 3.5l3 3L6 15H3v-3z" />
+    </svg>
+  ),
   plus: (
     <svg width="18" height="18" viewBox="0 0 18 18" strokeWidth="2" aria-hidden {...P}>
       <path d="M9 3.5v11M3.5 9h11" />
@@ -236,6 +241,11 @@ const utc = (day: string) => new Date(`${day}T12:00:00Z`);
 export const fmtShort = (day: string) => utc(day).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 /** "Thu". Android's WebView writes "Thu, 24 Dec" for fmtShort, so never cut the weekday out of it. */
 export const fmtWeekday = (day: string) => utc(day).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+/** A day as the canvas writes it everywhere, "Wed 23 Dec" (no "Today": the day itself). */
+export const fmtDay = (day: string) => `${fmtWeekday(day)} ${fmtDM(day)}`;
+/** A span as the canvas writes it: "16–22 Dec" in one month, "25 Nov–22 Dec" across two. */
+export const fmtSpan = (from: string, to: string) =>
+  from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}–${fmtDM(to)}` : `${fmtDM(from)}–${fmtDM(to)}`;
 export const fmtDM = (day: string) => utc(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 export const fmtMonth = (month: string) => utc(`${month}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 export const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -409,7 +419,18 @@ export function DateTimeSheet({
       : Array.from({ length: 12 }, (_, i) => ({ v: i * 5, label: pad2(i * 5), p: at(i, 12, 116), small: false, on: i * 5 === m }));
   const when = `${fmtWeekday(d)} ${fmtDM(d)}, ${pad2(h)}:${pad2(m)}`;
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet
+      label={title}
+      title={
+        <span className="v-title-edit">
+          <span>{title}</span>
+          <button type="button" className="v-link" style={{ fontWeight: 600 }} onClick={onClose}>
+            Cancel
+          </button>
+        </span>
+      }
+      onClose={onClose}
+    >
       <div className="v-dt-row">
         <button type="button" className="v-dt-day" aria-pressed={mode === "d"} aria-label={`Day, ${fmtShort(d)}`} onClick={() => setMode("d")}>
           {fmtWeekday(d)} {fmtDM(d)}

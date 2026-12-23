@@ -15,7 +15,7 @@ import { loadIdentity } from "../../domain/settings/profile";
 import { loadTargets } from "../../domain/me/targets";
 import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
 import { timeZone, today } from "../../ui/common";
-import { Chart, Title, fmtDM, fmtShort, fmtWeekday, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
+import { Chart, Title, fmtDay, fmtSpan, fmtDM, fmtShort, fmtWeekday, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
 
 /**
  * Today (2.0): the day's ring and macros, tonight's portion, the latest entry, How are you, the
@@ -156,12 +156,10 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
   const canNext = view.to < now;
   const canBack = view.from > first;
   const label = isDay
-    ? view.from === now
-      ? "Today"
-      : fmtShort(view.from)
+    ? fmtDay(view.from)
     : view.period === "year"
       ? `${yearOf(view.from)}${view.from.endsWith("-01-01") ? "" : `, from ${fmtDM(view.from)}`}`
-      : `${fmtDM(view.from)} – ${fmtDM(view.to > now ? now : view.to)}`;
+      : fmtSpan(view.from, view.to > now ? now : view.to);
   const firstName = (who.name ?? accountName ?? null)?.split(" ")[0];
 
   return (
@@ -177,7 +175,13 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
             {Svg.gear}
           </button>
         </div>
-        <Seg label="Period" items={PERIODS} value={view.period} onChange={(p) => setView(viewFor(p, now, first))} />
+        <Seg
+          label="Period"
+          items={PERIODS.map((p) => (p.id === "day" && view.period === "day" && view.from !== now ? { ...p, label: "Day" } : p))}
+          value={view.period}
+          // 7 days and 4 weeks are the full days before today, as the canvas has them ("16–22 Dec").
+          onChange={(p) => setView(viewFor(p, p === "7" || p === "28" ? addDays(now, -1) : now, first))}
+        />
         <div className="v-datebar">
           <button type="button" className="v-icon-btn" aria-label="Back" disabled={!canBack} onClick={() => setView(shiftView(view, -1, first))}>
             {Svg.back}
@@ -275,7 +279,7 @@ export function Macros({ rows }: { rows: { name: string; v: number | null; goal:
               </b>
             </div>
             <div className="v-bar">
-              <div className={m.goal && m.v !== null && m.v > m.goal ? "v-over" : undefined} style={{ width: `${w}%` }} />
+              <div style={{ width: `${w}%` }} />
             </div>
           </div>
         );
@@ -395,7 +399,7 @@ function DayView({
                   <span className="v-muted">Latest</span> {latest.name}, {fmtTime(latest.at)}
                 </span>
                 <b style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  {entries.length === 1 ? "1 entry" : `${entries.length} entries`}
+                  {open ? "Hide" : entries.length === 1 ? "1 entry" : `${entries.length} entries`}
                   <span style={{ display: "inline-flex", transform: open ? "rotate(180deg)" : undefined }}>{Svg.down}</span>
                 </b>
               </button>
@@ -888,9 +892,13 @@ function DayOpen({ x, d, drinks, drinksGoal }: { x: DashDay; d: Dashboard; drink
                     {m.goal ? <small> / {int(m.goal)}</small> : <small> {"unit" in m ? m.unit : "g"}</small>}
                   </b>
                 </div>
-                <div className="v-avg-cmp" aria-label={`7-day average ${m.a === null ? "unknown" : int(m.a)}`}>
+                {m.a !== null && (
+                  <div className="v-muted" style={{ fontSize: 11 }}>
+                    average {int(m.a)}
+                  </div>
+                )}
+                <div className="v-avg-cmp">
                   <i style={{ width: `${((m.v ?? 0) / top) * 100}%` }} />
-                  {m.a !== null && <em style={{ left: `${(m.a / top) * 100}%` }} />}
                 </div>
               </div>
             );

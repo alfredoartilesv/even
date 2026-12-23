@@ -1756,3 +1756,14 @@ button.v-year-tile {
 .v-btn-2.v-wide {
   width: 100%;
 }
+/* A sheet's title with a pencil beside it, to change the name (Food's entry). */
+.v-title-edit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v-title-edit .v-icon-btn {
+  flex: none;
+  margin-right: -10px;
+}

@@ -15,7 +15,23 @@ import {
 } from "../../domain/food/food";
 import { deleteDrink, listDrinks, restoreDrink, updateDrink, type DrinkEntry } from "../../domain/alcohol/alcohol";
 import { timeZone, today } from "../../ui/common";
-import { Title, AutoNumber, LeaderLines, fmtWeekday, DateTimeSheet, fmtDM, fmtShort, fmtTime, int, RangeSheet, Seg, Sheet, Svg, useSay } from "../../ui/kit";
+import {
+  Title,
+  fmtDay,
+  fmtSpan,
+  AutoNumber,
+  LeaderLines,
+  fmtWeekday,
+  DateTimeSheet,
+  fmtDM,
+  fmtTime,
+  int,
+  RangeSheet,
+  Seg,
+  Sheet,
+  Svg,
+  useSay,
+} from "../../ui/kit";
 import { useWide } from "../../ui/wide";
 import { loadTargets } from "../../domain/me/targets";
 import { AddFood } from "./AddFood";
@@ -117,7 +133,7 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
     setRange(null);
     setEnd(addDays(end, (period === "day" ? 1 : n) * dir));
   };
-  const label = period === "day" ? (from === now ? "Today" : fmtShort(from)) : `${fmtDM(from)} – ${fmtDM(to)}`;
+  const label = period === "day" ? fmtDay(from) : fmtSpan(from, to);
   const openItem = items.find((i) => i.e.id === open) ?? null;
   const addTitle = `Add to ${period !== "day" || from === now ? "today" : `${fmtWeekday(from)} ${fmtDM(from)}`}`;
   const added = (text: string, undo: () => Promise<void>) => {
@@ -135,14 +151,14 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
         <div className="v-head">
           <Title>Food</Title>
           <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
-              {Svg.search}
-            </button>
             {!(wide && period === "day") && (
-              <button type="button" className="v-text-btn" onClick={() => setAdding(true)}>
+              <button type="button" className="v-text-btn" style={{ marginRight: 0 }} onClick={() => setAdding(true)}>
                 Add
               </button>
             )}
+            <button type="button" className="v-icon-btn" aria-label="Search what you logged" onClick={() => setSearching(true)}>
+              {Svg.search}
+            </button>
           </span>
         </div>
         <Seg
@@ -156,6 +172,9 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
           onChange={(p) => {
             setRange(null);
             setPeriod(p);
+            // 7 days and 4 weeks are the full days before today, as on the canvas; Day comes back to today.
+            if (p !== "day" && end === now) setEnd(addDays(now, -1));
+            if (p === "day" && end === addDays(now, -1)) setEnd(now);
           }}
         />
         <div className="v-datebar">
@@ -574,7 +593,19 @@ function EntrySheet({
       />
     );
   return (
-    <Sheet title={item.e.name} onClose={onClose}>
+    <Sheet
+      label={item.e.name}
+      title={
+        <span className="v-title-edit">
+          <span>{item.e.name}</span>
+          {/* Changing an entry is changing its name: a pencil beside it, not a button (the owner, 23 Dec 2026). */}
+          <button type="button" className="v-icon-btn" aria-label={`Change the name of ${item.e.name}`} onClick={() => setNaming(true)}>
+            {Svg.pencil}
+          </button>
+        </span>
+      }
+      onClose={onClose}
+    >
       <div className="v-grid4">
         {food ? (
           <>
@@ -612,9 +643,6 @@ function EntrySheet({
         </p>
       )}
       <div className="v-btns">
-        <button type="button" className="v-btn-2" onClick={() => setNaming(true)}>
-          Change
-        </button>
         <button
           type="button"
           className="v-btn-2"
