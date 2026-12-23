@@ -283,6 +283,67 @@
   color-scheme: light;
 }
 
+/* The 2.0 design's colours (ui/v2.css), light then dark: ink on white, blue links, orange food, brown drinks. */
+:root {
+  --v-bg: #ffffff;
+  --v-ink: #14181f;
+  --v-on-ink: #ffffff;
+  --v-muted: #4d5766;
+  --v-blue: #1c5fd4;
+  --v-food: #e8590c;
+  --v-food-soft: #f7b78f;
+  --v-drink: #8a3206;
+  --v-soft: #eef1f5;
+  --v-line: #dde2ea;
+  --v-track: #e6eaf0;
+  --v-border: #7b8696;
+  --v-band: #b8c0cc;
+  --v-danger: #c92a2a;
+  --v-on-danger: #ffffff;
+  --v-warn: #b45309;
+  --v-scrim: rgba(20, 24, 31, 0.45);
+  --v-frozen: #1c5fd4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --v-bg: #12161c;
+    --v-ink: #f2f5f9;
+    --v-on-ink: #12161c;
+    --v-muted: #a9b3c1;
+    --v-blue: #6a9df7;
+    --v-food: #f5732a;
+    --v-food-soft: #8f4a22;
+    --v-drink: #ffc9a3;
+    --v-soft: #212933;
+    --v-line: #2b3440;
+    --v-track: #303a47;
+    --v-border: #7b8696;
+    --v-band: #4a5563;
+    --v-danger: #ff7b7b;
+    --v-warn: #f5a524;
+    --v-scrim: rgba(0, 0, 0, 0.6);
+    --v-frozen: #6a9df7;
+  }
+}
+:root[data-theme="dark"] {
+  --v-bg: #12161c;
+  --v-ink: #f2f5f9;
+  --v-on-ink: #12161c;
+  --v-muted: #a9b3c1;
+  --v-blue: #6a9df7;
+  --v-food: #f5732a;
+  --v-food-soft: #8f4a22;
+  --v-drink: #ffc9a3;
+  --v-soft: #212933;
+  --v-line: #2b3440;
+  --v-track: #303a47;
+  --v-band: #4a5563;
+  --v-danger: #ff7b7b;
+  --v-warn: #f5a524;
+  --v-scrim: rgba(0, 0, 0, 0.6);
+  --v-frozen: #6a9df7;
+}
+
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
 main { max-width: 72rem; margin: 0 auto; padding: 2rem 16px 4rem; }
 h1 { margin: 0 0 0.25rem; } h2 { margin: 2.5rem 0 0.75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
@@ -308,170 +369,101 @@ code { font-size: 0.9em; }
   <button type="button" data-show="dark" aria-pressed="false">Dark</button>
   <button type="button" data-show="both" aria-pressed="false">Side by side</button>
 </div>
-<nav class="toc"><a href="#today">Today</a><a href="#activity">Activity</a><a href="#you">You</a><a href="#journal">Journal</a><a href="#coach">Coach</a><a href="#food-and-drinks">Food and drinks</a><a href="#meal-prep">Meal prep</a><a href="#web-app">Web app</a><a href="#components">Components</a></nav>
+<nav class="toc"><a href="#today">Today</a><a href="#food">Food</a><a href="#meal-prep">Meal prep</a><a href="#settings">Settings</a><a href="#web-app">Web app</a><a href="#components">Components</a></nav>
 <p>Five sections: <strong>Dashboard</strong>, <strong>Chat</strong>, <strong>Meal prep</strong>, <strong>Alcohol</strong>, <strong>Settings</strong>. On Android they are tabs in a bar at the bottom; the web app has a side menu instead, opened from the menu button on a phone held upright and docked on the left on a wider screen (last section). Sync and the profile sit at the top of the Dashboard.</p>
 <h2 id="today">Today</h2>
 <div class="grid">
 <figure>
-  <div class="shot"><img class="light" src="img/light-dashboard-day.webp" alt="Today: Day (light)" loading="lazy"><img class="dark" src="img/dark-dashboard-day.webp" alt="Today: Day (dark)" loading="lazy"></div>
-  <figcaption><strong>Day</strong><span class="muted">A greeting with the date (‹ › to other days) and the period (Day, Week, Month). Quick add: type what you ate or drank and it is logged here, nothing leaves the device. The calorie balance ring with protein, carbs and fat left; what is next from the meal prep plan, eaten in one tap with undo; recovery from the watch (sleep, resting heart rate, Body Battery); so far today (meals, drinks, weight); steps for the week; what Coach noticed while Coach is on; the pinned charts.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-today-day.webp" alt="Today: Today (light)" loading="lazy"><img class="dark" src="img/dark-today-day.webp" alt="Today: Today (dark)" loading="lazy"></div>
+  <figcaption><strong>Today</strong><span class="muted">The ring of calories left (food and drinks against the target) beside protein, carbs and fat; tonight's portion from the meal prep plan with I ate it; the latest entry; How are you? (mood and energy, saved at the second tap); the open shopping list; eaten against burned through the day; and steps, sleep, Body Battery and resting heart rate against their usual range.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-dashboard-week.webp" alt="Today: Week (light)" loading="lazy"><img class="dark" src="img/dark-dashboard-week.webp" alt="Today: Week (dark)" loading="lazy"></div>
-  <figcaption><strong>Week</strong><span class="muted">Last full week: the rings show daily averages; each tile is the daily average with the total and the days with data under it, intensity minutes against 150 a week, recovery as daily averages with a line per day. Steps per day (tap a day to open it) and calories in and out against the calorie target.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-today-week.webp" alt="Today: 7 days (light)" loading="lazy"><img class="dark" src="img/dark-today-week.webp" alt="Today: 7 days (dark)" loading="lazy"></div>
+  <figcaption><strong>7 days</strong><span class="muted">One row per day: calories against the target, steps and sleep. Choose dates opens the calendar: the second day tapped shows the range.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-dashboard-month.webp" alt="Today: Month (light)" loading="lazy"><img class="dark" src="img/dark-dashboard-month.webp" alt="Today: Month (dark)" loading="lazy"></div>
-  <figcaption><strong>Month</strong><span class="muted">The same figures for a calendar month: daily averages and totals, and the charts per day.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-today-month.webp" alt="Today: 4 weeks (light)" loading="lazy"><img class="dark" src="img/dark-today-month.webp" alt="Today: 4 weeks (dark)" loading="lazy"></div>
+  <figcaption><strong>4 weeks</strong><span class="muted">Week by week, each opening to its days.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-add.webp" alt="Today: Add (light)" loading="lazy"><img class="dark" src="img/dark-add.webp" alt="Today: Add (dark)" loading="lazy"></div>
-  <figcaption><strong>Add</strong><span class="muted">The ink green button in the middle of the tab bar: a sheet with the places to log food, a drink, a check-in or a weight, and Tell Coach while Coach is on. Escape, the scrim or a choice closes it.</span></figcaption>
-</figure>
-</div>
-<h2 id="activity">Activity</h2>
-<div class="grid">
-<figure>
-  <div class="shot"><img class="light" src="img/light-activity.webp" alt="Activity: Activity (light)" loading="lazy"><img class="dark" src="img/dark-activity.webp" alt="Activity: Activity (dark)" loading="lazy"></div>
-  <figcaption><strong>Activity</strong><span class="muted">In the tab bar (or Meal prep there instead, as chosen in You &gt; About). The last 7 days and last night's sleep, then every number the watch sent today: a tap on one opens its last 30 days and where today sits against your usual range. Then the last 30 days against the 30 before, your sports, and the workouts from the Garmin sync or export: a sport filter, training time per week for 12 weeks (tap a week for its sessions), totals per sport (tap one to filter), longest sessions, and every session by month, ten at a time. A session opens to what the watch measured beyond the basics: max heart rate, climb, training effect, VO2 max (one opened here).</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-today-year.webp" alt="Today: Year (light)" loading="lazy"><img class="dark" src="img/dark-today-year.webp" alt="Today: Year (dark)" loading="lazy"></div>
+  <figcaption><strong>Year</strong><span class="muted">The calendar year as tiles, starting at the first food entry.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-activity-number.webp" alt="Activity: A watch number (light)" loading="lazy"><img class="dark" src="img/dark-activity-number.webp" alt="Activity: A watch number (dark)" loading="lazy"></div>
-  <figcaption><strong>A watch number</strong><span class="muted">A number from the watch, tapped: its last 30 days as bars with today picked, and one sentence on where today sits against your usual range (the middle half of the days before). Worked out on the phone; the close button or another tap folds it away.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-weight.webp" alt="Today: Weight (light)" loading="lazy"><img class="dark" src="img/dark-weight.webp" alt="Today: Weight (dark)" loading="lazy"></div>
+  <figcaption><strong>Weight</strong><span class="muted">From the picture on Today. The month or year as a line and every weigh-in; tap one to change its kilos, day or time, or remove it. A correction wins over Garmin, also after the next sync.</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-activities.webp" alt="Today: Activities (light)" loading="lazy"><img class="dark" src="img/dark-activities.webp" alt="Today: Activities (dark)" loading="lazy"></div>
+  <figcaption><strong>Activities</strong><span class="muted">7 days, 4 weeks or the year: each run as pace against distance, and every workout; a tap opens what the watch measured.</span></figcaption>
 </figure>
 </div>
-<h2 id="you">You</h2>
+<h2 id="food">Food</h2>
 <div class="grid">
 <figure>
-  <div class="shot"><img class="light" src="img/light-profile-goals.webp" alt="You: Targets (light)" loading="lazy"><img class="dark" src="img/dark-profile-goals.webp" alt="You: Targets (dark)" loading="lazy"></div>
-  <figcaption><strong>Targets</strong><span class="muted">How many goals are met of those with data today; the daily nutrition targets (set in the food log) together in one card, each with today against its limit and the last days met; every other goal with its progress, last 7 days and streak, delete behind an icon; Add a goal folded away.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-food-day.webp" alt="Food: Food (light)" loading="lazy"><img class="dark" src="img/dark-food-day.webp" alt="Food: Food (dark)" loading="lazy"></div>
+  <figcaption><strong>Food</strong><span class="muted">The day's total against the target with the macros, then every entry stacked by its calories, food in orange and drinks in brown. Tap one to change its numbers (they save by themselves), its day and time, or remove it with Undo. Search finds anything logged and opens its day.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-settings-menu.webp" alt="You: You: Menu (light)" loading="lazy"><img class="dark" src="img/dark-settings-menu.webp" alt="You: You: Menu (dark)" loading="lazy"></div>
-  <figcaption><strong>You: Menu</strong><span class="muted">Every page in three groups, each row saying what is inside; the Profile row shows the profile picture. Tapping Settings again comes back here.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-food-entry.webp" alt="Food: An entry (light)" loading="lazy"><img class="dark" src="img/dark-food-entry.webp" alt="Food: An entry (dark)" loading="lazy"></div>
+  <figcaption><strong>An entry</strong><span class="muted">Calories, protein, carbs and fat save as they are typed; the day and time open the shared calendar and clock; Change for the name; Remove with Undo.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-settings-profile.webp" alt="You: Profile (light)" loading="lazy"><img class="dark" src="img/dark-settings-profile.webp" alt="You: Profile (dark)" loading="lazy"></div>
-  <figcaption><strong>Profile</strong><span class="muted">Google account, the profile picture (chosen from the phone), the owner's profile and the estimates it allows (BMI, BMR, daily energy, calorie and protein targets).</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-settings-connections.webp" alt="You: Connections (light)" loading="lazy"><img class="dark" src="img/dark-settings-connections.webp" alt="You: Connections (dark)" loading="lazy"></div>
-  <figcaption><strong>Connections</strong><span class="muted">One card per connection, the Garmin sync built like the Claude one: how to get a key, then Connect (checked with Garmin before it is saved), or once connected the key, last sync and Disconnect; the 3-day reminder switch, Garmin history (import the export ZIP on the phone, what was imported per kind), and Claude: API key (the Chat tab) or Claude connector (Claude's own apps on the Claude plan; the Chat tab is hidden), here on the API key. How-tos fold away.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-settings-privacy.webp" alt="You: Privacy &amp; data (light)" loading="lazy"><img class="dark" src="img/dark-settings-privacy.webp" alt="You: Privacy &amp; data (dark)" loading="lazy"></div>
-  <figcaption><strong>Privacy &amp; data</strong><span class="muted">What Claude may see as four switches, what was sent (the last 5), what is stored on the phone (empty kinds in one line), and the encrypted backup with its age, then restore. Password fields have Show and Clear buttons.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-settings-about.webp" alt="You: About (light)" loading="lazy"><img class="dark" src="img/dark-settings-about.webp" alt="You: About (dark)" loading="lazy"></div>
-  <figcaption><strong>About</strong><span class="muted">The Even logo and name, app version, build, platform, database schema and chat model.</span></figcaption>
-</figure>
-</div>
-<h2 id="journal">Journal</h2>
-<div class="grid">
-<figure>
-  <div class="shot"><img class="light" src="img/light-journal-checkin.webp" alt="Journal: Check-in (light)" loading="lazy"><img class="dark" src="img/dark-journal-checkin.webp" alt="Journal: Check-in (dark)" loading="lazy"></div>
-  <figcaption><strong>Check-in</strong><span class="muted">How is today: mood and energy as word chips (Very low to Very good) beside a note for the day, saved with its button; mood and energy over 30 days; the last 30 days of notes, tap one to open it.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-journal-measurements.webp" alt="Journal: Measurements (light)" loading="lazy"><img class="dark" src="img/dark-journal-measurements.webp" alt="Journal: Measurements (dark)" loading="lazy"></div>
-  <figcaption><strong>Measurements</strong><span class="muted">Add weight, body fat, waist, blood pressure, resting heart rate, glucose, a supplement or a symptom, with the day and time. One card per kind with the latest value and a trend; open it for the 90-day chart and every entry, with delete and undo.</span></figcaption>
-</figure>
-</div>
-<h2 id="coach">Coach</h2>
-<div class="grid">
-<figure>
-  <div class="shot"><img class="light" src="img/light-chat.webp" alt="Coach: Conversation (light)" loading="lazy"><img class="dark" src="img/dark-chat.webp" alt="Coach: Conversation (dark)" loading="lazy"></div>
-  <figcaption><strong>Conversation</strong><span class="muted">A conversation with Claude. History lists past chats; New starts one. Permissions and changes Claude wants to save are asked in line, with undo afterwards.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-chat-billing-error.webp" alt="Coach: Error: out of API credits (light)" loading="lazy"><img class="dark" src="img/dark-chat-billing-error.webp" alt="Coach: Error: out of API credits (dark)" loading="lazy"></div>
-  <figcaption><strong>Error: out of API credits</strong><span class="muted">When the Anthropic account has no credit left, the chat shows a plain card instead of the API's JSON: Add credits (the Console billing page), Try again, Claude settings, Dismiss. The raw reply and request id stay under Technical details. Captured with a stubbed reply: no request leaves the PC.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-chat-photo.webp" alt="Coach: New chat, adding a photo or a file (light)" loading="lazy"><img class="dark" src="img/dark-chat-photo.webp" alt="Coach: New chat, adding a photo or a file (dark)" loading="lazy"></div>
-  <figcaption><strong>New chat, adding a photo or a file</strong><span class="muted">Quick prompts to start from. The paperclip offers Take a photo (the camera), Attach an image (the gallery, several at once) or Attach a file (a PDF or a CSV, TXT or JSON file). The microphone dictates into the message box where the phone has a speech recognizer.</span></figcaption>
-</figure>
-</div>
-<h2 id="food-and-drinks">Food and drinks</h2>
-<div class="grid">
-<figure>
-  <div class="shot"><img class="light" src="img/light-mealprep-log.webp" alt="Food and drinks: Food (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-log.webp" alt="Food and drinks: Food (dark)" loading="lazy"></div>
-  <figcaption><strong>Food</strong><span class="muted">One day's log, today by default (‹ › to any past day, which can be logged to). What is left of the day: calories across the top, protein (still to go), carbs and fat, each with a bar toward its target, and the calories split by macro; daily targets for all four (macros can be filled from the kcal). One tap to eat a meal prep portion from the fridge or a meal eaten often, Log a meal (time optional, with a photo), and the day's entries by meal; an entry's edit can move it to another time or day.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-alcohol.webp" alt="Food and drinks: Drinks (light)" loading="lazy"><img class="dark" src="img/dark-alcohol.webp" alt="Food and drinks: Drinks (dark)" loading="lazy"></div>
-  <figcaption><strong>Drinks</strong><span class="muted">Log a drink first: favourites with how often each was had in 7 days and a +1, and a one-off drink for anything else (a phone opens its form, a wide screen keeps it beside). Then the period's drinks, kcal, money and weight without alcohol, and the drinks logged, each with a pencil to change it and a bin. On a wide screen the favourites sit beside the list; on a phone Favourites › opens them.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-alcohol-favourites.webp" alt="Food and drinks: Drinks: Favourites (light)" loading="lazy"><img class="dark" src="img/dark-alcohol-favourites.webp" alt="Food and drinks: Drinks: Favourites (dark)" loading="lazy"></div>
-  <figcaption><strong>Drinks: Favourites</strong><span class="muted">The favourites on a phone: each with Edit, New favourite and the currency. Drinks already logged keep their own values.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-food-week.webp" alt="Food: 7 days (light)" loading="lazy"><img class="dark" src="img/dark-food-week.webp" alt="Food: 7 days (dark)" loading="lazy"></div>
+  <figcaption><strong>7 days</strong><span class="muted">Calories and macros a day; a tap opens that day.</span></figcaption>
 </figure>
 </div>
 <h2 id="meal-prep">Meal prep</h2>
 <div class="grid">
 <figure>
-  <div class="shot"><img class="light" src="img/light-mealprep-plan.webp" alt="Meal prep: Plan (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-plan.webp" alt="Meal prep: Plan (dark)" loading="lazy"></div>
-  <figcaption><strong>Plan</strong><span class="muted">The second group opens on the tupper plan: days covered and tuppers in stock, tuppers a day (1 or 2), the next defrost, then this week (‹ › for the next three) with the tupper eaten each day (from the fridge or thawed) and the night to take each out of the freezer, the days with nothing folded into one row, and what to cook next with a button that puts it on the shopping list. On a wide screen the days are a two-week calendar beside the shopping list.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-mealprep-ready.webp" alt="Meal prep: Ready (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-ready.webp" alt="Meal prep: Ready (dark)" loading="lazy"></div>
+  <figcaption><strong>Ready</strong><span class="muted">Lunch and dinner for five days: the portion that spoils first goes first, frozen ones (the snowflake) fill the rest with the day to take them out. Tap a free meal to fill it, a planned one for its portion, hold and drag one to another day. Spare lists portions with no meal; Cook next puts a recipe on a shopping list.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-mealprep-stock.webp" alt="Meal prep: Stock (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-stock.webp" alt="Meal prep: Stock (dark)" loading="lazy"></div>
-  <figcaption><strong>Stock</strong><span class="muted">Fridge, freezer and days covered as tiles, what needs doing (eat soon, defrosting), the next 14 days as a strip colored by batch (Plan › opens them day by day), then each batch with a bar of where its portions are and Eat / Freeze / Defrost for a chosen number. Eating writes the food log.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-mealprep-portion.webp" alt="Meal prep: A portion (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-portion.webp" alt="Meal prep: A portion (dark)" loading="lazy"></div>
+  <figcaption><strong>A portion</strong><span class="muted">In the fridge or frozen first, its macros and what it leaves for today, then I ate it (also in Food), Freeze or Thaw, Leave free and Throw away, each with Undo.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-mealprep-recipes.webp" alt="Meal prep: Recipes (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-recipes.webp" alt="Meal prep: Recipes (dark)" loading="lazy"></div>
-  <figcaption><strong>Recipes</strong><span class="muted">Recipes with what a portion holds, shelf life, tags and ingredients, and Edit, Cook (records a batch into Stock) and Duplicate. Set batches with the steppers and add every ingredient to the shopping list in one go; the result links on to the list or to Stock.</span></figcaption>
+  <figcaption><strong>Recipes</strong><span class="muted">Each recipe with what a portion holds and how long it keeps. I cooked it saves at once, 4 in the fridge and the rest frozen; Fridge or freezer moves the split with a slider.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-mealprep-shopping.webp" alt="Meal prep: Shopping (light)" loading="lazy"><img class="dark" src="img/dark-mealprep-shopping.webp" alt="Meal prep: Shopping (dark)" loading="lazy"></div>
-  <figcaption><strong>Shopping</strong><span class="muted">The supermarket in the order it happens: the shopping list (add, tick off, share, Add from recipes), what was paid (supermarket, amount, day; saving clears the ticked items), then the month's spending against the month before, per supermarket, the last six months, and each shop with delete and undo.</span></figcaption>
+  <figcaption><strong>Shopping</strong><span class="muted">Several lists with a name, each saying how many things are left to buy; New list and History (a year in months, each trip ready to change).</span></figcaption>
+</figure>
+</div>
+<h2 id="settings">Settings</h2>
+<div class="grid">
+<figure>
+  <div class="shot"><img class="light" src="img/light-settings-menu.webp" alt="Settings: Settings (light)" loading="lazy"><img class="dark" src="img/dark-settings-menu.webp" alt="Settings: Settings (dark)" loading="lazy"></div>
+  <figcaption><strong>Settings</strong><span class="muted">From the gear on Today: Profile, Targets, How I feel and Friends, then Connections, Sync and devices, Privacy and data, and About, each saying where it stands. A banner asks for a backup when one is due.</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-settings-targets.webp" alt="Settings: Targets (light)" loading="lazy"><img class="dark" src="img/dark-settings-targets.webp" alt="Settings: Targets (dark)" loading="lazy"></div>
+  <figcaption><strong>Targets</strong><span class="muted">Calories, macros, steps and drinks with minus and plus, saved by themselves; then goals to choose from, sleep, runs and km a week, groceries a month among them.</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-settings-feel.webp" alt="Settings: How I feel (light)" loading="lazy"><img class="dark" src="img/dark-settings-feel.webp" alt="Settings: How I feel (dark)" loading="lazy"></div>
+  <figcaption><strong>How I feel</strong><span class="muted">A month at a time, mood over energy for each day; tap a day to change it.</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-settings-privacy.webp" alt="Settings: Privacy and data (light)" loading="lazy"><img class="dark" src="img/dark-settings-privacy.webp" alt="Settings: Privacy and data (dark)" loading="lazy"></div>
+  <figcaption><strong>Privacy and data</strong><span class="muted">What Claude may see, what was sent, and the backup: Never, Daily, Weekly or Monthly, kept in the Even account encrypted on the phone, Back up now, Restore and the password.</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-settings-about.webp" alt="Settings: About (light)" loading="lazy"><img class="dark" src="img/dark-settings-about.webp" alt="Settings: About (dark)" loading="lazy"></div>
+  <figcaption><strong>About</strong><span class="muted">The Even logo and name, app version, build, platform and database schema.</span></figcaption>
 </figure>
 </div>
 <h2 id="web-app">Web app</h2>
 <div class="grid">
 <figure>
-  <div class="shot"><img class="light" src="img/light-menu.webp" alt="Web app: Side menu (phone) (light)" loading="lazy"><img class="dark" src="img/dark-menu.webp" alt="Web app: Side menu (phone) (dark)" loading="lazy"></div>
-  <figcaption><strong>Side menu (phone)</strong><span class="muted">The five sections in a side menu. On a phone held upright it is out of sight: the menu button at the top of each tab slides it in over the page, and a choice, a tap outside or Escape closes it.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-wide-today.webp" alt="Web app: Today on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-today.webp" alt="Web app: Today on a computer (dark)" loading="lazy"></div>
+  <figcaption><strong>Today on a computer</strong><span class="muted">The phone layout, with the side menu docked on the left.</span></figcaption>
 </figure>
 <figure>
-  <div class="shot"><img class="light" src="img/light-wide-dashboard-day.webp" alt="Web app: Today on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-dashboard-day.webp" alt="Web app: Today on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Today on a computer</strong><span class="muted">From 48rem wide the menu stays docked on the left, with its labels from 75rem; the button at its top narrows it to icons and back, and the choice is kept. The Dashboard sets the period controls in one row and its sections in two columns.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-dashboard-week.webp" alt="Web app: Week on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-dashboard-week.webp" alt="Web app: Week on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Week on a computer</strong><span class="muted">The week's charts sit in the first column under the rings, recovery and the rest beside them.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-chat.webp" alt="Web app: Coach on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-chat.webp" alt="Web app: Coach on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Coach on a computer</strong><span class="muted">The conversations on the left, the chat in the middle, and on the right today's numbers, what Claude may see and the last send.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-mealprep-plan.webp" alt="Web app: Tupper plan on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-mealprep-plan.webp" alt="Web app: Tupper plan on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Tupper plan on a computer</strong><span class="muted">The four tiles in a row, the next 14 days as a two-week calendar (the days with nothing spread over their columns), Cook next beside the shopping list.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-mealprep-shopping.webp" alt="Web app: Shopping on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-mealprep-shopping.webp" alt="Web app: Shopping on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Shopping on a computer</strong><span class="muted">The list, what was paid and the month's spending side by side, the six months and the shops under them.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-alcohol.webp" alt="Web app: Drinks on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-alcohol.webp" alt="Web app: Drinks on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Drinks on a computer</strong><span class="muted">Week, month or year with what it adds up to, beside the one-off form and the favourites, then the drinks.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-settings.webp" alt="Web app: You on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-settings.webp" alt="Web app: You on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>You on a computer</strong><span class="muted">The menu stays on the left with where each page stands; beside it every page at a glance until one is picked.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-wide-settings-about.webp" alt="Web app: About on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-settings-about.webp" alt="Web app: About on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>About on a computer</strong><span class="muted">A page opens beside the menu, which marks it.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-tablet-dashboard.webp" alt="Web app: Today on a tablet (light)" loading="lazy"><img class="dark" src="img/dark-tablet-dashboard.webp" alt="Web app: Today on a tablet (dark)" loading="lazy"></div>
-  <figcaption><strong>Today on a tablet</strong><span class="muted">Between 48rem and 75rem the docked menu shows icons only (the labels stay for screen readers and show on hover); from 60rem the Dashboard has two columns.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-landscape-dashboard.webp" alt="Web app: Phone on its side (light)" loading="lazy"><img class="dark" src="img/dark-landscape-dashboard.webp" alt="Web app: Phone on its side (dark)" loading="lazy"></div>
-  <figcaption><strong>Phone on its side</strong><span class="muted">A phone turned on its side is wide enough for the docked menu as icons; the Dashboard stays in one column.</span></figcaption>
+  <div class="shot"><img class="light" src="img/light-wide-mealprep.webp" alt="Web app: Meal prep on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-mealprep.webp" alt="Web app: Meal prep on a computer (dark)" loading="lazy"></div>
+  <figcaption><strong>Meal prep on a computer</strong><span class="muted">The five-day plan on a wide screen.</span></figcaption>
 </figure>
 </div>
 <h2 id="components">Components</h2>
