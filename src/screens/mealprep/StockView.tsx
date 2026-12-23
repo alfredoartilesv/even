@@ -1,3 +1,4 @@
+import { Svg } from "../../ui/kit";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SqlDriver } from "../../db/driver";
 import {
@@ -227,7 +228,7 @@ export function StockView({ db, tag, version, onChanged, onRecipes }: Props) {
                 ))}
                 {s.freezer.map((l, i) => (
                   <li key={`z${i}`}>
-                    Freezer: {l.portions}, frozen {fmtDay(l.frozenDay)}, best by {fmtDay(l.bestBefore)}
+                    {Svg.snow} {l.portions}, frozen {fmtDay(l.frozenDay)}, best by {fmtDay(l.bestBefore)}
                   </li>
                 ))}
               </ul>

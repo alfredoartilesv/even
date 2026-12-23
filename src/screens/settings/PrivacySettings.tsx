@@ -9,6 +9,9 @@ import { exportBackup, lastBackupSaved, markBackupSaved, restoreBackup } from ".
 import { ALL_SCOPES, consentStatus, CONSENT_TEXT, recordConsent, type ConsentScope } from "../../domain/chat/consent";
 import { listDisclosures, type Disclosure } from "../../domain/chat/store";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
+import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
+import { loadBackupPassword, saveBackupPassword, type SecretStore } from "../../domain/settings/secrets";
+import { Seg } from "../../ui/kit";
 
 const SCOPE_TITLE: Record<ConsentScope, string> = {
   "claude.aggregates": "Questions and summaries",
@@ -29,8 +32,6 @@ const SNAPSHOT_PART: Record<string, string> = {
   workout_summary: "last week's workouts",
   meal_prep_stock: "meal prep stock",
 };
-/** A backup older than this gets a reminder: notes, logs and chats exist only on the phone. */
-const STALE_DAYS = 30;
 
 /** "Meal photos" -> "meal photos", but "Data sent to Claude" keeps Claude. */
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -62,7 +63,17 @@ const daysAgo = (ms: number) => Math.round((Date.parse(`${today()}T00:00:00Z`) -
 
 /** What Claude may see and was sent, what is stored on this phone, and the encrypted backup. */
 /** syncAccountId: the account this device syncs with, which owns its backups (null when not connected). */
-export function PrivacySettings({ db, onChanged, syncAccountId }: { db: SqlDriver; onChanged: () => void; syncAccountId: string | null }) {
+export function PrivacySettings({
+  db,
+  secrets,
+  onChanged,
+  syncAccountId,
+}: {
+  db: SqlDriver;
+  secrets: SecretStore;
+  onChanged: () => void;
+  syncAccountId: string | null;
+}) {
   const [consent, setConsent] = useState<Record<ConsentScope, boolean> | null>(null);
   const [sent, setSent] = useState<Disclosure[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -150,7 +161,7 @@ export function PrivacySettings({ db, onChanged, syncAccountId }: { db: SqlDrive
         )}
       </section>
 
-      <Backup db={db} syncAccountId={syncAccountId} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
+      <Backup db={db} secrets={secrets} syncAccountId={syncAccountId} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
 
       <section className="card">
         <div className="card-head">
@@ -187,12 +198,14 @@ export function PrivacySettings({ db, onChanged, syncAccountId }: { db: SqlDrive
 
 function Backup({
   db,
+  secrets,
   syncAccountId,
   lastBackup,
   onSaved,
   onRestored,
 }: {
   db: SqlDriver;
+  secrets: SecretStore;
   syncAccountId: string | null;
   lastBackup: number | null;
   onSaved: () => Promise<void>;
@@ -206,19 +219,28 @@ function Backup({
   const [restoreMsg, setRestoreMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<"backup" | "restore" | null>(null);
+  const [freq, setFreq] = useState<BackupFrequency>("monthly");
+  // Whether a password is saved: then Back up now needs no typing (2.0).
+  const [hasPw, setHasPw] = useState(false);
 
-  async function doExport(e: FormEvent) {
-    e.preventDefault();
-    if (exportPw !== exportPw2) return setBackupMsg({ kind: "error", text: "The two passwords differ." });
+  useEffect(() => {
+    void getBackupFrequency(db).then(setFreq);
+    void loadBackupPassword(secrets).then((p) => setHasPw(p !== null));
+  }, [db, secrets]);
+
+  async function pickFreq(f: BackupFrequency) {
+    setFreq(f);
+    await setBackupFrequency(db, f);
+  }
+
+  async function backUp(password: string) {
     setBusy(true);
     try {
-      const { text, rows } = await exportBackup(db, exportPw, { syncAccountId });
+      const { text, rows } = await exportBackup(db, password, { syncAccountId });
       await saveBackupFile(backupFileName(), text);
       await markBackupSaved(db);
       const total = Object.values(rows).reduce((a, b) => a + b, 0);
-      setBackupMsg({ kind: "ok", text: `Backup created (${total.toLocaleString()} rows). Keep the password: without it the file cannot be opened.` });
-      setExportPw("");
-      setExportPw2("");
+      setBackupMsg({ kind: "ok", text: `Backup created (${total.toLocaleString()} rows).` });
       setOpen(null);
       await onSaved();
     } catch (err) {
@@ -226,6 +248,27 @@ function Backup({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function backUpNow() {
+    const saved = await loadBackupPassword(secrets);
+    if (saved) return backUp(saved);
+    setOpen(open === "backup" ? null : "backup");
+  }
+
+  async function doExport(e: FormEvent) {
+    e.preventDefault();
+    if (exportPw !== exportPw2) return setBackupMsg({ kind: "error", text: "The two passwords differ." });
+    try {
+      // Saved once in the phone's secure storage, so the next backups need no typing.
+      await saveBackupPassword(secrets, exportPw);
+      setHasPw(true);
+    } catch (err) {
+      return setBackupMsg(failed(err, "settings"));
+    }
+    setExportPw("");
+    setExportPw2("");
+    await backUp(exportPw);
   }
 
   async function doRestore(e: FormEvent) {
@@ -259,7 +302,7 @@ function Backup({
         <h2>Backup</h2>
         {age === null ? (
           <StatusBadge status="warning">no backup yet</StatusBadge>
-        ) : age > STALE_DAYS ? (
+        ) : backupIsDue(freq, lastBackup) ? (
           <StatusBadge status="warning">{age} days old</StatusBadge>
         ) : (
           <StatusBadge status="good">{age === 0 ? "today" : age === 1 ? "yesterday" : `${age} days ago`}</StatusBadge>
@@ -269,12 +312,24 @@ function Backup({
         An encrypted copy of everything in the database: synced data, logs, notes, chats, your profile. Notes, logs and chats exist only on this device, so keep
         a copy somewhere else. Keys are not included.
       </p>
+      <Seg
+        label="How often"
+        items={BACKUP_FREQUENCIES.map((f) => ({ id: f, label: f[0].toUpperCase() + f.slice(1) }))}
+        value={freq}
+        onChange={(f) => void pickFreq(f)}
+      />
+      <p className="muted small">
+        {freq === "never"
+          ? "No reminders. Back up when you choose."
+          : `When one is due, Settings says so. ${hasPw ? "Back up now uses your saved password." : "Your first backup asks for a password and keeps it on this phone."}`}
+      </p>
       <div className="actions">
         <button
           type="button"
           className={open === "backup" ? undefined : "secondary"}
           aria-expanded={open === "backup"}
-          onClick={() => setOpen(open === "backup" ? null : "backup")}
+          onClick={() => void backUpNow()}
+          disabled={busy}
         >
           Back up now
         </button>
@@ -289,6 +344,9 @@ function Backup({
       </div>
       {open === "backup" && (
         <form onSubmit={doExport} className="stack fade-in">
+          <p className="muted small">
+            Saved in this phone's secure storage for the next backups. Without it a backup cannot be opened, so keep it somewhere too.
+          </p>
           <label>
             Backup password
             <SecretInput value={exportPw} onChange={setExportPw} minLength={8} required autoComplete="new-password" />

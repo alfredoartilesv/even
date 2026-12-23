@@ -213,7 +213,7 @@ export function SettingsScreen({
         version={version}
       />
     ) : page === "privacy" ? (
-      <PrivacySettings db={db} onChanged={onChanged} syncAccountId={session?.accountId ?? null} />
+      <PrivacySettings db={db} secrets={secrets} onChanged={onChanged} syncAccountId={session?.accountId ?? null} />
     ) : page === "logs" ? (
       admin && <LogsScreen db={db} />
     ) : page === "admin" ? (

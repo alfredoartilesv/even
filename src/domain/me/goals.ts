@@ -2,6 +2,35 @@ import { createLogger } from "../../core/log.js";
 import { addDays } from "../../core/tz.js";
 import type { SqlDriver } from "../../db/driver.js";
 import { applyOverrides, weightDayOverrides } from "./weightOverride.js";
+import { listWorkouts } from "./workouts.js";
+
+/**
+ * Goals on numbers Even keeps itself (2.0 Targets: runs, km run, grocery spend). They are
+ * "sample" goals so the goals table and its sync stay as they are: the metric names one of these
+ * instead of a Garmin metric, and the days come from workouts and shopping trips.
+ */
+export const DERIVED_METRICS = { runs: "even.runs", runKm: "even.run_m", groceries: "even.grocery_spend" } as const;
+
+async function derivedDays(db: SqlDriver, metric: string, from: string, to: string): Promise<Map<string, number> | null> {
+  const values = new Map<string, number>();
+  const add = (day: string, v: number) => values.set(day, (values.get(day) ?? 0) + v);
+  if (metric === DERIVED_METRICS.runs || metric === DERIVED_METRICS.runKm) {
+    for (const w of await listWorkouts(db, from, to)) {
+      if (w.sport !== "running") continue;
+      add(w.day, metric === DERIVED_METRICS.runs ? 1 : (w.distanceM ?? 0));
+    }
+    return values;
+  }
+  if (metric === DERIVED_METRICS.groceries) {
+    const rows = await db.all<{ day: string; v: number }>(
+      "SELECT local_day AS day, SUM(amount) AS v FROM shopping_trips WHERE deleted_at IS NULL AND local_day BETWEEN ? AND ? GROUP BY local_day",
+      [from, to],
+    );
+    for (const r of rows) add(r.day, r.v);
+    return values;
+  }
+  return null;
+}
 
 /**
  * Goals and how they are going. A goal measures one daily number (a synced metric, a manual
@@ -108,6 +137,8 @@ async function goalDays(db: SqlDriver, g: Goal, from: string, to: string): Promi
       return { values, combine: "last" };
     }
     case "sample": {
+      const derived = await derivedDays(db, g.metric ?? "", from, to);
+      if (derived) return { values: derived, combine: "sum" };
       // One number per day, picked as metric_catalog.daily_agg says. Several devices on one day:
       // the one with most readings.
       const rows = await db.all<{ day: string; v: number; agg: string | null; readings: number }>(

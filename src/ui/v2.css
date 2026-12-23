@@ -812,3 +812,14 @@ a {
   border-style: dashed;
   color: var(--v-muted);
 }
+
+/* Fridge or freezer after a cook: one slider, the frozen side marked with the snowflake. */
+.v-split input[type="range"] {
+  width: 100%;
+  accent-color: var(--v-ink);
+  min-height: 44px;
+}
+.portion-legend svg,
+.v-split svg {
+  vertical-align: -2px;
+}

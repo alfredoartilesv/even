@@ -13,7 +13,7 @@ import {
 } from "../../domain/mealprep/mealPrep";
 import { formatQuantity, normalizeUnit } from "../../domain/mealprep/shopping";
 import { addRecipeAsList } from "../../domain/mealprep/lists";
-import { useSay } from "../../ui/kit";
+import { Svg, useSay } from "../../ui/kit";
 import { kcalFromMacros } from "../../core/health";
 import { failed, MsgLine, numOrNull, plural, timeZone, type Msg } from "../../ui/common";
 import { Icon } from "../../ui/icons";
@@ -406,16 +406,24 @@ export function RecipesView({ db, tag, allTags, version, onChanged, onShopping, 
                     onChange={(n) => setCooking({ ...cooking, portions: n, frozen: Math.min(cooking.frozen, n) })}
                   />
                 </div>
-                <div className="row">
-                  <span className="small grow">Straight to the freezer</span>
-                  <Stepper
-                    value={cooking.frozen}
+                <label className="stack tight v-split">
+                  <span className="row small">
+                    <span className="grow">{cooking.portions - cooking.frozen} in the fridge</span>
+                    <span>
+                      {cooking.frozen} {Svg.snow} frozen
+                    </span>
+                  </span>
+                  {/* One slider moves portions between fridge and freezer, as the design's cooked notice. */}
+                  <input
+                    type="range"
                     min={0}
                     max={cooking.portions}
-                    label="Portions to freeze"
-                    onChange={(n) => setCooking({ ...cooking, frozen: n })}
+                    step={1}
+                    value={cooking.portions - cooking.frozen}
+                    aria-label="Portions in the fridge"
+                    onChange={(e) => setCooking({ ...cooking, frozen: cooking.portions - Number(e.target.value) })}
                   />
-                </div>
+                </label>
                 <div className="actions">
                   <button type="submit">Log batch</button>
                   <button type="button" className="secondary" onClick={() => setCooking(null)}>
@@ -428,7 +436,7 @@ export function RecipesView({ db, tag, allTags, version, onChanged, onShopping, 
                 <div className="actions compact">
                   <button onClick={() => void cookNow(p)}>I cooked it</button>
                   <button className="secondary" onClick={() => setCooking({ id: p.id, portions: p.portions, frozen: Math.max(0, p.portions - FRIDGE_FIRST) })}>
-                    Split
+                    Fridge or freezer
                   </button>
                   <button className="secondary" onClick={() => setDraft(toDraft(p))}>
                     Change
