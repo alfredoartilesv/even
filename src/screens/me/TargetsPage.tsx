@@ -3,6 +3,8 @@ import type { SqlDriver } from "../../db/driver";
 import { loadTargets, setTarget, type DailyTargets, type TargetKey } from "../../domain/me/targets";
 import { failed, MsgLine, today, type Msg } from "../../ui/common";
 import { int, Sheet, useSay } from "../../ui/kit";
+import { useDesk } from "../../ui/wide";
+import { HowYouDid } from "./TargetsDesk";
 
 const ROWS: { key: TargetKey; label: string; note: string; step: number; start: number; min: number; max: number; unit: string }[] = [
   { key: "kcal", label: "Calories", note: "per day, at most", step: 50, start: 2300, min: 1000, max: 6000, unit: "kcal" },
@@ -26,6 +28,10 @@ export function TargetsPage({ db, version, goals, onChanged }: { db: SqlDriver; 
   const [choosing, setChoosing] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  // Always rendered, so the computer layout can measure it before the targets load.
+  const box = useRef<HTMLDivElement>(null);
+  // The page sits beside the settings list, so it is narrower than a whole page: 40rem is enough for two columns.
+  const desk = useDesk(box, 640);
 
   useEffect(() => {
     void loadTargets(db, today()).then(setT);
@@ -43,7 +49,7 @@ export function TargetsPage({ db, version, goals, onChanged }: { db: SqlDriver; 
     }, wait);
   };
 
-  if (!t) return null;
+  if (!t) return <div ref={box} />;
   const p = (t.protein ?? 0) * 4;
   const c = (t.carbs ?? 0) * 4;
   const f = (t.fat ?? 0) * 9;
@@ -52,7 +58,7 @@ export function TargetsPage({ db, version, goals, onChanged }: { db: SqlDriver; 
   const set = ROWS.filter((r) => t[r.key] !== null);
   const unset = ROWS.filter((r) => t[r.key] === null);
   const note = (r: (typeof ROWS)[number]) => r.note.replace("per day", "a day").replace("per week", "a week");
-  return (
+  const page = (
     <div className="v-targets">
       {sum > 0 && (
         <section aria-label="Your macros">
@@ -171,6 +177,13 @@ export function TargetsPage({ db, version, goals, onChanged }: { db: SqlDriver; 
           {goals}
         </Sheet>
       )}
+    </div>
+  );
+  // On a computer (web canvas, You A): how the last 4 weeks went against these goals, beside them.
+  return (
+    <div ref={box} className={desk ? "v-desk-targets" : undefined}>
+      {page}
+      {desk && <HowYouDid db={db} version={version} targets={t} />}
     </div>
   );
 }
