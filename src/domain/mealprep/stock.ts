@@ -20,6 +20,8 @@ export interface BatchInfo {
   fridgeDays: number;
   freezerDays: number;
   thawHours: number;
+  /** Days a thawed portion keeps in the fridge, from the owner's setting; unset: the recipe's fridge days. */
+  thawedDays?: number | null;
 }
 
 export interface Move {
@@ -112,7 +114,7 @@ export function foldBatch(batch: BatchInfo, moves: Move[]): BatchStock {
         fridge.push({
           portions: n,
           readyAtMs: m.atMs + batch.thawHours * 3_600_000,
-          eatBy: addDays(m.localDay, thawDays(batch.thawHours) + batch.fridgeDays),
+          eatBy: addDays(m.localDay, thawDays(batch.thawHours) + (batch.thawedDays ?? batch.fridgeDays)),
           thawed: true,
         });
       }
