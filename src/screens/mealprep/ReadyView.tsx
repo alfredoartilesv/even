@@ -239,7 +239,14 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
           <DeskBars values={sumOf("proteinG")} labels={shortDays} label="Protein from meal prep each day" height={90} />
         </DeskCard>
         <DeskCard title="Portions left" note="fridge and freezer, by day">
-          <DeskLine values={leftBy.map((n) => Math.max(0, n))} labels={shortDays} label="Portions left after each day" fill height={90} />
+          <DeskLine
+            values={leftBy.map((n) => Math.max(0, n))}
+            labels={shortDays}
+            fmt={(v) => `${v} left`}
+            label="Portions left after each day"
+            fill
+            height={90}
+          />
         </DeskCard>
       </div>
     </div>

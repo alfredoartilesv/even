@@ -3014,3 +3014,55 @@ button.v-desk-line {
   flex: 0 0 360px;
   margin: 0;
 }
+
+/* Slide a finger along a chart to pick a point (ui/scrub.tsx): the range input lies over the
+   chart, invisible, so the chart stays what is seen and the finger moves the pick. */
+.v-scrub-wrap {
+  position: relative;
+}
+.v-scrub {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  /* Sideways is the pick; up and down still scroll the page. */
+  touch-action: pan-y;
+}
+.v-scrub-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--v-bg);
+  pointer-events: none;
+}
+.v-scrub-tip {
+  position: absolute;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Settings > Targets on a computer (You A): the goals, and the last 4 weeks beside them. */
+.v-desk-targets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.v-desk-did {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
