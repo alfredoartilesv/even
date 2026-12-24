@@ -154,7 +154,8 @@ export function Balance({
   const [pick, setPick] = useState<number | null>(null);
   // The slider spans the whole day, as the chart does, so the pick sits under the finger; past now it stays at now.
   const steps = 97;
-  const atMin = pick === null ? null : Math.min(endMin, pick * 15);
+  // Slid to now or past it, the chart shows the day so far again: no button needed to get back (the owner, 24 Dec 2026).
+  const atMin = pick === null || pick * 15 >= endMin ? null : pick * 15;
   const eatenAt = (m: number) => pts.reduce((v, p) => (p.minute <= m ? p.eaten : v), 0);
   const burnedAt = (m: number) => {
     if (burnedPts.length === 0) return null;
@@ -244,11 +245,6 @@ export function Balance({
           text={atMin === null ? undefined : `${clock(atMin)}: eaten ${int(shownEaten)}, burned ${shownBurned === null ? "unknown" : int(shownBurned)}`}
         />
       </div>
-      {atMin !== null && (
-        <button type="button" className="v-link" style={{ marginTop: 4 }} onClick={() => setPick(null)}>
-          {isToday ? "Back to now" : "Back to the whole day"}
-        </button>
-      )}
     </section>
   );
 }
