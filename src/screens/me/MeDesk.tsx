@@ -42,6 +42,20 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
   const spanRuns = runs.filter(inSpan);
   const spanKm = spanRuns.reduce((a, w) => a + km(w), 0);
   const label = period === "year" ? span.from.slice(0, 4) : fmtSpan(span.from, span.to);
+  // The total's bars: a year by month, 4 weeks by week, 7 days by day.
+  const kmOn = (d0: string, d1: string) => spanRuns.filter((w) => w.day >= d0 && w.day <= d1).reduce((a, w) => a + km(w), 0);
+  const spanBars =
+    period === "year"
+      ? { values: monthsOf(span.from.slice(0, 4)).map((m) => kmOn(`${m}-01`, `${m}-31`)), labels: MONTH_LETTERS }
+      : period === "28"
+        ? {
+            values: [0, 1, 2, 3].map((i) => kmOn(addDays(span.from, i * 7), addDays(span.from, i * 7 + 6))),
+            labels: [0, 1, 2, 3].map((i) => fmtDM(addDays(span.from, i * 7))),
+          }
+        : {
+            values: [0, 1, 2, 3, 4, 5, 6].map((i) => kmOn(addDays(span.from, i), addDays(span.from, i))),
+            labels: [0, 1, 2, 3, 4, 5, 6].map((i) => fmtWeekday(addDays(span.from, i)).slice(0, 1)),
+          };
   const weeks = weeklyVolume(runs, now, 12);
   const months = monthsOf(year);
   const byMonth = months.map((m) => yearRuns.filter((w) => w.day.startsWith(m)).reduce((a, w) => a + km(w), 0));
@@ -152,7 +166,7 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
           <span className="v-muted v-small">
             {spanRuns.length} {spanRuns.length === 1 ? "run" : "runs"}
           </span>
-          <DeskBars values={byMonth} labels={MONTH_LETTERS} label="Running distance each month this year" color="var(--v-good)" height={90} />
+          <DeskBars values={spanBars.values} labels={spanBars.labels} label={`Running distance in ${label}`} color="var(--v-good)" height={90} />
         </DeskCard>
         <DeskCard title="Records" note={year}>
           {(
@@ -218,7 +232,11 @@ export function WeightDesk({
           {latest ? latest.kg.toFixed(1) : "–"}
           <small> kg</small>
         </span>
-        {change !== null && <b className={change <= 0 ? "v-desk-good" : "v-desk-warn"}>{sign(Math.round(change * 10) / 10)} kg this year</b>}
+        {change !== null && (
+          <b className={change <= 0 ? "v-desk-good" : "v-desk-warn"}>
+            {sign(Math.round(change * 10) / 10)} kg {year === now.slice(0, 4) ? "this year" : `in ${label}`}
+          </b>
+        )}
         {toward !== null && goal !== null && first && latest && (
           <>
             <div className="v-desk-goalbar" aria-hidden>
@@ -249,7 +267,7 @@ export function WeightDesk({
             />
           )}
         </DeskCard>
-        <div className="v-desk-two">
+        <div className={year ? "v-desk-two" : undefined}>
           <DeskCard title="Weigh-ins">
             {all.slice(0, 8).map((w, i) => {
               const p = all[i + 1] ?? before;
