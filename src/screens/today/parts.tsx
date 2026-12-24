@@ -9,6 +9,7 @@ import { saveDayNote, SCALE, type DayNote } from "../../domain/journal/entries";
 import type { EnergySnapshot } from "../../domain/energy/snapshots";
 import { timeZone, today } from "../../ui/common";
 import { Chart, int, useSay } from "../../ui/kit";
+import { Scrub } from "../../ui/scrub";
 
 /** The pieces Today shows on the phone and on a computer alike: the ring, the macros, How are you, eaten against burned and the four lines from the watch. */
 
@@ -149,7 +150,25 @@ export function Balance({
           .map((p) => `L${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`)
           .join(" ")} Z`
       : "";
-  const bal = burnedK !== null ? eatenK - burnedK : null;
+  // A finger on the chart picks a time, every quarter of an hour (story S04).
+  const [pick, setPick] = useState<number | null>(null);
+  // The slider spans the whole day, as the chart does, so the pick sits under the finger; past now it stays at now.
+  const steps = 97;
+  const atMin = pick === null ? null : Math.min(endMin, pick * 15);
+  const eatenAt = (m: number) => pts.reduce((v, p) => (p.minute <= m ? p.eaten : v), 0);
+  const burnedAt = (m: number) => {
+    if (burnedPts.length === 0) return null;
+    const i = burnedPts.findIndex((p) => p[0] >= m);
+    if (i === -1) return burnedPts[burnedPts.length - 1][1];
+    if (i === 0) return burnedPts[0][1];
+    const [m0, k0] = burnedPts[i - 1];
+    const [m1, k1] = burnedPts[i];
+    return k0 + ((k1 - k0) * (m - m0)) / (m1 - m0 || 1);
+  };
+  const shownEaten = atMin === null ? eatenK : eatenAt(atMin);
+  const shownBurned = atMin === null ? burnedK : burnedAt(atMin);
+  const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const bal = shownBurned !== null ? shownEaten - shownBurned : null;
   // No dots where each sync left the burned line: the owner wants one continuous line (24 Dec 2026).
   return (
     <section aria-label="Eaten and burned" className="v-section">
@@ -157,7 +176,7 @@ export function Balance({
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <span className="v-bal-big">{bal === null ? "–" : signed(bal)}</span>
           <span className="v-muted" style={{ fontSize: 14 }}>
-            balance
+            {atMin === null ? "balance" : `balance at ${clock(atMin)}`}
           </span>
         </div>
         <div style={{ display: "flex", gap: 16 }}>
@@ -166,49 +185,70 @@ export function Balance({
               <i style={{ width: 9, height: 9, borderRadius: 2, background: "var(--v-food)" }} />
               Eaten
             </div>
-            <div className="v-bal-num">{int(eatenK)}</div>
+            <div className="v-bal-num">{int(shownEaten)}</div>
           </div>
           <div>
             <div className="v-bal-key">
               <i style={{ width: 12, height: 3, borderRadius: 2, background: "var(--v-blue)" }} />
               Burned
             </div>
-            <div className="v-bal-num">{burnedK === null ? "–" : int(burnedK)}</div>
+            <div className="v-bal-num">{shownBurned === null ? "–" : int(shownBurned)}</div>
           </div>
         </div>
       </div>
-      <Chart
-        w={W}
-        h={H + 16}
-        label={`Eaten ${int(eatenK)} kcal, burned ${burnedK === null ? "unknown" : int(burnedK)} kcal`}
-        style={{ marginTop: 8, overflow: "visible" }}
-      >
-        {gap && <path d={gap} fill="var(--v-blue)" fillOpacity="0.14" />}
-        <line x1="0" x2={W} y1={H} y2={H} stroke="var(--v-border)" strokeWidth="1" />
-        {target && (
-          <>
-            <line x1="0" x2={W} y1={y(target)} y2={y(target)} stroke="var(--v-ink)" strokeWidth="1" strokeDasharray="2 4" />
-            <text x="0" y={y(target) - 5} fontSize="11" fontWeight="600" fill="var(--v-ink)">
-              Target {int(target)}
+      <div className="v-scrub-wrap">
+        <Chart
+          w={W}
+          h={H + 16}
+          label={`Eaten ${int(eatenK)} kcal, burned ${burnedK === null ? "unknown" : int(burnedK)} kcal`}
+          style={{ marginTop: 8, overflow: "visible" }}
+        >
+          {gap && <path d={gap} fill="var(--v-blue)" fillOpacity="0.14" />}
+          <line x1="0" x2={W} y1={H} y2={H} stroke="var(--v-border)" strokeWidth="1" />
+          {target && (
+            <>
+              <line x1="0" x2={W} y1={y(target)} y2={y(target)} stroke="var(--v-ink)" strokeWidth="1" strokeDasharray="2 4" />
+              <text x="0" y={y(target) - 5} fontSize="11" fontWeight="600" fill="var(--v-ink)">
+                Target {int(target)}
+              </text>
+            </>
+          )}
+          {burnPath && <path d={burnPath} fill="none" stroke="var(--v-blue)" strokeWidth="2.5" strokeLinejoin="round" />}
+          {estimate !== null && lastBurn && (
+            <>
+              <line x1={x(lastBurn[0])} y1={y(lastBurn[1])} x2={W} y2={y(estimate)} stroke="var(--v-blue)" strokeWidth="2" strokeDasharray="3 3" />
+              <text x={W} y={y(estimate) - 7} textAnchor="end" fontSize="11" fill="var(--v-muted)">
+                est. {int(Math.round(estimate / 50) * 50)}
+              </text>
+            </>
+          )}
+          <path d={eatenPath} fill="none" stroke="var(--v-food)" strokeWidth="2.5" strokeLinejoin="round" />
+          {["00:00", "06:00", "12:00", "18:00", "24:00"].map((h, i) => (
+            <text key={h} x={(i * W) / 4} y={H + 13} fontSize="11" fill="var(--v-muted)" textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"}>
+              {h}
             </text>
-          </>
-        )}
-        {burnPath && <path d={burnPath} fill="none" stroke="var(--v-blue)" strokeWidth="2.5" strokeLinejoin="round" />}
-        {estimate !== null && lastBurn && (
-          <>
-            <line x1={x(lastBurn[0])} y1={y(lastBurn[1])} x2={W} y2={y(estimate)} stroke="var(--v-blue)" strokeWidth="2" strokeDasharray="3 3" />
-            <text x={W} y={y(estimate) - 7} textAnchor="end" fontSize="11" fill="var(--v-muted)">
-              est. {int(Math.round(estimate / 50) * 50)}
-            </text>
-          </>
-        )}
-        <path d={eatenPath} fill="none" stroke="var(--v-food)" strokeWidth="2.5" strokeLinejoin="round" />
-        {["00:00", "06:00", "12:00", "18:00", "24:00"].map((h, i) => (
-          <text key={h} x={(i * W) / 4} y={H + 13} fontSize="11" fill="var(--v-muted)" textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"}>
-            {h}
-          </text>
-        ))}
-      </Chart>
+          ))}
+          {atMin !== null && (
+            <>
+              <line x1={x(atMin)} x2={x(atMin)} y1="0" y2={H} stroke="var(--v-ink)" strokeWidth="1" />
+              <circle cx={x(atMin)} cy={y(shownEaten)} r="4" fill="var(--v-food)" stroke="var(--v-bg)" strokeWidth="1.5" />
+              {shownBurned !== null && <circle cx={x(atMin)} cy={y(shownBurned)} r="4" fill="var(--v-blue)" stroke="var(--v-bg)" strokeWidth="1.5" />}
+            </>
+          )}
+        </Chart>
+        <Scrub
+          steps={steps}
+          value={pick}
+          onChange={setPick}
+          label="Pick a time of the day"
+          text={atMin === null ? undefined : `${clock(atMin)}: eaten ${int(shownEaten)}, burned ${shownBurned === null ? "unknown" : int(shownBurned)}`}
+        />
+      </div>
+      {atMin !== null && (
+        <button type="button" className="v-link" style={{ marginTop: 4 }} onClick={() => setPick(null)}>
+          {isToday ? "Back to now" : "Back to the whole day"}
+        </button>
+      )}
     </section>
   );
 }
