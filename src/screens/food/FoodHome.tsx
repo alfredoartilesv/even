@@ -295,17 +295,22 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             changed();
             say("Removed", undo);
           }}
+          onSaved={(text, undo) =>
+            say(text, async () => {
+              await undo();
+              changed();
+            })
+          }
         />
       )}
       {searching && (
         <SearchSheet
           db={db}
           onClose={() => setSearching(false)}
-          onDay={(d) => {
+          onDay={(d, id) => {
+            // The day opens on that entry (story A09).
             setSearching(false);
-            setRange(null);
-            setPeriod("day");
-            setEnd(d);
+            toEntry(d, id);
           }}
         />
       )}
@@ -511,22 +516,26 @@ function EntrySheet({
   onClose,
   onChanged,
   onRemoved,
+  onSaved,
 }: {
   db: SqlDriver;
   item: Item;
   onClose: () => void;
   onChanged: () => void;
   onRemoved: (undo?: () => Promise<void>) => void;
+  /** After a change: what was done, and how to put it back (stories A04, A11: "with Undo"). */
+  onSaved: (text: string, undo: () => Promise<void>) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [when, setWhen] = useState(false);
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState(item.e.name);
-  const run = async (fn: () => Promise<void>) => {
+  const run = async (fn: () => Promise<void | { text: string; undo: () => Promise<void> }>) => {
     try {
-      await fn();
+      const done = await fn();
       setError(null);
       onChanged();
+      if (done) onSaved(done.text, done.undo);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save it");
     }
@@ -534,33 +543,39 @@ function EntrySheet({
   const tz = timeZone();
   const food = item.kind === "food" ? item.e : null;
   const drink = item.kind === "drink" ? item.e : null;
+  const putFood = (f: FoodEntry, atMs?: number) =>
+    updateFood(db, f.id, {
+      name: f.name,
+      meal: f.meal,
+      calories: f.calories,
+      proteinG: f.proteinG,
+      carbsG: f.carbsG,
+      fatG: f.fatG,
+      notes: f.notes,
+      atMs,
+      timeZone: tz,
+    });
   const saveFood = (patch: Partial<FoodEntry> & { atMs?: number }) =>
     run(async () => {
-      const f = { ...food!, ...patch };
-      await updateFood(db, f.id, {
-        name: f.name,
-        meal: f.meal,
-        calories: f.calories,
-        proteinG: f.proteinG,
-        carbsG: f.carbsG,
-        fatG: f.fatG,
-        notes: f.notes,
-        atMs: patch.atMs,
-        timeZone: tz,
-      });
+      const before = food!;
+      await putFood({ ...before, ...patch }, patch.atMs);
+      return { text: patch.atMs !== undefined ? "Moved" : "Saved", undo: () => putFood(before, before.eatenAtMs) };
+    });
+  const putDrink = (d: DrinkEntry, atMs: number) =>
+    updateDrink(db, d.id, {
+      name: d.name,
+      volumeMl: d.volumeMl,
+      abvPercent: d.abvPercent,
+      calories: d.kcal,
+      price: d.price,
+      atMs,
+      timeZone: tz,
     });
   const saveDrink = (patch: Partial<DrinkEntry> & { atMs?: number }) =>
     run(async () => {
-      const d = { ...drink!, ...patch };
-      await updateDrink(db, d.id, {
-        name: d.name,
-        volumeMl: d.volumeMl,
-        abvPercent: d.abvPercent,
-        calories: d.kcal,
-        price: d.price,
-        atMs: patch.atMs ?? d.drunkAtMs,
-        timeZone: tz,
-      });
+      const before = drink!;
+      await putDrink({ ...before, ...patch }, patch.atMs ?? before.drunkAtMs);
+      return { text: patch.atMs !== undefined ? "Moved" : "Saved", undo: () => putDrink(before, before.drunkAtMs) };
     });
   const atMs = food ? food.eatenAtMs : drink!.drunkAtMs;
   const day = food ? food.localDay : drink!.localDay;
@@ -665,7 +680,7 @@ function EntrySheet({
 }
 
 /** Food's search: everything logged, newest first; a result opens its day (2.0, Food notes). */
-function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => void; onDay: (day: string) => void }) {
+function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => void; onDay: (day: string, id: string) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<LoggedHit[] | null>(null);
   useEffect(() => {
@@ -693,7 +708,7 @@ function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => voi
         <ul className="v-list">
           {hits.map((h) => (
             <li key={`${h.kind}:${h.id}`}>
-              <button type="button" className="v-list-btn" style={{ gridTemplateColumns: "64px minmax(0,1fr) auto" }} onClick={() => onDay(h.day)}>
+              <button type="button" className="v-list-btn" style={{ gridTemplateColumns: "64px minmax(0,1fr) auto" }} onClick={() => onDay(h.day, h.id)}>
                 <span className="v-muted v-small">{fmtDM(h.day)}</span>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", color: h.kind === "drink" ? "var(--v-drink)" : undefined }}>{h.name}</span>
                 <b>{h.kcal === null ? "–" : int(h.kcal)}</b>

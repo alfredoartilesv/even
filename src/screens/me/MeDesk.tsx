@@ -164,7 +164,7 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
         <DeskCard title={period === "year" ? "Year" : period === "7" ? "7 days" : "4 weeks"} note={label}>
           <span className="v-desk-big">{spanKm >= 100 ? int(spanKm) : spanKm.toFixed(1)} km</span>
           <span className="v-muted v-small">
-            {spanRuns.length} {spanRuns.length === 1 ? "run" : "runs"}
+            {spanRuns.length} {spanRuns.length === 1 ? "run" : "runs"}, {fmtDur(spanRuns.reduce((t, w) => t + (w.durationS ?? 0), 0))}
           </span>
           <DeskBars values={spanBars.values} labels={spanBars.labels} label={`Running distance in ${label}`} color="var(--v-good)" height={90} />
         </DeskCard>

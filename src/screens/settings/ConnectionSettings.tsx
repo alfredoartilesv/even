@@ -341,7 +341,8 @@ function ClaudeCard({
       <section className="card">
         <ConnHead name="Claude" tone="info" status="Through Claude's own apps" note="On your Claude plan, with the connector below" />
         <p className="muted small">
-          Ask Claude about your data, or tell it what you ate, from Claude's own apps. What it may see and change is under Privacy and data.
+          Ask Claude about your data, or tell it what you ate, from Claude's own apps. What it may see is under Privacy and data; whether it may add, change or
+          delete entries is in Even on your computer, below.
         </p>
         {claude && claude.status !== "not_connected" && (
           <>

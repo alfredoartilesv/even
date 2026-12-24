@@ -28,3 +28,9 @@ export function backupIsDue(f: BackupFrequency, lastMs: number | null, nowMs: nu
   if (f === "never") return false;
   return lastMs === null || nowMs - lastMs >= EVERY[f] - 60 * 60_000;
 }
+
+/** When the next backup is due: now when there has been none, else the last one plus the frequency; null with Never. */
+export function nextBackupDue(f: BackupFrequency, lastMs: number | null, nowMs: number = Date.now()): number | null {
+  if (f === "never") return null;
+  return lastMs === null ? nowMs : lastMs + EVERY[f];
+}

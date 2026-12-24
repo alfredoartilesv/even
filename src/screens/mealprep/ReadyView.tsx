@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { SqlDriver } from "../../db/driver";
+import { addDays } from "../../core/tz";
 import { addMove, eatPortions, listMealPreps, loadStock, undoMove, type MealPrep, type StockEntry } from "../../domain/mealprep/mealPrep";
 import { addRecipeAsList, listItems, listLists } from "../../domain/mealprep/lists";
 import { formatQuantity, setShoppingChecked, type ShoppingItem } from "../../domain/mealprep/shopping";
@@ -119,7 +120,7 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-slot]");
     const [day, meal] = (el?.dataset.slot ?? "").split(":") as [string, PlanMeal];
     if (!day || (day === d.cell.day && meal === d.cell.meal)) return;
-    void act(`Moved to ${dayWord(day, now).toLowerCase()} ${meal}`, () => moveMeal(db, plan!, d.cell, { day, meal }));
+    void act(`Moved to ${day === now ? "today" : dayWord(day, now)} ${meal}`, () => moveMeal(db, plan!, d.cell, { day, meal }));
   };
 
   const tonight = plan.thaw.filter((t) => t.day === now);
@@ -527,6 +528,12 @@ function PortionSheet({
     const id = await addMove(db, { batchId: open.batchId, kind, fromLoc: open.frozen ? "freezer" : "fridge", portions: 1, timeZone: tz });
     return () => undoMove(db, id);
   };
+  // Thawed portions keep as many days as the recipe says, counted from the day they are ready (domain/mealprep/stock.ts), so say until when (story M16).
+  const thawText = () => {
+    if (!recipe) return "Thawing in the fridge";
+    const eatBy = addDays(today(), Math.ceil(recipe.thawHours / 24) + recipe.fridgeDays);
+    return `Thawing in the fridge, good until ${fmtWeekday(eatBy)} ${fmtDM(eatBy)}`;
+  };
   const c = open.cell;
   const kcal = recipe?.calories ?? null;
   const leaves = day && kcal !== null ? day.target - day.eaten - kcal : null;
@@ -609,7 +616,7 @@ function PortionSheet({
         <button
           type="button"
           className="v-btn-2"
-          onClick={() => act(open.frozen ? "Thawing in the fridge" : "Moved to the freezer", moveAndUndo(open.frozen ? "thaw" : "freeze"))}
+          onClick={() => act(open.frozen ? thawText() : "Moved to the freezer", moveAndUndo(open.frozen ? "thaw" : "freeze"))}
         >
           {open.frozen ? "Thaw in fridge" : "Freeze"}
         </button>

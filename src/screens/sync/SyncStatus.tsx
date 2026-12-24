@@ -4,6 +4,8 @@ import { Icon } from "../../ui/icons";
 import { fmtTime, Sheet, Svg } from "../../ui/kit";
 import type { LastSync } from "../../domain/sync/runSync";
 import { ago, freshness, markNoticeSeen, seenNotice, syncNotice } from "../../domain/sync/reminder";
+import { prepNotices, type PrepNotice } from "../../domain/mealprep/notices";
+import { today } from "../../ui/common";
 
 interface Props {
   status: LastSync | null;
@@ -46,11 +48,20 @@ export function SyncButton({ status, configured, syncing, nowMs, onSync, onSetup
  * 3 days); a tap opens the list with Try again, and marks it seen until the next one. The notice
  * stays listed until a sync works.
  */
-export function NotificationBell({ db, status, configured, syncing, nowMs, onSync }: Props & { db: SqlDriver | null }) {
+export function NotificationBell({ db, status, configured, syncing, nowMs, onSync, onPrep }: Props & { db: SqlDriver | null; onPrep?: () => void }) {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  const [prep, setPrep] = useState<PrepNotice[]>([]);
   const notice = syncNotice(status, configured, nowMs);
-  const fresh = notice !== null && seen !== undefined && seen !== notice.key;
+  // Every notice listed now, as one key: the dot comes back when something new joins the list.
+  const keys = [notice?.key, ...prep.map((p) => p.key)].filter(Boolean).join("|");
+  const count = (notice ? 1 : 0) + prep.length;
+  const fresh = keys !== "" && seen !== undefined && seen !== keys;
+
+  useEffect(() => {
+    // Portions about to go off (story S15), looked up again whenever the time moves on.
+    if (db) void prepNotices(db, today()).then(setPrep, () => setPrep([]));
+  }, [db, nowMs]);
 
   useEffect(() => {
     // The component gallery has no database: nothing is remembered there.
@@ -59,13 +70,13 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
   }, [db]);
 
   const show = () => {
-    if (notice && seen !== notice.key) {
-      setSeen(notice.key);
-      if (db) void markNoticeSeen(db, notice.key);
+    if (keys && seen !== keys) {
+      setSeen(keys);
+      if (db) void markNoticeSeen(db, keys);
     }
     setOpen(true);
   };
-  const label = fresh ? "Notifications, 1 new" : "Notifications";
+  const label = fresh ? `Notifications, ${count} new` : "Notifications";
   const lastOk = status?.lastOkMs ?? null;
   // As the canvas's bell (board MainBell): a sheet from the bottom, one item per notice with what
   // happened, how old the data is and the action; else when Garmin last synced. On a computer it is
@@ -76,15 +87,39 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
         {Svg.bell}
         {fresh && (
           <span className="v-badge" aria-hidden>
-            1
+            {count}
           </span>
         )}
       </button>
       {open && (
         <Sheet title="Notifications" side onClose={() => setOpen(false)}>
+          {(notice || prep.length > 0) && <h3 className="v-notice-group">Needs you</h3>}
+          {prep.map((p) => (
+            <div key={p.key} className="v-notice">
+              <div style={{ fontSize: 16, fontWeight: 600 }}>
+                {p.name} goes off {p.today ? "today" : "tomorrow"}
+              </div>
+              <div className="v-muted" style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45 }}>
+                {p.portions} {p.portions === 1 ? "portion" : "portions"} in the fridge. Eat {p.portions === 1 ? "it" : "them"} or freeze{" "}
+                {p.portions === 1 ? "it" : "them"} {p.today ? "today" : "by tomorrow"}.
+              </div>
+              {onPrep && (
+                <button
+                  type="button"
+                  className="v-btn v-small-btn"
+                  style={{ marginTop: 12 }}
+                  onClick={() => {
+                    setOpen(false);
+                    onPrep();
+                  }}
+                >
+                  Open Meal prep
+                </button>
+              )}
+            </div>
+          ))}
           {notice ? (
             <>
-              <h3 className="v-notice-group">Needs you</h3>
               <div className="v-notice">
                 <div style={{ fontSize: 16, fontWeight: 600 }}>{notice.title}</div>
                 <div className="v-muted" style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45 }}>
@@ -100,7 +135,11 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
             <>
               <h3 className="v-notice-group">Good to know</h3>
               <p className="v-notice v-muted" style={{ fontSize: 15 }}>
-                {configured && lastOk ? `Nothing new. Garmin synced at ${fmtTime(lastOk)}.` : "Nothing new."}
+                {configured && lastOk
+                  ? `${prep.length ? "Nothing else." : "Nothing new."} Garmin synced at ${fmtTime(lastOk)}.`
+                  : prep.length
+                    ? "Nothing else."
+                    : "Nothing new."}
               </p>
             </>
           )}

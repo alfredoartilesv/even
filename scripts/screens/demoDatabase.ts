@@ -205,7 +205,17 @@ async function seed(db: SqlDriver) {
 
   // Food: three meals most days for the last two weeks.
   const meals = [
-    { name: "Greek yogurt, oats and berries", meal: "breakfast", calories: 420, proteinG: 28, carbsG: 55, fatG: 9, hour: 8 },
+    // As Claude logs it through the connector: the note says how it got the numbers (story A02).
+    {
+      name: "Greek yogurt, oats and berries",
+      meal: "breakfast",
+      calories: 420,
+      proteinG: 28,
+      carbsG: 55,
+      fatG: 9,
+      hour: 8,
+      notes: "Logged by Claude: about 200 g Greek yogurt, 40 g oats and a handful of berries, from a usual bowl.",
+    },
     { name: "Chicken rice bowl", meal: "lunch", calories: 720, proteinG: 48, carbsG: 85, fatG: 18, hour: 14 },
     { name: "Salmon, potatoes and greens", meal: "dinner", calories: 680, proteinG: 42, carbsG: 50, fatG: 30, hour: 21 },
   ] as const;
@@ -223,6 +233,7 @@ async function seed(db: SqlDriver) {
         fatG: Math.round(m.fatG * f),
         atMs: dayStart(d) + m.hour * H,
         timeZone: tz,
+        notes: "notes" in m ? m.notes : null,
       });
     }
   }
