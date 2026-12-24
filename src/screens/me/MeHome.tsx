@@ -351,7 +351,7 @@ function WeightView({
   const t1 = Math.max(pts[pts.length - 1]?.atMs ?? 1, t0 + 1);
   const x = (t: number) => ((t - t0) / (t1 - t0)) * (W - 24) + 12;
   const y = (kg: number) => H - 8 - ((kg - lo) / (hi - lo || 1)) * (H - 28);
-  // A finger along the line picks the weigh-in nearest to it in time.
+  // A finger along the line picks the weigh-in nearest to it in time; slid to the end it is the latest again.
   const [pickAt, setPickAt] = useState<number | null>(null);
   const picked =
     pickAt === null || !pts.length
@@ -452,10 +452,7 @@ function WeightView({
           </div>
           {picked ? (
             <p className="v-muted" style={{ margin: "2px 0 10px", fontSize: 14 }}>
-              On {fmtWeekday(picked.day)} {fmtDM(picked.day)}.{" "}
-              <button type="button" className="v-link" onClick={() => setPickAt(null)}>
-                Back to the latest
-              </button>
+              On {fmtWeekday(picked.day)} {fmtDM(picked.day)}.
             </p>
           ) : (
             latest && (
