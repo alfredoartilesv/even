@@ -3053,3 +3053,16 @@ button.v-desk-line {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* Settings > Targets on a computer (You A): the goals, and the last 4 weeks beside them. */
+.v-desk-targets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.v-desk-did {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
