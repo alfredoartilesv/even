@@ -120,6 +120,19 @@ test("two devices that wrote different tables converge to the same synced rows",
   assert.deepEqual([da.rows.food_entries, da.rows.drink_entries], [1, 1]);
 });
 
+test("a table without updated_at (the burned-so-far snapshots) syncs, and the rest syncs with it (it used to stop every sync)", async () => {
+  const { a, b } = await twoDevices();
+  await a.db.run(
+    "INSERT INTO energy_snapshots (id, source, local_day, synced_at_ms, total_kcal, active_kcal, bmr_kcal, steps, created_at, origin_device_id) VALUES ('s', 'garmin', '2026-01-01', 5, 900, 300, 600, 4000, 5, 'a')",
+  );
+  await addFood(a, "f", "toast", 200, 1_000);
+  await a.sync(1_001);
+  await b.sync(1_002);
+  const [snap] = await b.db.all<{ n: number }>("SELECT COUNT(*) AS n FROM energy_snapshots");
+  assert.equal(Number(snap.n), 1);
+  assert.equal((await foods(b)).length, 1);
+});
+
 test("a full-size food photo syncs (it used to stop every sync)", async () => {
   const { a, b } = await twoDevices();
   const data = Buffer.alloc(1_500_000, 7).toString("base64"); // MAX_PHOTO_BYTES

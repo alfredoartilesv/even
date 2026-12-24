@@ -99,6 +99,8 @@ export interface LastSync {
   error: string | null;
   /** Last time any sync of this source succeeded, even if the latest attempt failed. */
   lastOkMs: number | null;
+  /** Set when what failed is the Even account's sync, not Garmin's, so the notice names the right one. */
+  account?: true;
 }
 
 export async function lastSync(db: SqlDriver, source: string): Promise<LastSync | null> {
@@ -145,6 +147,7 @@ export function combineSyncs(syncs: (LastSync | null)[]): LastSync | null {
     samplesWritten: s.reduce((t, x) => t + (x.samplesWritten ?? 0), 0),
     warnings: s.flatMap((x) => x.warnings),
     error: failed?.error ?? null,
+    ...(failed?.account ? { account: true as const } : {}),
     lastOkMs: oks.some((t) => t === null) ? null : Math.min(...(oks as number[])),
   };
 }
