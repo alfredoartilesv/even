@@ -8,7 +8,7 @@ import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries"
 import { timeZone, today } from "../../ui/common";
 import { listGoals } from "../../domain/me/goals";
 import { loadIdentity } from "../../domain/settings/profile";
-import { fmtDur, fmtPace, pace, RunCard } from "./runParts";
+import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
 import { ActivitiesDesk, WeightDesk } from "./MeDesk";
 import { useDesk } from "../../ui/wide";
 import { Chart, DateTimeSheet, Title, fmtDM, fmtMonth, fmtShort, fmtSpan, fmtTime, fmtWeekday, int, Seg, Sheet, Svg, useSay } from "../../ui/kit";
@@ -102,19 +102,6 @@ export function MeHome({
 
 // ---- Activities ----
 
-type APeriod = "7" | "28" | "year";
-
-/** The span a period covers, `back` steps before the latest (7 and 28 days end today, Year is the calendar year). */
-function aSpan(period: APeriod, back: number, now: string): { from: string; to: string } {
-  if (period === "year") {
-    const y = Number(now.slice(0, 4)) - back;
-    return { from: `${y}-01-01`, to: y === Number(now.slice(0, 4)) ? now : `${y}-12-31` };
-  }
-  const n = period === "7" ? 7 : 28;
-  const to = addDays(now, -n * back);
-  return { from: addDays(to, -(n - 1)), to };
-}
-
 const hm = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : `${Math.round(s / 60)} min`);
 
 /** This month dark, the one before lighter, older grey: the canvas's December, Late November, Before. */
@@ -179,25 +166,13 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   }
   return (
     <>
-      <Seg
-        label="Period"
-        items={[
-          { id: "7", label: "7 days" },
-          { id: "28", label: "4 weeks" },
-          { id: "year", label: "Year" },
-        ]}
-        value={period}
-        onChange={(p) => (setPeriod(p), setBack(0), setOpen(null))}
+      <PeriodBar
+        period={period}
+        label={label}
+        back={back}
+        onPeriod={(p) => (setPeriod(p), setBack(0), setOpen(null))}
+        onBack={(b) => (setBack(b), setOpen(null))}
       />
-      <div className="v-datebar">
-        <button type="button" className="v-icon-btn" aria-label="Back" onClick={() => (setBack(back + 1), setOpen(null))}>
-          {Svg.back}
-        </button>
-        <span className="v-date">{label}</span>
-        <button type="button" className="v-icon-btn" aria-label="Next" disabled={back === 0} onClick={() => (setBack(back - 1), setOpen(null))}>
-          {Svg.next}
-        </button>
-      </div>
       {list === null ? (
         <p className="v-empty">Loading</p>
       ) : runs.length === 0 ? (
@@ -332,7 +307,7 @@ function WeightView({
   version: number;
   adding: number;
   onChanged: () => void;
-  /** On a computer: Weight C (MeDesk), always the calendar year. */
+  /** On a computer: Weight C (MeDesk), for the month or year picked. */
   desk: boolean;
   onAdd: () => void;
 }) {
@@ -345,7 +320,7 @@ function WeightView({
   const [editing, setEditing] = useState<WeighIn | "new" | null>(null);
   const [local, setLocal] = useState(0);
   const now = today();
-  const span = desk ? wSpan("year", 0, now) : wSpan(period, back, now);
+  const span = wSpan(period, back, now);
   const load = useCallback(() => {
     void listWeighIns(db, span.from, span.to).then(setList);
     // The weigh-in before the span, so the first row also shows its change.
@@ -379,6 +354,37 @@ function WeightView({
   const label = period === "year" ? span.from.slice(0, 4) : fmtMonth(span.from.slice(0, 7));
   const rows = [...pts].reverse();
   const prevOf = (i: number) => rows[i + 1] ?? before;
+  const bar = (
+    <>
+      <Seg
+        label="Period"
+        items={[
+          { id: "month", label: "Month" },
+          { id: "year", label: "Year" },
+        ]}
+        value={period}
+        onChange={(p) => (setPeriod(p), setBack(0))}
+      />
+      <div className="v-datebar">
+        <button type="button" className="v-icon-btn" aria-label={period === "month" ? "Previous month" : "Previous year"} onClick={() => setBack(back + 1)}>
+          {Svg.back}
+        </button>
+        <span className="v-date">
+          {Svg.cal}
+          {label}
+        </span>
+        <button
+          type="button"
+          className="v-icon-btn"
+          aria-label={period === "month" ? "Next month" : "Next year"}
+          disabled={back === 0}
+          onClick={() => setBack(back - 1)}
+        >
+          {Svg.next}
+        </button>
+      </div>
+    </>
+  );
   const sheet = (
     <>
       {editing && (
@@ -424,39 +430,14 @@ function WeightView({
   if (desk)
     return (
       <>
-        <WeightDesk pts={pts} before={before} goal={goal} onAdd={onAdd} onEdit={setEditing} />
+        <div className="v-desk-period">{bar}</div>
+        <WeightDesk pts={pts} before={before} goal={goal} label={label} onAdd={onAdd} onEdit={setEditing} />
         {sheet}
       </>
     );
   return (
     <>
-      <Seg
-        label="Period"
-        items={[
-          { id: "month", label: "Month" },
-          { id: "year", label: "Year" },
-        ]}
-        value={period}
-        onChange={(p) => (setPeriod(p), setBack(0))}
-      />
-      <div className="v-datebar">
-        <button type="button" className="v-icon-btn" aria-label={period === "month" ? "Previous month" : "Previous year"} onClick={() => setBack(back + 1)}>
-          {Svg.back}
-        </button>
-        <span className="v-date">
-          {Svg.cal}
-          {label}
-        </span>
-        <button
-          type="button"
-          className="v-icon-btn"
-          aria-label={period === "month" ? "Next month" : "Next year"}
-          disabled={back === 0}
-          onClick={() => setBack(back - 1)}
-        >
-          {Svg.next}
-        </button>
-      </div>
+      {bar}
       <div className="v-cols v-cols-main">
         <section className="v-section v-col" aria-label="Weight">
           <div>

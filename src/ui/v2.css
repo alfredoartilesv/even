@@ -3001,3 +3001,16 @@ button.v-desk-line {
 .v-desk-recipe .v-portion-figs {
   display: none;
 }
+/* The period choice and its arrows on one line above the cards. */
+.v-desk-period {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.v-desk-period > .v-datebar {
+  margin: 0;
+}
+.v-desk-period > .v-seg {
+  flex: 0 0 360px;
+  margin: 0;
+}

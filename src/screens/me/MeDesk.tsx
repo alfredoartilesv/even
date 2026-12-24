@@ -6,8 +6,8 @@ import { SPORT_LABEL } from "../../domain/me/sports";
 import type { WeighIn } from "../../domain/me/weight";
 import { today } from "../../ui/common";
 import { DeskBars, DeskCard, DeskLine } from "../../ui/desk";
-import { Chart, fmtDM, fmtWeekday, int } from "../../ui/kit";
-import { fmtDur, fmtPace, pace, RunCard } from "./runParts";
+import { Chart, fmtDM, fmtSpan, fmtWeekday, int } from "../../ui/kit";
+import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
 
 /**
  * Activities and weight on a computer (web canvas, 24 Dec 2026: Activities C and Weight C). The
@@ -18,11 +18,17 @@ const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D
 const km = (w: Workout) => (w.distanceM ?? 0) / 1000;
 const monthsOf = (year: string) => MONTH_LETTERS.map((_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
 
-/** Activities C: every run as a dot, 12 weeks of distance, the latest sessions, the year and its records. */
+/**
+ * Activities C: every run of the time picked as a dot, its sessions and its total; 12 weeks of
+ * distance and the year's records stay put whatever is picked.
+ */
 export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number }) {
   const now = today();
   const year = now.slice(0, 4);
-  const from = [`${year}-01-01`, addDays(weekOf(now), -77)].sort()[0];
+  const [period, setPeriod] = useState<APeriod>("year");
+  const [back, setBack] = useState(0);
+  const span = aSpan(period, back, now);
+  const from = [`${year}-01-01`, addDays(weekOf(now), -77), span.from].sort()[0];
   const [list, setList] = useState<Workout[] | null>(null);
   const [open, setOpen] = useState<Workout | null>(null);
   useEffect(() => {
@@ -31,10 +37,14 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
   if (list === null) return <p className="v-empty">Loading</p>;
   const runs = list.filter((w) => w.sport === "running" && pace(w) !== null);
   const yearRuns = runs.filter((w) => w.day.startsWith(year));
+  const inSpan = (w: Workout) => w.day >= span.from && w.day <= span.to;
+  const shown = list.filter(inSpan);
+  const spanRuns = runs.filter(inSpan);
+  const spanKm = spanRuns.reduce((a, w) => a + km(w), 0);
+  const label = period === "year" ? span.from.slice(0, 4) : fmtSpan(span.from, span.to);
   const weeks = weeklyVolume(runs, now, 12);
   const months = monthsOf(year);
   const byMonth = months.map((m) => yearRuns.filter((w) => w.day.startsWith(m)).reduce((a, w) => a + km(w), 0));
-  const total = yearRuns.reduce((a, w) => a + km(w), 0);
   // Records of the year: the quickest pace over 5 km or more, the longest run, the most in a week and in a month.
   const fives = yearRuns.filter((w) => km(w) >= 5);
   const fastest = fives.reduce<Workout | null>((a, w) => (!a || pace(w)! < pace(a)! ? w : a), null);
@@ -47,7 +57,7 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
   // The scatter: distance across, pace up (faster higher), newer runs darker.
   const W = 520;
   const H = 230;
-  const dots = yearRuns.slice(0, 160);
+  const dots = spanRuns.slice(0, 160);
   const ks = dots.map(km);
   const ps = dots.map((w) => pace(w)!);
   const k0 = Math.min(...ks) - 0.5;
@@ -61,10 +71,19 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
 
   return (
     <div className="v-desk">
+      <div className="v-desk-period">
+        <PeriodBar
+          period={period}
+          label={label}
+          back={back}
+          onPeriod={(p) => (setPeriod(p), setBack(0), setOpen(null))}
+          onBack={(b) => (setBack(b), setOpen(null))}
+        />
+      </div>
       <div className="v-desk-two">
-        <DeskCard title="Every run" note={`${year}: distance across, faster higher, newer darker`}>
+        <DeskCard title="Every run" note={`${label}: distance across, faster higher, newer darker`}>
           {dots.length === 0 ? (
-            <p className="v-muted v-small">No runs this year.</p>
+            <p className="v-muted v-small">No runs in this time.</p>
           ) : (
             <Chart w={W} h={H} group label="Each dot is a run: higher is faster, further right is longer" style={{ width: "100%", height: "auto" }}>
               {dots.map((w) => {
@@ -102,7 +121,7 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
       <div className="v-desk-row3">
         <DeskCard title="Activities">
           {open && <RunCard w={open} onClose={() => setOpen(null)} />}
-          {list.slice(0, 6).map((w) => {
+          {shown.slice(0, 6).map((w) => {
             const p = pace(w);
             return (
               <button
@@ -126,12 +145,12 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
               </button>
             );
           })}
-          {list.length === 0 && <p className="v-muted v-small">No activities yet.</p>}
+          {shown.length === 0 && <p className="v-muted v-small">No activities in this time.</p>}
         </DeskCard>
-        <DeskCard title="Year" note={year}>
-          <span className="v-desk-big">{total >= 100 ? int(total) : total.toFixed(1)} km</span>
+        <DeskCard title={period === "year" ? "Year" : period === "7" ? "7 days" : "4 weeks"} note={label}>
+          <span className="v-desk-big">{spanKm >= 100 ? int(spanKm) : spanKm.toFixed(1)} km</span>
           <span className="v-muted v-small">
-            {yearRuns.length} {yearRuns.length === 1 ? "run" : "runs"}
+            {spanRuns.length} {spanRuns.length === 1 ? "run" : "runs"}
           </span>
           <DeskBars values={byMonth} labels={MONTH_LETTERS} label="Running distance each month this year" color="var(--v-good)" height={90} />
         </DeskCard>
@@ -160,23 +179,26 @@ export function WeightDesk({
   pts,
   before,
   goal,
+  label,
   onAdd,
   onEdit,
 }: {
-  /** This calendar year's weigh-ins, oldest first. */
+  /** The weigh-ins of the month or year picked, oldest first. */
   pts: WeighIn[];
+  /** That month or year, as the date bar names it. */
+  label: string;
   before: WeighIn | null;
   goal: number | null;
   onAdd: () => void;
   onEdit: (w: WeighIn) => void;
 }) {
   const now = today();
-  const year = now.slice(0, 4);
+  const year = label.length === 4 ? label : null;
   const latest = pts[pts.length - 1] ?? null;
   const first = pts[0] ?? null;
   const change = latest && first ? latest.kg - first.kg : null;
   const toward = latest && first && goal !== null && first.kg !== goal ? Math.max(0, Math.min(1, (first.kg - latest.kg) / (first.kg - goal))) : null;
-  const months = monthsOf(year);
+  const months = monthsOf(year ?? now.slice(0, 4));
   const avg = months.map((m) => {
     const ms = pts.filter((p) => p.day.startsWith(m));
     return ms.length ? ms.reduce((a, p) => a + p.kg, 0) / ms.length : null;
@@ -212,15 +234,15 @@ export function WeightDesk({
         </button>
       </div>
       <div className="v-desk-weight-main">
-        <DeskCard title="Weight" note={`kg, ${year}`}>
-          {avg.filter((v) => v !== null).length >= 3 ? (
+        <DeskCard title="Weight" note={`kg, ${label}`}>
+          {year && avg.filter((v) => v !== null).length >= 3 ? (
             <DeskLine values={avg} labels={MONTH_LETTERS} label={`Average weight each month of ${year}`} target={goal} fill height={200} />
           ) : (
             // A year only just begun: every weigh-in, until there are three months to average.
             <DeskLine
               values={pts.map((p) => p.kg)}
               labels={first && latest ? [fmtDM(first.day), fmtDM(latest.day)] : []}
-              label={`Every weigh-in of ${year}`}
+              label={`Every weigh-in of ${label}`}
               target={goal}
               fill
               height={200}
@@ -241,17 +263,19 @@ export function WeightDesk({
                 </button>
               );
             })}
-            {all.length === 0 && <p className="v-muted v-small">No weigh-ins this year.</p>}
+            {all.length === 0 && <p className="v-muted v-small">No weigh-ins in this time.</p>}
           </DeskCard>
-          <DeskCard title="Change a month" note="kg, first to last weigh-in">
-            <DeskBars
-              values={delta.map((d) => (d === null ? null : Math.abs(d)))}
-              colors={delta.map((d) => (d !== null && d > 0 ? "var(--v-over)" : "var(--v-good)"))}
-              labels={MONTH_LETTERS}
-              label="How much the weight moved each month, green down, orange up"
-              height={130}
-            />
-          </DeskCard>
+          {year && (
+            <DeskCard title="Change a month" note="kg, first to last weigh-in">
+              <DeskBars
+                values={delta.map((d) => (d === null ? null : Math.abs(d)))}
+                colors={delta.map((d) => (d !== null && d > 0 ? "var(--v-over)" : "var(--v-good)"))}
+                labels={MONTH_LETTERS}
+                label="How much the weight moved each month, green down, orange up"
+                height={130}
+              />
+            </DeskCard>
+          )}
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@ import { listDrinks } from "../../domain/alcohol/alcohol";
 import { metricDays } from "../../domain/metrics/queries";
 import { addDays } from "../../core/tz";
 import { today } from "../../ui/common";
-import { Title, fmtMonth, fmtShort, fmtWeekday, monthCells, Sheet, Svg, useSay } from "../../ui/kit";
+import { Seg, Title, fmtMonth, fmtShort, fmtWeekday, monthCells, Sheet, Svg, useSay } from "../../ui/kit";
 import { useDesk, useWide } from "../../ui/wide";
 import { DeskBars, DeskCard } from "../../ui/desk";
 
@@ -45,6 +45,8 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
   const page = useRef<HTMLDivElement>(null);
   const wide = useWide(page);
   const desk = useDesk(page);
+  // On a computer the year opens first (How I feel C); Month is the calendar the phone shows.
+  const [deskView, setDeskView] = useState<"month" | "year">("year");
   const from = addDays(`${month}-01`, -1);
   useEffect(() => {
     void listDayNotes(db, `${month}-01`, lastDay(month)).then((ns) => setNotes(new Map(ns.map((n) => [n.day, n]))));
@@ -295,7 +297,18 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
         </button>
         <Title>How I feel</Title>
       </div>
-      {desk ? (
+      {desk && (
+        <Seg
+          label="Show"
+          items={[
+            { id: "month", label: "Month" },
+            { id: "year", label: "Year" },
+          ]}
+          value={deskView}
+          onChange={setDeskView}
+        />
+      )}
+      {desk && deskView === "year" ? (
         yearDesk
       ) : wide ? (
         <div className="v-cols">
