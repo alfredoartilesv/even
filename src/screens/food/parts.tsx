@@ -15,13 +15,18 @@ export const KIND_COLOR: Record<MealKind, string> = {
   drink: "var(--v-drink)",
 };
 
-/** The day's total over the target, a bar that turns orange past it, and four figures under it. */
+/**
+ * The day's total over the target, a bar that turns orange past it, and four figures under it. An
+ * average also says how much of it was drinks; food is what is left of the rounded total, so the two always add up.
+ */
 export function FoodHead({
   total,
+  drinks = 0,
   target,
   macros,
 }: {
   total: number;
+  drinks?: number;
   target: number | null;
   macros: { name: string; v: number | null; goal: number | null; unit?: string }[];
 }) {
@@ -36,6 +41,11 @@ export function FoodHead({
           </span>
         )}
       </div>
+      {drinks > 0 && (
+        <div className="v-muted" style={{ marginTop: 6, fontSize: 14 }}>
+          Food {int(Math.round(total) - Math.round(drinks))}, drinks {int(drinks)}
+        </div>
+      )}
       <div className="v-food-bar" aria-hidden>
         <span style={{ width: `${(Math.min(total, target ?? total) / max) * 100}%`, background: "var(--v-ink)" }} />
         {target !== null && total > target && <span style={{ width: `${((total - target) / max) * 100}%`, marginLeft: 2, background: "var(--v-food)" }} />}

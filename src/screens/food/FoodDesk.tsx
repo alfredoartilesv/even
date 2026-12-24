@@ -29,11 +29,18 @@ const perDay = (ds: DayTotals[], k: "calories" | "proteinG" | "carbsG" | "fatG")
 
 function Head({ days, items, targets, drinksGoal, note }: Omit<Props, "onEntry"> & { note: string }) {
   const drinks = items.filter((x) => x.kind === "drink").length;
+  // As on the phone: the average on top counts drinks too, and says how much of it they were.
+  const sum = summarizeRange(
+    items,
+    days.map((d) => d.day),
+    false,
+  );
   return (
     <div className="v-desk-two" style={{ alignItems: "end" }}>
       <div>
         <FoodHead
-          total={perDay(days, "calories")}
+          total={sum.perDay}
+          drinks={sum.drinksPerDay}
           target={targets?.calories ?? null}
           macros={[
             { name: "Protein", v: perDay(days, "proteinG"), goal: targets?.proteinG ?? null },

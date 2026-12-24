@@ -16,6 +16,7 @@ import {
   SYNC_REMINDER_ID,
 } from "../src/domain/sync/reminder";
 import { migratedDb } from "./helpers";
+import { combineSyncs } from "../src/domain/sync/runSync";
 
 const H = 3_600_000;
 const D = 24 * H;
@@ -122,11 +123,16 @@ test("the bell's notice: a failed sync, or none for 3 days; each failure or stal
   assert.equal(syncNotice(failed, false, now), null, "no Garmin key: no notice");
   assert.deepEqual(syncNotice(failed, true, now), {
     key: `failed:${now - 600_000}`,
-    title: "Garmin sync failed",
+    title: "Garmin did not sync",
     detail: "Garmin did not answer",
     failed: true,
     atMs: now - 600_000,
   });
+  assert.equal(
+    syncNotice(combineSyncs([ok, { ...failed, error: "bad request", account: true }]), true, now)?.title,
+    "Your Even account did not sync",
+    "Garmin synced: a failure of the account's sync is not called Garmin's",
+  );
   const stale = { ...ok, startedMs: now - 4 * 86_400_000, lastOkMs: now - 4 * 86_400_000 };
   assert.equal(syncNotice(stale, true, now)?.title, "No Garmin sync for 4 days");
   assert.equal(syncNotice(stale, true, now)?.key, syncNotice(stale, true, now + 3_600_000)?.key, "the same stretch keeps its key, so a seen dot stays off");

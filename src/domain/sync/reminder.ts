@@ -121,7 +121,13 @@ export function syncNotice(status: LastSync | null, configured: boolean, nowMs: 
   if (!configured || !status) return null;
   const f = freshness(status.lastOkMs, nowMs);
   if (status.status === "error") {
-    return { key: `failed:${status.startedMs}`, title: "Garmin sync failed", detail: status.error, failed: true, atMs: status.startedMs };
+    return {
+      key: `failed:${status.startedMs}`,
+      title: status.account ? "Your Even account did not sync" : "Garmin did not sync",
+      detail: status.error,
+      failed: true,
+      atMs: status.startedMs,
+    };
   }
   if (f.state === "stale") {
     return { key: `stale:${f.lastOkMs}`, title: `No Garmin sync for ${days(f.ageMs)} days`, detail: null, failed: false, atMs: f.lastOkMs };

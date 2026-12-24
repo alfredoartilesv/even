@@ -78,5 +78,5 @@ export async function cloudSyncStatus(db: SqlDriver): Promise<LastSync | null> {
   const { at, error } = await lastCloudSync(db);
   if (at === null && error === null) return null;
   const ms = at ?? Date.now();
-  return { status: error ? "error" : "ok", startedMs: ms, finishedMs: ms, samplesWritten: null, warnings: [], error, lastOkMs: at };
+  return { status: error ? "error" : "ok", startedMs: ms, finishedMs: ms, samplesWritten: null, warnings: [], error, lastOkMs: at, account: true };
 }
