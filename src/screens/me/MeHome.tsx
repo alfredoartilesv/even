@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, localDateTimeToMs } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import { listWorkouts, type Workout } from "../../domain/me/workouts";
@@ -8,6 +8,9 @@ import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries"
 import { timeZone, today } from "../../ui/common";
 import { listGoals } from "../../domain/me/goals";
 import { loadIdentity } from "../../domain/settings/profile";
+import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
+import { ActivitiesDesk, WeightDesk } from "./MeDesk";
+import { useDesk } from "../../ui/wide";
 import { Chart, DateTimeSheet, Title, fmtDM, fmtMonth, fmtShort, fmtSpan, fmtTime, fmtWeekday, int, Seg, Sheet, Svg, useSay } from "../../ui/kit";
 
 /**
@@ -43,6 +46,8 @@ export function MeHome({
   const [tab, setTabState] = useState<MeTab>(stored);
   const [name, setName] = useState<string | null>(null);
   const [adding, setAdding] = useState(0);
+  const page = useRef<HTMLDivElement>(null);
+  const desk = useDesk(page);
   useEffect(() => {
     void loadIdentity(db).then((i) => setName(i.name));
   }, [db, version]);
@@ -55,7 +60,7 @@ export function MeHome({
     }
   };
   return (
-    <div className="v-page v-wide">
+    <div className="v-page v-wide" ref={page}>
       <header className="v-pagebar">
         <div className="v-head">
           {/* On a wide screen the side menu holds this page: no way back, and the page is named as the menu names it. */}
@@ -66,7 +71,7 @@ export function MeHome({
             <span className="narrow-only">{(name ?? accountName ?? "You").split(" ")[0]}</span>
             <span className="wide-only">Activities and weight</span>
           </Title>
-          {tab === "weight" && (
+          {tab === "weight" && !desk && (
             <button type="button" className="v-text-btn" style={{ marginLeft: "auto", marginRight: 0 }} onClick={() => setAdding((n) => n + 1)}>
               Add weight
             </button>
@@ -82,29 +87,20 @@ export function MeHome({
           onChange={setTab}
         />
       </header>
-      {tab === "activities" ? <Activities db={db} version={version} /> : <WeightView db={db} version={version} adding={adding} onChanged={onChanged} />}
+      {tab === "activities" ? (
+        desk ? (
+          <ActivitiesDesk db={db} version={version} />
+        ) : (
+          <Activities db={db} version={version} />
+        )
+      ) : (
+        <WeightView db={db} version={version} adding={adding} onChanged={onChanged} desk={desk} onAdd={() => setAdding((n) => n + 1)} />
+      )}
     </div>
   );
 }
 
 // ---- Activities ----
-
-type APeriod = "7" | "28" | "year";
-
-const pace = (w: Workout) => (w.distanceM && w.durationS && w.distanceM > 200 ? (w.movingS ?? w.durationS) / 60 / (w.distanceM / 1000) : null);
-const fmtPace = (minPerKm: number) => `${Math.floor(minPerKm)}:${String(Math.round((minPerKm % 1) * 60) % 60).padStart(2, "0")} /km`;
-const fmtDur = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")}` : `${Math.round(s / 60)} min`);
-
-/** The span a period covers, `back` steps before the latest (7 and 28 days end today, Year is the calendar year). */
-function aSpan(period: APeriod, back: number, now: string): { from: string; to: string } {
-  if (period === "year") {
-    const y = Number(now.slice(0, 4)) - back;
-    return { from: `${y}-01-01`, to: y === Number(now.slice(0, 4)) ? now : `${y}-12-31` };
-  }
-  const n = period === "7" ? 7 : 28;
-  const to = addDays(now, -n * back);
-  return { from: addDays(to, -(n - 1)), to };
-}
 
 const hm = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : `${Math.round(s / 60)} min`);
 
@@ -170,25 +166,13 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   }
   return (
     <>
-      <Seg
-        label="Period"
-        items={[
-          { id: "7", label: "7 days" },
-          { id: "28", label: "4 weeks" },
-          { id: "year", label: "Year" },
-        ]}
-        value={period}
-        onChange={(p) => (setPeriod(p), setBack(0), setOpen(null))}
+      <PeriodBar
+        period={period}
+        label={label}
+        back={back}
+        onPeriod={(p) => (setPeriod(p), setBack(0), setOpen(null))}
+        onBack={(b) => (setBack(b), setOpen(null))}
       />
-      <div className="v-datebar">
-        <button type="button" className="v-icon-btn" aria-label="Back" onClick={() => (setBack(back + 1), setOpen(null))}>
-          {Svg.back}
-        </button>
-        <span className="v-date">{label}</span>
-        <button type="button" className="v-icon-btn" aria-label="Next" disabled={back === 0} onClick={() => (setBack(back - 1), setOpen(null))}>
-          {Svg.next}
-        </button>
-      </div>
       {list === null ? (
         <p className="v-empty">Loading</p>
       ) : runs.length === 0 ? (
@@ -294,44 +278,6 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   );
 }
 
-/** A run tapped on the chart: everything about it, under the chart (canvas O07). */
-function RunCard({ w, onClose }: { w: Workout; onClose: () => void }) {
-  const p = pace(w);
-  return (
-    <section className="v-run-card" aria-label="The run">
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <b style={{ flex: 1, fontSize: 16 }}>
-          {fmtWeekday(w.day)} {fmtDM(w.day)}
-          {w.startMs ? `, ${fmtTime(w.startMs)}` : ""}
-        </b>
-        <button type="button" className="v-icon-btn" aria-label="Hide the run" onClick={onClose} style={{ marginRight: -10 }}>
-          {Svg.down}
-        </button>
-      </div>
-      <div className="v-run-figs">
-        <Tile label="Distance" v={w.distanceM !== null ? `${(w.distanceM / 1000).toFixed(2)} km` : "–"} />
-        <Tile label="Time" v={w.durationS !== null ? fmtDur(w.durationS) : "–"} />
-        <Tile label="Pace" v={p !== null ? fmtPace(p) : "–"} />
-        <Tile label="Calories" v={w.kcal !== null ? int(w.kcal) : "–"} />
-        <Tile label="Heart, avg, max" v={w.avgHr !== null ? `${int(w.avgHr)}${w.maxHr !== null ? `, ${int(w.maxHr)}` : ""}` : "–"} />
-        <Tile label="Climb" v={w.elevationM !== null ? `${int(w.elevationM)} m` : "–"} />
-      </div>
-      {(w.aerobicTe !== null || w.anaerobicTe !== null) && (
-        <p style={{ margin: "12px 0 0", paddingTop: 10, borderTop: "1px solid var(--v-track)", fontSize: 14 }}>
-          Aerobic {(w.aerobicTe ?? 0).toFixed(1)} and anaerobic {(w.anaerobicTe ?? 0).toFixed(1)} of 5
-        </p>
-      )}
-    </section>
-  );
-}
-
-const Tile = ({ label, v }: { label: string; v: string }) => (
-  <div className="v-tile">
-    <span>{label}</span>
-    <b>{v}</b>
-  </div>
-);
-
 // ---- Weight ----
 
 type WPeriod = "month" | "year";
@@ -349,7 +295,22 @@ function wSpan(period: WPeriod, back: number, now: string): { from: string; to: 
   return { from: `${m}-01`, to: back ? `${m}-${String(days).padStart(2, "0")}` : now };
 }
 
-function WeightView({ db, version, adding, onChanged }: { db: SqlDriver; version: number; adding: number; onChanged: () => void }) {
+function WeightView({
+  db,
+  version,
+  adding,
+  onChanged,
+  desk,
+  onAdd,
+}: {
+  db: SqlDriver;
+  version: number;
+  adding: number;
+  onChanged: () => void;
+  /** On a computer: Weight C (MeDesk), for the month or year picked. */
+  desk: boolean;
+  onAdd: () => void;
+}) {
   const say = useSay();
   const [period, setPeriod] = useState<WPeriod>("year");
   const [back, setBack] = useState(0);
@@ -393,7 +354,7 @@ function WeightView({ db, version, adding, onChanged }: { db: SqlDriver; version
   const label = period === "year" ? span.from.slice(0, 4) : fmtMonth(span.from.slice(0, 7));
   const rows = [...pts].reverse();
   const prevOf = (i: number) => rows[i + 1] ?? before;
-  return (
+  const bar = (
     <>
       <Seg
         label="Period"
@@ -422,6 +383,61 @@ function WeightView({ db, version, adding, onChanged }: { db: SqlDriver; version
           {Svg.next}
         </button>
       </div>
+    </>
+  );
+  const sheet = (
+    <>
+      {editing && (
+        <WeighInSheet
+          w={editing === "new" ? null : editing}
+          last={latest?.kg ?? before?.kg ?? null}
+          onClose={() => setEditing(null)}
+          onSave={async (kg, atMs) => {
+            const tz = timeZone();
+            if (editing === "new") {
+              const id = await addMeasurement(db, { kind: "weight", value: kg, unit: "kg", atMs, timeZone: tz });
+              say(`${kg.toFixed(1)} kg saved`, async () => {
+                await deleteMeasurement(db, id);
+                changed();
+              });
+            } else {
+              const u = await changeWeighIn(db, editing.key, { kg, atMs, timeZone: tz });
+              say("Saved", async () => {
+                await undoWeighInChange(db, u);
+                changed();
+              });
+            }
+            setEditing(null);
+            changed();
+          }}
+          onRemove={
+            editing === "new"
+              ? undefined
+              : async () => {
+                  const u = await changeWeighIn(db, editing.key, null);
+                  setEditing(null);
+                  changed();
+                  say("Removed", async () => {
+                    await undoWeighInChange(db, u);
+                    changed();
+                  });
+                }
+          }
+        />
+      )}
+    </>
+  );
+  if (desk)
+    return (
+      <>
+        <div className="v-desk-period">{bar}</div>
+        <WeightDesk pts={pts} before={before} goal={goal} label={label} onAdd={onAdd} onEdit={setEditing} />
+        {sheet}
+      </>
+    );
+  return (
+    <>
+      {bar}
       <div className="v-cols v-cols-main">
         <section className="v-section v-col" aria-label="Weight">
           <div>
@@ -497,44 +513,7 @@ function WeightView({ db, version, adding, onChanged }: { db: SqlDriver; version
           )}
         </section>
       </div>
-      {editing && (
-        <WeighInSheet
-          w={editing === "new" ? null : editing}
-          last={latest?.kg ?? before?.kg ?? null}
-          onClose={() => setEditing(null)}
-          onSave={async (kg, atMs) => {
-            const tz = timeZone();
-            if (editing === "new") {
-              const id = await addMeasurement(db, { kind: "weight", value: kg, unit: "kg", atMs, timeZone: tz });
-              say(`${kg.toFixed(1)} kg saved`, async () => {
-                await deleteMeasurement(db, id);
-                changed();
-              });
-            } else {
-              const u = await changeWeighIn(db, editing.key, { kg, atMs, timeZone: tz });
-              say("Saved", async () => {
-                await undoWeighInChange(db, u);
-                changed();
-              });
-            }
-            setEditing(null);
-            changed();
-          }}
-          onRemove={
-            editing === "new"
-              ? undefined
-              : async () => {
-                  const u = await changeWeighIn(db, editing.key, null);
-                  setEditing(null);
-                  changed();
-                  say("Removed", async () => {
-                    await undoWeighInChange(db, u);
-                    changed();
-                  });
-                }
-          }
-        />
-      )}
+      {sheet}
     </>
   );
 }

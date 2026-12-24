@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
-import { DEFAULT_MEAL_PREP, deleteBatch, deleteMealPrep, listMealPreps, logBatch, saveMealPrep, type MealPrep } from "../../domain/mealprep/mealPrep";
+import {
+  DEFAULT_MEAL_PREP,
+  deleteBatch,
+  deleteMealPrep,
+  listMealPreps,
+  loadStock,
+  logBatch,
+  saveMealPrep,
+  type MealPrep,
+} from "../../domain/mealprep/mealPrep";
 import { formatQuantity } from "../../domain/mealprep/shopping";
 import { addRecipeAsList } from "../../domain/mealprep/lists";
-import { failed, timeZone } from "../../ui/common";
+import { failed, timeZone, today } from "../../ui/common";
+import { DeskBars, DeskCard } from "../../ui/desk";
 import { int, Sheet, Svg, useSay } from "../../ui/kit";
 import { recipeColor } from "./ReadyView";
 
@@ -13,7 +23,11 @@ interface Props {
   onChanged: () => void;
   onShopping: () => void;
   onStock: () => void;
+  /** On a computer (web canvas, Recipes B): the list at the side and one recipe open beside it. */
+  desk?: boolean;
 }
+
+const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 /** "I cooked it" keeps this many in the fridge and freezes the rest; Change moves the split. */
 const FRIDGE_FIRST = 4;
@@ -24,13 +38,17 @@ const FRIDGE_FIRST = 4;
  * ingredients for a batch, Add to shopping and I cooked it. Add a recipe takes two steps: the
  * recipe, then its ingredients.
  */
-export function RecipesView({ db, version, onChanged, onShopping, onStock }: Props) {
+export function RecipesView({ db, version, onChanged, onShopping, onStock, desk = false }: Props) {
   const say = useSay();
   const [preps, setPreps] = useState<MealPrep[] | null>(null);
   const [open, setOpen] = useState<MealPrep | null>(null);
   const [form, setForm] = useState<MealPrep | "new" | null>(null);
   const [split, setSplit] = useState<{ batchId: string; prep: MealPrep; fridge: number } | null>(null);
-  const load = useCallback(async () => setPreps(await listMealPreps(db)), [db]);
+  const [cooked, setCooked] = useState<{ prep: string; day: string }[]>([]);
+  const load = useCallback(async () => {
+    setPreps(await listMealPreps(db));
+    if (desk) setCooked((await loadStock(db, { includeFinished: true })).map((s) => ({ prep: s.batch.mealPrepId, day: s.batch.localDay })));
+  }, [db, desk]);
   useEffect(() => {
     void load();
   }, [load, version]);
@@ -63,6 +81,96 @@ export function RecipesView({ db, version, onChanged, onShopping, onStock }: Pro
       );
     });
 
+  /** A recipe's figures, how it keeps, its ingredients, Add to shopping and I cooked it: in a sheet on a phone, beside the list on a computer. */
+  const detail = (p: MealPrep) => {
+    const onChange = () => (setForm(p), setOpen(null));
+    return (
+      <>
+        <div style={{ display: "flex", gap: 16, marginTop: -2 }}>
+          <button type="button" className="v-link" style={{ textDecoration: "underline" }} onClick={() => onChange()}>
+            Change
+          </button>
+          <button
+            type="button"
+            className="v-link"
+            style={{ textDecoration: "underline" }}
+            onClick={() =>
+              run(async () => {
+                const was = p;
+                await deleteMealPrep(db, was.id);
+                setOpen(null);
+                changed();
+                say(`${was.name} deleted`, async () => {
+                  const { id: _id, ...rest } = was;
+                  void _id;
+                  await saveMealPrep(db, { ...rest, ingredients: was.ingredients.map(({ id: _i, ...x }) => (void _i, x)) });
+                  changed();
+                });
+              })
+            }
+          >
+            Delete
+          </button>
+        </div>
+        <div className="v-portion-figs">
+          {(
+            [
+              ["Calories", p.calories, ""],
+              ["Protein", p.proteinG, " g"],
+              ["Carbs", p.carbsG, " g"],
+              ["Fat", p.fatG, " g"],
+            ] as const
+          ).map(([n, v, u]) => (
+            <div key={n}>
+              <div className="v-muted" style={{ fontSize: 12 }}>
+                {n}
+              </div>
+              <b style={{ fontSize: 16 }}>{v === null ? "–" : `${int(v)}${u}`}</b>
+            </div>
+          ))}
+        </div>
+        <p className="v-muted v-small" style={{ margin: "10px 0 0" }}>
+          Fridge {p.fridgeDays} days, freezer {p.freezerDays}. Thaws in {p.thawHours} h.
+        </p>
+        {p.ingredients.length > 0 && (
+          <>
+            <h3 className="v-h2" style={{ margin: "14px 0 4px" }}>
+              For {p.portions} portions
+            </h3>
+            <ul className="v-list">
+              {p.ingredients.map((g) => (
+                <li key={g.id} className="v-ingredient">
+                  <span>{g.name}</span>
+                  <span>{g.quantity === null ? "" : formatQuantity(g.quantity, g.unit)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="v-btns" style={{ marginTop: 14 }}>
+          <button
+            type="button"
+            className="v-btn-2"
+            onClick={() =>
+              run(async () => {
+                await addRecipeAsList(db, p.id);
+                setOpen(null);
+                changed();
+                onShopping();
+                say("Added to a shopping list");
+              })
+            }
+          >
+            Add to shopping
+          </button>
+          <button type="button" className="v-btn" onClick={() => void cook(p)}>
+            I cooked it
+          </button>
+        </div>
+      </>
+    );
+  };
+
   if (!preps) return null;
   if (form)
     return (
@@ -73,125 +181,113 @@ export function RecipesView({ db, version, onChanged, onShopping, onStock }: Pro
         onBack={() => setForm(null)}
       />
     );
+  const sel = desk ? (preps.find((p) => p.id === open?.id) ?? preps[0] ?? null) : null;
+  const year = today().slice(0, 4);
+  const cookedBy = (id: string) =>
+    MONTH_LETTERS.map((_, i) => cooked.filter((c) => c.prep === id && c.day.startsWith(`${year}-${String(i + 1).padStart(2, "0")}`)).length);
   return (
-    <section aria-label="Recipes">
-      <ul className="v-list" style={{ marginTop: 8 }}>
-        {preps.map((p, i) => (
-          <li key={p.id}>
-            <button type="button" className="v-recipe-card" onClick={() => setOpen(p)}>
-              <span className="v-recipe-title">
-                <i style={{ background: recipeColor(i).bg }} />
-                {p.name}
-              </span>
-              <span className="v-recipe-figs">
+    <section aria-label="Recipes" className={desk ? "v-desk-recipes" : undefined}>
+      {desk ? (
+        <>
+          <DeskCard title="Recipes">
+            {preps.map((p, i) => (
+              <button key={p.id} type="button" className="v-row-btn" aria-current={sel?.id === p.id ? "true" : undefined} onClick={() => setOpen(p)}>
+                <i className="v-key" style={{ background: recipeColor(i).bg }} />
+                <span className="v-grow">
+                  <b>{p.name}</b>
+                  <span className="v-muted v-small" style={{ display: "block" }}>
+                    {[p.calories !== null && `${int(p.calories)} kcal`, p.proteinG !== null && `${int(p.proteinG)} g protein`, `${p.portions} portions`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+              </button>
+            ))}
+            <button type="button" className="v-btn-2 v-wide" style={{ marginTop: 10 }} onClick={() => setForm("new")}>
+              Add a recipe
+            </button>
+          </DeskCard>
+          {sel ? (
+            <div className="v-desk-recipe">
+              <h2 className="v-desk-name">{sel.name}</h2>
+              <div className="v-desk-stats v-desk-stats-4">
                 {(
                   [
-                    ["Calories", p.calories, ""],
-                    ["Protein", p.proteinG, " g"],
-                    ["Carbs", p.carbsG, " g"],
-                    ["Fat", p.fatG, " g"],
+                    ["A portion", sel.calories === null ? "–" : `${int(sel.calories)} kcal`, ""],
+                    [
+                      "Protein",
+                      sel.proteinG === null ? "–" : `${int(sel.proteinG)} g`,
+                      sel.carbsG !== null && sel.fatG !== null ? `carbs ${int(sel.carbsG)} · fat ${int(sel.fatG)}` : "",
+                    ],
+                    ["Makes", `${sel.portions} portions`, ""],
+                    ["Keeps", `${sel.fridgeDays} days`, `fridge, or ${sel.freezerDays} in the freezer`],
                   ] as const
-                ).map(([n, v, u]) => (
-                  <span key={n}>
-                    <span className="v-muted" style={{ display: "block", fontSize: 11 }}>
-                      {n}
-                    </span>
-                    {v === null ? "–" : `${int(v)}${u}`}
-                  </span>
+                ).map(([l, v, sub]) => (
+                  <div key={l} className="v-desk-stat">
+                    <span className="v-muted">{l}</span>
+                    <b>{v}</b>
+                    {sub && <span className="v-muted v-small">{sub}</span>}
+                  </div>
                 ))}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="v-btn-2 v-wide" style={{ marginTop: 12 }} onClick={() => setForm("new")}>
-        Add a recipe
-      </button>
-
-      {open && (
-        <Sheet title={open.name} onClose={() => setOpen(null)}>
-          <div style={{ display: "flex", gap: 16, marginTop: -2 }}>
-            <button type="button" className="v-link" style={{ textDecoration: "underline" }} onClick={() => (setForm(open), setOpen(null))}>
-              Change
-            </button>
-            <button
-              type="button"
-              className="v-link"
-              style={{ textDecoration: "underline" }}
-              onClick={() =>
-                run(async () => {
-                  const was = open;
-                  await deleteMealPrep(db, was.id);
-                  setOpen(null);
-                  changed();
-                  say(`${was.name} deleted`, async () => {
-                    const { id: _id, ...rest } = was;
-                    void _id;
-                    await saveMealPrep(db, { ...rest, ingredients: was.ingredients.map(({ id: _i, ...x }) => (void _i, x)) });
-                    changed();
-                  });
-                })
-              }
-            >
-              Delete
-            </button>
-          </div>
-          <div className="v-portion-figs">
-            {(
-              [
-                ["Calories", open.calories, ""],
-                ["Protein", open.proteinG, " g"],
-                ["Carbs", open.carbsG, " g"],
-                ["Fat", open.fatG, " g"],
-              ] as const
-            ).map(([n, v, u]) => (
-              <div key={n}>
-                <div className="v-muted" style={{ fontSize: 12 }}>
-                  {n}
-                </div>
-                <b style={{ fontSize: 16 }}>{v === null ? "–" : `${int(v)}${u}`}</b>
               </div>
-            ))}
-          </div>
-          <p className="v-muted v-small" style={{ margin: "10px 0 0" }}>
-            Fridge {open.fridgeDays} days, freezer {open.freezerDays}. Thaws in {open.thawHours} h.
-          </p>
-          {open.ingredients.length > 0 && (
-            <>
-              <h3 className="v-h2" style={{ margin: "14px 0 4px" }}>
-                For {open.portions} portions
-              </h3>
-              <ul className="v-list">
-                {open.ingredients.map((g) => (
-                  <li key={g.id} className="v-ingredient">
-                    <span>{g.name}</span>
-                    <span>{g.quantity === null ? "" : formatQuantity(g.quantity, g.unit)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
+              <div className="v-desk-two">
+                <div className="v-desk-card">{detail(sel)}</div>
+                <DeskCard title="Cooked" note={`times a month, ${year}`}>
+                  <DeskBars
+                    values={cookedBy(sel.id)}
+                    labels={MONTH_LETTERS}
+                    label={`Times ${sel.name} was cooked each month`}
+                    color="var(--v-food)"
+                    height={110}
+                  />
+                </DeskCard>
+              </div>
+            </div>
+          ) : (
+            <p className="v-empty">No recipes yet.</p>
           )}
-          <div className="v-btns" style={{ marginTop: 14 }}>
-            <button
-              type="button"
-              className="v-btn-2"
-              onClick={() =>
-                run(async () => {
-                  await addRecipeAsList(db, open.id);
-                  setOpen(null);
-                  changed();
-                  onShopping();
-                  say("Added to a shopping list");
-                })
-              }
-            >
-              Add to shopping
-            </button>
-            <button type="button" className="v-btn" onClick={() => void cook(open)}>
-              I cooked it
-            </button>
-          </div>
-        </Sheet>
+        </>
+      ) : (
+        <>
+          <ul className="v-list" style={{ marginTop: 8 }}>
+            {preps.map((p, i) => (
+              <li key={p.id}>
+                <button type="button" className="v-recipe-card" onClick={() => setOpen(p)}>
+                  <span className="v-recipe-title">
+                    <i style={{ background: recipeColor(i).bg }} />
+                    {p.name}
+                  </span>
+                  <span className="v-recipe-figs">
+                    {(
+                      [
+                        ["Calories", p.calories, ""],
+                        ["Protein", p.proteinG, " g"],
+                        ["Carbs", p.carbsG, " g"],
+                        ["Fat", p.fatG, " g"],
+                      ] as const
+                    ).map(([n, v, u]) => (
+                      <span key={n}>
+                        <span className="v-muted" style={{ display: "block", fontSize: 11 }}>
+                          {n}
+                        </span>
+                        {v === null ? "–" : `${int(v)}${u}`}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="v-btn-2 v-wide" style={{ marginTop: 12 }} onClick={() => setForm("new")}>
+            Add a recipe
+          </button>
+
+          {open && !desk && (
+            <Sheet title={open.name} onClose={() => setOpen(null)}>
+              {detail(open)}
+            </Sheet>
+          )}
+        </>
       )}
 
       {split && (
