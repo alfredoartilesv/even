@@ -14,7 +14,7 @@ import { LogsScreen } from "../logs/LogsScreen";
 import { Avatar } from "../me/avatar";
 import { AboutSettings } from "./AboutSettings";
 import { ConnectionSettings } from "./ConnectionSettings";
-import { PrivacySettings } from "./PrivacySettings";
+import { askBackUp, PrivacySettings } from "./PrivacySettings";
 import { rememberAdmin, wasAdmin } from "../../domain/settings/adminFlag";
 import { ProfileSettings } from "./ProfileSettings";
 import { backupDue, useSettingsSummary } from "./summary";
@@ -123,6 +123,7 @@ export function SettingsScreen({
 }: Props) {
   const summary = useSettingsSummary(db, secrets, version);
   const [admin, setAdmin] = useState(false);
+
   // Whether to offer Admin: asked of the server once per connection and remembered, so offline the
   // menu shows what the server said last. Not connected, it is never shown.
   useEffect(() => {
@@ -202,7 +203,15 @@ export function SettingsScreen({
       {summary && backupDue(summary) && (
         <div className="v-backup-banner">
           <b>{summary.lastBackupMs ? "Last backup over a month ago" : "No backup yet"}</b>
-          <button type="button" className="v-btn" onClick={() => onPage("privacy")}>
+          <button
+            type="button"
+            className="v-btn"
+            onClick={() => {
+              // Privacy and data opens with the backup already started (story O09).
+              askBackUp();
+              onPage("privacy");
+            }}
+          >
             Back up
           </button>
         </div>

@@ -13,7 +13,7 @@ import { deviceFetch } from "../../platform/device";
 import { ALL_SCOPES, consentStatus, CONSENT_TEXT, recordConsent, type ConsentScope } from "../../domain/chat/consent";
 import { listDisclosures, type Disclosure } from "../../domain/chat/store";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
-import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
+import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, nextBackupDue, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadBackupPassword, saveBackupPassword, type SecretStore } from "../../domain/settings/secrets";
 import { Seg } from "../../ui/kit";
 
@@ -67,6 +67,15 @@ const daysAgo = (ms: number) => Math.round((Date.parse(`${today()}T00:00:00Z`) -
 
 /** What Claude may see and was sent, what is stored on this phone, and the encrypted backup. */
 /** session: the account this device syncs with, which keeps and owns its backups (null when not connected). */
+/**
+ * Settings' "No backup yet" banner asks for a backup, then opens this page: the page is mounted
+ * afresh, so the ask waits here rather than in Settings' state (story O09).
+ */
+let backUpAsked = false;
+export function askBackUp(): void {
+  backUpAsked = true;
+}
+
 export function PrivacySettings({
   db,
   secrets,
@@ -200,6 +209,13 @@ export function PrivacySettings({
   );
 }
 
+/** When the next backup is due, in plain words (story O26). */
+function nextText(ms: number | null): string {
+  if (ms === null || ms <= Date.now()) return "The next one is due now.";
+  const d = new Date(ms);
+  return `The next one is due ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}.`;
+}
+
 function Backup({
   db,
   secrets,
@@ -273,6 +289,15 @@ function Backup({
     setAfterPassword(true);
     setOpen("password");
   }
+
+  // Asked from the banner: go straight to the password (the first time) or the backup itself.
+  useEffect(() => {
+    if (!backUpAsked) return;
+    backUpAsked = false;
+    void backUpNow();
+    // Once, when the page opens from the banner.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function savePassword(e: FormEvent) {
     e.preventDefault();
@@ -349,6 +374,7 @@ function Backup({
               ? "Backs up by itself after a sync when one is due."
               : "Back up once to set the password, then it backs up by itself."
             : "When one is due, Settings says so."}
+        {freq !== "never" && ` ${nextText(nextBackupDue(freq, lastBackup))}`}
       </p>
       <div className="actions">
         <button type="button" onClick={() => void backUpNow()} disabled={busy}>
