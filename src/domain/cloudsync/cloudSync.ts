@@ -157,7 +157,9 @@ async function pushTable(db: SqlDriver, server: SyncTransport, keys: SyncKeys, t
       );
       const blob = await seal(keys, t.name, key, { c, v: c.map((k) => r[k] ?? null) });
       if (blob.length > MAX_BLOB_CHARS) report.tooLarge++;
-      else rows.push({ tbl: t.name, key, updatedAt: Number(r.updated_at), blob });
+      // A table whose rows are never edited (energy_snapshots) has no updated_at: its version is when it was made.
+      // Without this the version went up as null and the server refused the whole push.
+      else rows.push({ tbl: t.name, key, updatedAt: Number(r.updated_at ?? r.created_at ?? 0), blob });
     }
     for (const part of bySize(rows)) {
       const res = await server.push(part);
