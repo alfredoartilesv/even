@@ -1885,7 +1885,8 @@ button.v-year-tile {
   gap: 8px;
   margin-top: 14px;
 }
-.v-portion-plan {
+.v-portion-plan,
+.v-thawed-days {
   display: flex;
   justify-content: space-between;
   align-items: center;

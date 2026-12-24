@@ -369,6 +369,7 @@ export async function loadStock(db: SqlDriver, opts: { tag?: string | null; batc
     )
   ).map(toMove);
   const tags = await tagsByPrep(db, [...new Set(batches.map((b) => b.meal_prep_id))]);
+  const thawedDays = await getThawedDays(db);
 
   return batches.map((b) => {
     const info: BatchInfo = {
@@ -382,6 +383,7 @@ export async function loadStock(db: SqlDriver, opts: { tag?: string | null; batc
       fridgeDays: b.fridge_days,
       freezerDays: b.freezer_days,
       thawHours: b.thaw_hours,
+      thawedDays,
     };
     const own = moves.filter((m) => m.batchId === b.id);
     return { ...foldBatch(info, own), lastMove: own.at(-1) ?? null };
@@ -525,4 +527,21 @@ export async function getPortionsPerDay(db: SqlDriver, tag?: string | null): Pro
 export async function setPortionsPerDay(db: SqlDriver, n: number, tag?: string | null, nowMs: number = Date.now()): Promise<void> {
   await setSetting(db, perDayKey(tag), String(posInt(n, "Portions per day", 0)), nowMs);
   log.debug("portions per day set", { tag: tag ?? null, n });
+}
+
+const THAWED_DAYS_KEY = "meal_prep.thawed_days";
+
+/**
+ * Days a thawed portion keeps in the fridge once it is ready, one setting for every recipe (story M14).
+ * Null until the owner sets it: then a thawed portion keeps as long as the recipe's fridge days.
+ */
+export async function getThawedDays(db: SqlDriver): Promise<number | null> {
+  const raw = await getSetting(db, THAWED_DAYS_KEY);
+  const v = raw ? Number(raw) : NaN;
+  return Number.isInteger(v) && v >= 1 ? v : null;
+}
+
+export async function setThawedDays(db: SqlDriver, n: number | null, nowMs: number = Date.now()): Promise<void> {
+  await setSetting(db, THAWED_DAYS_KEY, n === null ? "" : String(posInt(n, "Days once thawed")), nowMs);
+  log.debug("thawed days set", { n });
 }

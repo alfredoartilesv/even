@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { addDays } from "../../core/tz";
-import { addMove, eatPortions, listMealPreps, loadStock, undoMove, type MealPrep, type StockEntry } from "../../domain/mealprep/mealPrep";
+import {
+  addMove,
+  eatPortions,
+  getThawedDays,
+  listMealPreps,
+  loadStock,
+  setThawedDays,
+  undoMove,
+  type MealPrep,
+  type StockEntry,
+} from "../../domain/mealprep/mealPrep";
 import { addRecipeAsList, listItems, listLists } from "../../domain/mealprep/lists";
 import { formatQuantity, setShoppingChecked, type ShoppingItem } from "../../domain/mealprep/shopping";
 import type { FivePlan, PlanCell, PlanMeal, SparePortion } from "../../domain/mealprep/plan";
@@ -11,6 +21,7 @@ import { listDrinks } from "../../domain/alcohol/alcohol";
 import { failed, timeZone, today } from "../../ui/common";
 import { fmtDM, fmtWeekday, int, Sheet, Svg, useSay } from "../../ui/kit";
 import { DeskBars, DeskCard, DeskLine } from "../../ui/desk";
+import { Stepper } from "../../ui/controls";
 
 interface Props {
   db: SqlDriver;
@@ -523,15 +534,20 @@ function PortionSheet({
       setDay({ eaten: (n[0]?.calories ?? 0) + drinks.reduce((s, x) => s + x.kcal, 0), target: t.calories });
     });
   }, [db]);
+  const [thawedDays, setThawed] = useState<number | null>(null);
+  useEffect(() => {
+    if (open.frozen) void getThawedDays(db).then(setThawed);
+  }, [db, open.frozen]);
+  const keeps = thawedDays ?? recipe?.fridgeDays ?? 1;
   const tz = timeZone();
   const moveAndUndo = (kind: "freeze" | "thaw" | "discard") => async () => {
     const id = await addMove(db, { batchId: open.batchId, kind, fromLoc: open.frozen ? "freezer" : "fridge", portions: 1, timeZone: tz });
     return () => undoMove(db, id);
   };
-  // Thawed portions keep as many days as the recipe says, counted from the day they are ready (domain/mealprep/stock.ts), so say until when (story M16).
+  // Thawed portions keep the days set below (the recipe's fridge days until the owner sets them), counted from the day they are ready (domain/mealprep/stock.ts), so say until when (stories M14, M16).
   const thawText = () => {
     if (!recipe) return "Thawing in the fridge";
-    const eatBy = addDays(today(), Math.ceil(recipe.thawHours / 24) + recipe.fridgeDays);
+    const eatBy = addDays(today(), Math.ceil(recipe.thawHours / 24) + keeps);
     return `Thawing in the fridge, good until ${fmtWeekday(eatBy)} ${fmtDM(eatBy)}`;
   };
   const c = open.cell;
@@ -624,6 +640,25 @@ function PortionSheet({
           Throw away
         </button>
       </div>
+      {open.frozen && (
+        <div className="v-thawed-days">
+          <div>
+            <div>Once thawed, keeps</div>
+            <div className="v-muted v-small">For every recipe</div>
+          </div>
+          <Stepper
+            label="Days a thawed portion keeps"
+            value={keeps}
+            min={1}
+            max={7}
+            format={(n) => `${n} ${n === 1 ? "day" : "days"}`}
+            onChange={(n) => {
+              setThawed(n);
+              void setThawedDays(db, n);
+            }}
+          />
+        </div>
+      )}
     </Sheet>
   );
 }
