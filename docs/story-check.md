@@ -39,6 +39,7 @@ Profile, About and the account pages (X3 to X5) still show the 1.x screens.
 | F7 | New drink form: Name; Calories and When side by side; Price, € (no ml or alcohol) **Fixed.** | A06 |
 | F8 | New food form: Name; Calories and When; Protein, Carbs, Fat **Fixed.** | A12 |
 | F9 | Year in Food (the owner, 24 Dec: Food was missing its year): the calendar year from the first entry, month by month; a month tapped opens on its own; drinks week by week **Fixed.** | A10 |
+| F10 | 7 days, 4 weeks and Year: the average on top counted food alone while the rows under it, and the target line across them, counted drinks too; now both count drinks, with "Food 1,993, drinks 121" under the figure **Fixed.** | A08–A10 |
 
 ## Meal prep (M03–M19): rebuild to the canvas
 

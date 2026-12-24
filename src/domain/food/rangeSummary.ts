@@ -44,6 +44,10 @@ export interface TopFood {
 }
 
 export interface RangeSummary {
+  /** Calories a day, food and drinks, averaged over the days shown: what the target and the rows below are measured on. */
+  perDay: number;
+  /** The drinks' part of perDay. */
+  drinksPerDay: number;
   /** Calories a day by meal, averaged over the days shown, in MEAL_ORDER. */
   byMeal: { kind: MealKind; perDay: number }[];
   /** 4 weeks: each week's calories a day, split by meal. */
@@ -118,12 +122,15 @@ export function summarizeRange(items: RangeItem[], days: string[], weekly: boole
     })
     .sort((a, b) => b.kcal - a.kcal);
   const drinkDays = new Set(drinkItems.map((x) => x.day));
+  const drinkKcal = drinkItems.reduce((a, x) => a + x.kcal, 0);
   return {
+    perDay: items.reduce((a, x) => a + x.kcal, 0) / n,
+    drinksPerDay: drinkKcal / n,
     byMeal: perKind(items, n),
     weeks,
     drinks,
     daysWithout: days.filter((d) => !drinkDays.has(d)).length,
-    drinkKcal: drinkItems.reduce((a, x) => a + x.kcal, 0),
+    drinkKcal,
     top,
   };
 }
