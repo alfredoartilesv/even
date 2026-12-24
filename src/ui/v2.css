@@ -969,6 +969,12 @@ body {
   .v-pagebar .v-head {
     flex: 1 0 auto;
   }
+  /* The owner's call (web canvas, S06): sync, the bell and the gear sit right after the name, not
+     pushed to the far end of the row. */
+  .v-pagebar .v-head h1 {
+    flex: 0 1 auto;
+    margin-right: 8px;
+  }
   .v-pagebar .v-seg {
     margin-top: 0;
     flex: 1 1 18rem;
