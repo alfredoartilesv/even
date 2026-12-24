@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import type { Choice } from "../../ui/layout";
 import { RecipesView } from "./RecipesView";
 import { ShoppingLists } from "./ShoppingLists";
 import { Seg, Title } from "../../ui/kit";
 import { ReadyView } from "./ReadyView";
+import { useDesk } from "../../ui/wide";
 
 export type MealPrepView = "plan" | "recipes" | "shopping";
 
@@ -38,18 +39,24 @@ export function MealPrepScreen({ db, view, onView, version, onChanged }: Props) 
     onChanged();
   };
   const v = version + local;
+  const page = useRef<HTMLElement>(null);
+  const desk = useDesk(page);
 
   return (
-    <section className="v-page v-wide">
+    <section className="v-page v-wide" ref={page}>
       <header className="v-pagebar">
         <div className="v-head">
           <Title>Meal prep</Title>
         </div>
         <Seg items={MEAL_PREP_VIEWS} value={view} onChange={onView} label="Meal prep views" />
       </header>
-      {view === "plan" && <ReadyView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} />}
-      {view === "recipes" && <RecipesView db={db} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("plan")} />}
-      {view === "shopping" && <ShoppingLists db={db} version={v} onChanged={changed} />}
+      {view === "plan" && (
+        <ReadyView db={db} version={v} onChanged={changed} onRecipes={() => onView("recipes")} onShopping={() => onView("shopping")} desk={desk} />
+      )}
+      {view === "recipes" && (
+        <RecipesView db={db} version={v} onChanged={changed} onShopping={() => onView("shopping")} onStock={() => onView("plan")} desk={desk} />
+      )}
+      {view === "shopping" && <ShoppingLists db={db} version={v} onChanged={changed} desk={desk} />}
     </section>
   );
 }
