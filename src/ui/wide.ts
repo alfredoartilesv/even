@@ -18,3 +18,26 @@ export function useWide(ref: RefObject<HTMLElement | null>): boolean {
   }, [ref]);
   return wide;
 }
+
+/** The window width (64rem) from which the web app shows its side menu; web.css says the same. */
+const DESK_MQ = "(min-width: 64rem)";
+
+/**
+ * Whether a page lays out for a computer: wide enough for its columns, inside the web app's frame,
+ * in a window as wide as the side menu needs. The phone app has no frame, so it keeps its own
+ * layout on any screen (the owner's call, 24 Dec 2026: the desk layouts must not change the app).
+ */
+export function useDesk(ref: RefObject<HTMLElement | null>): boolean {
+  const wide = useWide(ref);
+  const [inFrame, setInFrame] = useState(false);
+  const [big, setBig] = useState(() => typeof matchMedia !== "undefined" && matchMedia(DESK_MQ).matches);
+  useEffect(() => {
+    setInFrame(!!ref.current?.closest(".app-frame"));
+    if (typeof matchMedia === "undefined") return;
+    const mq = matchMedia(DESK_MQ);
+    const on = () => setBig(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [ref]);
+  return wide && inFrame && big;
+}

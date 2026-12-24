@@ -307,6 +307,10 @@
   --v-danger: #c92a2a;
   --v-on-danger: #ffffff;
   --v-warn: #b45309;
+  /* The computer layouts: a day over its target, on target, sleep. */
+  --v-over: #a3360b;
+  --v-good: #2f7d4f;
+  --v-sleep: #6b4fd8;
   --v-scrim: rgba(20, 24, 31, 0.45);
   --v-frozen: #1c5fd4;
   --v-meal-breakfast: #fbd9c3;
@@ -347,6 +351,9 @@
     --v-band: #4a5563;
     --v-danger: #ff7b7b;
     --v-warn: #f5a524;
+    --v-over: #ff8a5c;
+    --v-good: #5cc98a;
+    --v-sleep: #a593f0;
     --v-scrim: rgba(0, 0, 0, 0.6);
     --v-frozen: #6a9df7;
     --v-meal-breakfast: #5a3a26;
@@ -372,6 +379,9 @@
   --v-band: #4a5563;
   --v-danger: #ff7b7b;
   --v-warn: #f5a524;
+  --v-over: #ff8a5c;
+  --v-good: #5cc98a;
+  --v-sleep: #a593f0;
   --v-scrim: rgba(0, 0, 0, 0.6);
   --v-frozen: #6a9df7;
 }

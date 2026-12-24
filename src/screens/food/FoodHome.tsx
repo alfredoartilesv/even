@@ -33,9 +33,11 @@ import {
   Svg,
   useSay,
 } from "../../ui/kit";
-import { useWide } from "../../ui/wide";
+import { useDesk, useWide } from "../../ui/wide";
 import { loadTargets } from "../../domain/me/targets";
 import { AddFood } from "./AddFood";
+import { FoodHead, KIND_COLOR, TopFoods } from "./parts";
+import { FoodWeekDesk, FoodWeeksDesk, FoodYearDesk } from "./FoodDesk";
 import { MEAL_NAME, MEAL_ORDER, summarizeRange, type MealKind, type RangeItem } from "../../domain/food/rangeSummary";
 import { searchLogged, type LoggedHit } from "../../domain/food/search";
 
@@ -66,6 +68,8 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const page = useRef<HTMLDivElement>(null);
   // On a computer the add panel sits beside the day, so the Add button would open what is already there.
   const wide = useWide(page);
+  // On a computer in the web app, 7 days, 4 weeks and Year have their own layouts (web canvas, 24 Dec 2026).
+  const desk = useDesk(page);
   const [searching, setSearching] = useState(false);
   // Drinks over the 7 days up to the day shown, against the weekly limit (the canvas's Drinks/wk).
   const [weekDrinks, setWeekDrinks] = useState<number | null>(null);
@@ -146,6 +150,12 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
   const first = period === "year" && !range && rangeItems.length ? rangeItems.reduce((a, x) => (x.day < a ? x.day : a), rangeItems[0].day) : null;
   const shownDays = first ? days.filter((d) => d.day >= first) : days;
   const label = period === "day" ? fmtDay(from) : period === "year" && !range ? from.slice(0, 4) : fmtSpan(from, to);
+  const toEntry = (d: string, id: string) => {
+    setRange(null);
+    setPeriod("day");
+    setEnd(d);
+    setOpen(id);
+  };
   const openItem = items.find((i) => i.e.id === open) ?? null;
   const addTitle = `Add to ${period !== "day" || from === now ? "today" : `${fmtWeekday(from)} ${fmtDM(from)}`}`;
   const added = (text: string, undo: () => Promise<void>) => {
@@ -250,6 +260,14 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             </section>
           </div>
         </div>
+      ) : desk ? (
+        period === "year" && !range ? (
+          <FoodYearDesk days={shownDays} items={rangeItems} targets={targets} drinksGoal={drinksGoal} onEntry={toEntry} year={from.slice(0, 4)} />
+        ) : period === "7" || days.length <= 10 ? (
+          <FoodWeekDesk days={shownDays} items={rangeItems} targets={targets} drinksGoal={drinksGoal} onEntry={toEntry} />
+        ) : (
+          <FoodWeeksDesk days={shownDays} items={rangeItems} targets={targets} drinksGoal={drinksGoal} onEntry={toEntry} />
+        )
       ) : (
         <RangeFood
           days={shownDays}
@@ -262,12 +280,7 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             setPeriod("28");
             setRange({ from: a, to: b });
           }}
-          onEntry={(d, id) => {
-            setRange(null);
-            setPeriod("day");
-            setEnd(d);
-            setOpen(id);
-          }}
+          onEntry={toEntry}
         />
       )}
       {openItem && (
@@ -345,8 +358,6 @@ function RangeFood({
   onMonth?: (from: string, to: string) => void;
   onEntry: (day: string, id: string) => void;
 }) {
-  const [openTop, setOpenTop] = useState<string | null>(null);
-  const [many, setMany] = useState(false);
   const dayList = days.map((d) => d.day);
   const s = summarizeRange(items, dayList, weekly, byMonth);
   const n = Math.max(1, days.length);
@@ -357,7 +368,6 @@ function RangeFood({
     1,
     s.byMeal.reduce((a, m) => a + m.perDay, 0),
   );
-  const top = s.top.slice(0, many ? 15 : 5);
   const wMax = Math.max(target ?? 0, ...s.weeks.map((w) => w.perDay), 1) * 1.04;
   const dMax = Math.max(6, ...s.drinks.map((x) => x.count));
   const spentAll = s.drinks.reduce((a, x) => a + x.spent, 0);
@@ -486,68 +496,11 @@ function RangeFood({
             {s.daysWithout} days without, {int(s.drinkKcal)} kcal
           </p>
         </section>
-        <section aria-label="What added the most" className="v-section">
-          <h2 className="v-h2" style={{ margin: "0 0 4px" }}>
-            What added the most
-          </h2>
-          {top.map((t) => (
-            <div key={t.key}>
-              <button type="button" className="v-top-btn" aria-expanded={openTop === t.key} onClick={() => setOpenTop(openTop === t.key ? null : t.key)}>
-                <span className="v-top-grid">
-                  <span className="v-top-name">{t.name}</span>
-                  <b>{int(t.kcal)}</b>
-                  <span className="v-muted v-top-sub">
-                    {t.times > 1 ? `${t.times} times, ${int(t.kcal / t.times)} each` : "Once"}
-                    {t.drink ? (t.spent ? `, €${t.spent.toFixed(2)}` : "") : t.proteinEach !== null ? `, ${int(t.proteinEach)} g protein` : ""}
-                    {t.times > 1 ? ", last " : ", "}
-                    {fmtDM(t.last)}
-                  </span>
-                  <span className="v-muted" style={{ fontSize: 13, textAlign: "right" }}>
-                    {Math.round(t.share * 100)}%
-                  </span>
-                </span>
-                <span className="v-top-bar">
-                  <span style={{ width: `${(t.kcal / Math.max(1, s.top[0].kcal)) * 100}%`, background: t.drink ? "var(--v-drink)" : "var(--v-food)" }} />
-                </span>
-              </button>
-              {openTop === t.key && (
-                <div style={{ paddingBottom: 10 }}>
-                  {t.each.map((e) => (
-                    <button key={e.id} type="button" className="v-top-each" onClick={() => onEntry(e.day, e.id)}>
-                      <span>
-                        {fmtWeekday(e.day)} {fmtDM(e.day)}, {fmtTime(e.atMs)}
-                      </span>
-                      <span className="v-muted" style={{ fontSize: 13 }}>
-                        {MEAL_NAME[e.kind].replace("Drinks", "Drink").replace("Snacks", "Snack")}
-                      </span>
-                      <span>{int(e.kcal)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-          {s.top.length > 5 && (
-            <button type="button" className="v-link" style={{ minHeight: 44, textDecoration: "underline" }} onClick={() => setMany(!many)}>
-              {many ? "Show 5" : `Show ${Math.min(15, s.top.length)}`}
-            </button>
-          )}
-        </section>
+        <TopFoods top={s.top} onEntry={onEntry} />
       </div>
     </div>
   );
 }
-
-// Meal colours by kind, for the range views.
-const KIND_COLOR: Record<MealKind, string> = {
-  breakfast: "var(--v-meal-breakfast)",
-  prep: "var(--v-meal-prep)",
-  lunch: "var(--v-food)",
-  snack: "var(--v-meal-snack)",
-  dinner: "var(--v-meal-dinner)",
-  other: "var(--v-band)",
-  drink: "var(--v-drink)",
-};
 
 const hhmm = (ms: number) => fmtTime(ms);
 
@@ -749,56 +702,6 @@ function SearchSheet({ db, onClose, onDay }: { db: SqlDriver; onClose: () => voi
         </ul>
       )}
     </Sheet>
-  );
-}
-
-/** The day's total over the target, a bar that turns orange past it, and four figures under it. */
-function FoodHead({
-  total,
-  target,
-  macros,
-}: {
-  total: number;
-  target: number | null;
-  macros: { name: string; v: number | null; goal: number | null; unit?: string }[];
-}) {
-  const max = Math.max(target ?? 0, total, 1);
-  return (
-    <>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span className="v-food-big">{int(total)}</span>
-        {target !== null && (
-          <span className="v-muted" style={{ fontSize: 20, fontWeight: 500 }}>
-            / {int(target)}
-          </span>
-        )}
-      </div>
-      <div className="v-food-bar" aria-hidden>
-        <span style={{ width: `${(Math.min(total, target ?? total) / max) * 100}%`, background: "var(--v-ink)" }} />
-        {target !== null && total > target && <span style={{ width: `${((total - target) / max) * 100}%`, marginLeft: 2, background: "var(--v-food)" }} />}
-      </div>
-      <div className="v-food-macros">
-        {macros.map((m) => (
-          <div key={m.name}>
-            <div className="v-muted" style={{ fontSize: 12 }}>
-              {m.name}
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>
-              {m.v === null ? "–" : int(m.v)}
-              {m.goal !== null && (
-                <span className="v-muted" style={{ fontSize: 12, fontWeight: 500 }}>
-                  {" "}
-                  / {int(m.goal)}
-                </span>
-              )}
-            </div>
-            <div className="v-avg-bar">
-              <i style={{ width: `${m.goal && m.v !== null ? Math.min(100, (m.v / m.goal) * 100) : 0}%` }} />
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
   );
 }
 
