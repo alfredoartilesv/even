@@ -58,10 +58,14 @@ export function MeHome({
     <div className="v-page v-wide">
       <header className="v-pagebar">
         <div className="v-head">
-          <button type="button" className="v-icon-btn" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
+          {/* On a wide screen the side menu holds this page: no way back, and the page is named as the menu names it. */}
+          <button type="button" className="v-icon-btn narrow-only" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
             {Svg.back}
           </button>
-          <Title>{(name ?? accountName ?? "You").split(" ")[0]}</Title>
+          <Title>
+            <span className="narrow-only">{(name ?? accountName ?? "You").split(" ")[0]}</span>
+            <span className="wide-only">Activities and weight</span>
+          </Title>
           {tab === "weight" && (
             <button type="button" className="v-text-btn" style={{ marginLeft: "auto", marginRight: 0 }} onClick={() => setAdding((n) => n + 1)}>
               Add weight
