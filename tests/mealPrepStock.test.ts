@@ -152,3 +152,12 @@ test("plan: says which batch is eaten each day, from the fridge or thawed, and w
     ],
   );
 });
+
+test("a thawed portion keeps the days set for thawed portions, and the recipe's fridge days when none are set", () => {
+  const moves = () => [move("freeze", 2, COOKED + H, "2026-10-20"), move("thaw", 1, COOKED + 48 * H, "2026-10-22")];
+  const thawed = (s: ReturnType<typeof foldBatch>) => s.fridge.find((l) => l.thawed)?.eatBy;
+  // Thaw on the 22nd, ready on the 23rd (24 h), then the days it keeps.
+  assert.equal(thawed(foldBatch(batch({ portions: 2 }), moves())), "2026-10-27");
+  assert.equal(thawed(foldBatch(batch({ portions: 2, thawedDays: null }), moves())), "2026-10-27");
+  assert.equal(thawed(foldBatch(batch({ portions: 2, thawedDays: 1 }), moves())), "2026-10-24");
+});
