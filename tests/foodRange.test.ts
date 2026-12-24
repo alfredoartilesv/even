@@ -41,7 +41,7 @@ test("what added the most counts a food under its base name, biggest first", () 
 test("drinks go per day in 7 days and per week in 4 weeks, with the days without", () => {
   const xs = [item({ kind: "drink", name: "Beer", price: 2, day: "2026-12-02" }), item({ kind: "drink", name: "Beer", price: 3, day: "2026-12-09" })];
   const week = summarizeRange(xs, days.slice(0, 7), false);
-  assert.deepEqual(week.drinks, [{ from: "2026-12-02", to: "2026-12-02", count: 1, spent: 2 }]);
+  assert.deepEqual(week.drinks, [{ from: "2026-12-02", to: "2026-12-02", days: 1, count: 1, spent: 2 }]);
   assert.equal(week.daysWithout, 6);
   const month = summarizeRange(xs, days, true);
   assert.deepEqual(
@@ -53,7 +53,7 @@ test("drinks go per day in 7 days and per week in 4 weeks, with the days without
   );
 });
 
-test("a year reads month by month, a day's average each, while drinks stay week by week", () => {
+test("a year reads month by month, a day's average each, drinks month by month too", () => {
   const year = [...Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`), ...days];
   const s = summarizeRange(
     [item({ day: "2026-11-10", kcal: 3000 }), item({ day: "2026-12-02", kcal: 1400 }), item({ kind: "drink", day: "2026-12-03", kcal: 150 })],
@@ -68,9 +68,11 @@ test("a year reads month by month, a day's average each, while drinks stay week 
       ["2026-12-01", "2026-12-14", (1400 + 150) / 14],
     ],
   );
-  assert.equal(s.drinks.length, Math.ceil(year.length / 7));
-  assert.equal(
-    s.drinks.reduce((a, d) => a + d.count, 0),
-    1,
+  assert.deepEqual(
+    s.drinks.map((d) => [d.from, d.days, d.count]),
+    [
+      ["2026-11-01", 30, 0],
+      ["2026-12-01", 14, 1],
+    ],
   );
 });

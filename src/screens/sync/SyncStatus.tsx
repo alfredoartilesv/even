@@ -83,7 +83,7 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
         <Sheet title="Notifications" onClose={() => setOpen(false)}>
           {notice ? (
             <div className="v-notice">
-              <div style={{ fontSize: 16, fontWeight: 600 }}>{notice.failed ? "Garmin did not sync" : notice.title}</div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{notice.title}</div>
               <div className="v-muted" style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45 }}>
                 {notice.detail ? `${notice.detail} ` : ""}
                 {lastOk ? `Last data: ${fmtTime(lastOk)}.` : `${ago(Math.max(0, nowMs - notice.atMs))}.`}

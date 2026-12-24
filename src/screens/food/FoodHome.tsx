@@ -456,21 +456,21 @@ function RangeFood({
         <section aria-label="Drinks" className="v-section">
           <div className="v-h-row">
             <h2 className="v-h2" style={{ margin: 0 }}>
-              {weekly ? "Drinks a week" : "Days with drinks"}
+              {byMonth ? "Drinks a month" : weekly ? "Drinks a week" : "Days with drinks"}
             </h2>
             <span className="v-muted v-small">
-              {drinksGoal !== null ? `Limit ${drinksGoal}. ` : ""}
+              {drinksGoal !== null ? `Limit ${drinksGoal}${byMonth ? " a week" : ""}. ` : ""}
               {spentAll > 0 ? "Spent" : ""}
             </span>
           </div>
           {s.drinks.map((x) => {
-            // Within the limit in light, over it in dark; in 7 days the limit runs over the week.
-            const limit = drinksGoal ?? Infinity;
+            // Within the limit in light, over it in dark; in 7 days the limit runs over the week, and a month gets its weeks' worth.
+            const limit = drinksGoal === null ? Infinity : byMonth ? (drinksGoal * x.days) / 7 : drinksGoal;
             const before = s.drinks.filter((y) => y.from < x.from).reduce((t, y) => t + y.count, 0);
             const inside = weekly ? Math.min(x.count, limit) : Math.max(0, Math.min(x.count, limit - before));
             return (
               <div key={x.from} className="v-drink-row">
-                <span>{weekly ? fmtDM(x.from) : `${fmtWeekday(x.from)} ${Number(x.from.slice(8))}`}</span>
+                <span>{byMonth ? fmtMonth(x.from.slice(0, 7)).slice(0, 3) : weekly ? fmtDM(x.from) : `${fmtWeekday(x.from)} ${Number(x.from.slice(8))}`}</span>
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span className="v-drink-bar" style={{ width: `${(x.count / dMax) * 84}%` }}>
                     <span style={{ width: `${(inside / Math.max(1, x.count)) * 100}%` }} />
