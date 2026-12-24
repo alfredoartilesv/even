@@ -11,6 +11,7 @@ import { loadIdentity } from "../../domain/settings/profile";
 import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
 import { ActivitiesDesk, WeightDesk } from "./MeDesk";
 import { useDesk } from "../../ui/wide";
+import { Scrub } from "../../ui/scrub";
 import { Chart, DateTimeSheet, Title, fmtDM, fmtMonth, fmtShort, fmtSpan, fmtTime, fmtWeekday, int, Seg, Sheet, Svg, useSay } from "../../ui/kit";
 
 /**
@@ -350,6 +351,12 @@ function WeightView({
   const t1 = Math.max(pts[pts.length - 1]?.atMs ?? 1, t0 + 1);
   const x = (t: number) => ((t - t0) / (t1 - t0)) * (W - 24) + 12;
   const y = (kg: number) => H - 8 - ((kg - lo) / (hi - lo || 1)) * (H - 28);
+  // A finger along the line picks the weigh-in nearest to it in time.
+  const [pickAt, setPickAt] = useState<number | null>(null);
+  const picked =
+    pickAt === null || !pts.length
+      ? null
+      : pts.reduce((a, p) => (Math.abs(p.atMs - (t0 + (pickAt / 100) * (t1 - t0))) < Math.abs(a.atMs - (t0 + (pickAt / 100) * (t1 - t0))) ? p : a), pts[0]);
   const latest = pts[pts.length - 1];
   const label = period === "year" ? span.from.slice(0, 4) : fmtMonth(span.from.slice(0, 7));
   const rows = [...pts].reverse();
@@ -441,44 +448,65 @@ function WeightView({
       <div className="v-cols v-cols-main">
         <section className="v-section v-col" aria-label="Weight">
           <div>
-            <span className="v-big">{latest ? latest.kg.toFixed(1) : "–"}</span> kg
+            <span className="v-big">{picked ? picked.kg.toFixed(1) : latest ? latest.kg.toFixed(1) : "–"}</span> kg
           </div>
-          {latest && (
+          {picked ? (
             <p className="v-muted" style={{ margin: "2px 0 10px", fontSize: 14 }}>
-              On {fmtDM(latest.day)}.{goal !== null && Math.abs(latest.kg - goal) >= 0.05 ? ` ${Math.abs(latest.kg - goal).toFixed(1)} kg to ${int(goal)}` : ""}
+              On {fmtWeekday(picked.day)} {fmtDM(picked.day)}.{" "}
+              <button type="button" className="v-link" onClick={() => setPickAt(null)}>
+                Back to the latest
+              </button>
             </p>
+          ) : (
+            latest && (
+              <p className="v-muted" style={{ margin: "2px 0 10px", fontSize: 14 }}>
+                On {fmtDM(latest.day)}.
+                {goal !== null && Math.abs(latest.kg - goal) >= 0.05 ? ` ${Math.abs(latest.kg - goal).toFixed(1)} kg to ${int(goal)}` : ""}
+              </p>
+            )
           )}
           {pts.length > 0 && (
             <>
-              <Chart w={W} h={H} label={`Weight from ${pts[0].kg.toFixed(1)} to ${latest!.kg.toFixed(1)} kg`}>
-                {goal !== null && (
-                  <>
-                    <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} stroke="var(--v-ink)" strokeDasharray="2 4" strokeWidth="1.5" />
-                    <text x="0" y={y(goal) - 5} fontSize="10" fill="var(--v-ink)">
-                      Goal {int(goal)} kg
+              <div className="v-scrub-wrap">
+                <Chart w={W} h={H} label={`Weight from ${pts[0].kg.toFixed(1)} to ${latest!.kg.toFixed(1)} kg`}>
+                  {picked && <line x1={x(picked.atMs)} x2={x(picked.atMs)} y1="0" y2={H} stroke="var(--v-ink)" strokeWidth="1" />}
+                  {picked && <circle cx={x(picked.atMs)} cy={y(picked.kg)} r="6" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
+                  {goal !== null && (
+                    <>
+                      <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} stroke="var(--v-ink)" strokeDasharray="2 4" strokeWidth="1.5" />
+                      <text x="0" y={y(goal) - 5} fontSize="10" fill="var(--v-ink)">
+                        Goal {int(goal)} kg
+                      </text>
+                    </>
+                  )}
+                  <path
+                    d={pts.map((p, i) => `${i ? "L" : "M"}${x(p.atMs).toFixed(1)},${y(p.kg).toFixed(1)}`).join(" ")}
+                    fill="none"
+                    stroke="var(--v-ink)"
+                    strokeWidth="2"
+                  />
+                  {pts.map((p) => (
+                    <circle key={p.key} cx={x(p.atMs)} cy={y(p.kg)} r="3.5" fill="var(--v-ink)" />
+                  ))}
+                  {hiP && (
+                    <text x={Math.min(Math.max(x(hiP.atMs), 12), W - 12)} y={y(hiP.kg) - 8} fontSize="10" textAnchor="middle" fill="var(--v-ink)">
+                      {hiP.kg.toFixed(1)}
                     </text>
-                  </>
-                )}
-                <path
-                  d={pts.map((p, i) => `${i ? "L" : "M"}${x(p.atMs).toFixed(1)},${y(p.kg).toFixed(1)}`).join(" ")}
-                  fill="none"
-                  stroke="var(--v-ink)"
-                  strokeWidth="2"
+                  )}
+                  {loP && loP !== hiP && (
+                    <text x={Math.min(Math.max(x(loP.atMs), 12), W - 12)} y={y(loP.kg) - 8} fontSize="10" textAnchor="middle" fill="var(--v-ink)">
+                      {loP.kg.toFixed(1)}
+                    </text>
+                  )}
+                </Chart>
+                <Scrub
+                  steps={101}
+                  value={pickAt}
+                  onChange={setPickAt}
+                  label="Pick a weigh-in on the line"
+                  text={picked ? `${fmtDM(picked.day)}: ${picked.kg.toFixed(1)} kg` : undefined}
                 />
-                {pts.map((p) => (
-                  <circle key={p.key} cx={x(p.atMs)} cy={y(p.kg)} r="3.5" fill="var(--v-ink)" />
-                ))}
-                {hiP && (
-                  <text x={Math.min(Math.max(x(hiP.atMs), 12), W - 12)} y={y(hiP.kg) - 8} fontSize="10" textAnchor="middle" fill="var(--v-ink)">
-                    {hiP.kg.toFixed(1)}
-                  </text>
-                )}
-                {loP && loP !== hiP && (
-                  <text x={Math.min(Math.max(x(loP.atMs), 12), W - 12)} y={y(loP.kg) - 8} fontSize="10" textAnchor="middle" fill="var(--v-ink)">
-                    {loP.kg.toFixed(1)}
-                  </text>
-                )}
-              </Chart>
+              </div>
               <div className="v-muted v-small" style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
                 <span>{fmtDM(pts[0].day)}</span>
                 <span>{latest!.day === now ? "Today" : fmtDM(latest!.day)}</span>

@@ -266,6 +266,7 @@ export function DayDesk({
           <DeskLine
             values={along(d, "bodyBatteryHigh", week)}
             labels={week.map(letter)}
+            names={week.map((w) => fmtShort(w))}
             label="Body Battery, the last 7 days"
             color="var(--v-good)"
             fill
@@ -515,6 +516,8 @@ export function WeeksDesk({ d }: { d: Dashboard }) {
           <DeskLine
             values={d.days.map((x) => x.eatenKcal)}
             labels={labels.filter((_, i) => i % 4 === 0)}
+            names={d.days.map((x) => fmtShort(x.day))}
+            fmt={(v) => `${int(v)} kcal`}
             label="Eaten each day"
             color="var(--v-food)"
             target={t.kcal}
@@ -527,6 +530,8 @@ export function WeeksDesk({ d }: { d: Dashboard }) {
           <DeskLine
             values={sleep.map((s) => (s === null ? null : s / 3600))}
             labels={labels.filter((_, i) => i % 4 === 0)}
+            names={d.days.map((x) => fmtShort(x.day))}
+            fmt={(v) => `${Math.floor(v)}h ${String(Math.round((v % 1) * 60)).padStart(2, "0")}m`}
             label="Sleep each night"
             color="var(--v-sleep)"
           />

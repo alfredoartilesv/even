@@ -6,7 +6,7 @@ import { SPORT_LABEL } from "../../domain/me/sports";
 import type { WeighIn } from "../../domain/me/weight";
 import { today } from "../../ui/common";
 import { DeskBars, DeskCard, DeskLine } from "../../ui/desk";
-import { Chart, fmtDM, fmtSpan, fmtWeekday, int } from "../../ui/kit";
+import { Chart, fmtDM, fmtMonth, fmtSpan, fmtWeekday, int } from "../../ui/kit";
 import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
 
 /**
@@ -254,12 +254,23 @@ export function WeightDesk({
       <div className="v-desk-weight-main">
         <DeskCard title="Weight" note={`kg, ${label}`}>
           {year && avg.filter((v) => v !== null).length >= 3 ? (
-            <DeskLine values={avg} labels={MONTH_LETTERS} label={`Average weight each month of ${year}`} target={goal} fill height={200} />
+            <DeskLine
+              values={avg}
+              labels={MONTH_LETTERS}
+              names={months.map((m) => fmtMonth(m))}
+              fmt={(v) => `${v.toFixed(1)} kg`}
+              label={`Average weight each month of ${year}`}
+              target={goal}
+              fill
+              height={200}
+            />
           ) : (
             // A year only just begun: every weigh-in, until there are three months to average.
             <DeskLine
               values={pts.map((p) => p.kg)}
               labels={first && latest ? [fmtDM(first.day), fmtDM(latest.day)] : []}
+              names={pts.map((p) => `${fmtWeekday(p.day)} ${fmtDM(p.day)}`)}
+              fmt={(v) => `${v.toFixed(1)} kg`}
               label={`Every weigh-in of ${label}`}
               target={goal}
               fill

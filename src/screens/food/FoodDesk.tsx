@@ -192,12 +192,22 @@ export function FoodWeeksDesk(p: Props) {
       </div>
       <div className="v-desk-row3">
         <DeskCard title="Eaten each day" note={t ? `target ${int(t)}` : "kcal"}>
-          <DeskLine values={p.days.map((d) => (d.entries ? d.calories : null))} labels={labels} label="Eaten each day" color="var(--v-food)" target={t} />
+          <DeskLine
+            values={p.days.map((d) => (d.entries ? d.calories : null))}
+            labels={labels}
+            names={p.days.map((d) => fmtShort(d.day))}
+            fmt={(v) => `${int(v)} kcal`}
+            label="Eaten each day"
+            color="var(--v-food)"
+            target={t}
+          />
         </DeskCard>
         <DeskCard title="Protein" note="g a day">
           <DeskLine
             values={p.days.map((d) => (d.entries ? d.proteinG : null))}
             labels={labels}
+            names={p.days.map((d) => fmtShort(d.day))}
+            fmt={(v) => `${int(v)} g`}
             label="Protein each day"
             color="var(--v-blue)"
             target={p.targets?.proteinG ?? null}

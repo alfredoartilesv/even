@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Scrub } from "./scrub";
 
 /**
  * Small charts for the computer layouts (web canvas, 24 Dec 2026): a card with a title and a note,
@@ -77,7 +78,10 @@ export function DeskBars({
   );
 }
 
-/** A line through the values (gaps stay gaps), with an optional target and a light fill under it. */
+/**
+ * A line through the values (gaps stay gaps), with an optional target and a light fill under it.
+ * A finger slid along it (or a mouse pointed at it) picks a point and shows its value.
+ */
 export function DeskLine({
   values,
   labels,
@@ -86,6 +90,8 @@ export function DeskLine({
   target = null,
   fill = false,
   height = 120,
+  names,
+  fmt = (v) => String(Math.round(v)),
 }: {
   values: (number | null)[];
   labels: string[];
@@ -94,7 +100,11 @@ export function DeskLine({
   target?: number | null;
   fill?: boolean;
   height?: number;
+  /** What each point is called when picked (a day, a month); the labels under it when not given. */
+  names?: string[];
+  fmt?: (v: number) => string;
 }) {
+  const [pick, setPick] = useState<number | null>(null);
   const xs = values.filter((v): v is number => v !== null);
   if (xs.length === 0) return <p className="v-muted v-small">Nothing yet.</p>;
   let lo = Math.min(...xs, target ?? Infinity);
@@ -109,13 +119,33 @@ export function DeskLine({
   const d = pts.reduce((s, p, i) => (p ? `${s}${s && pts[i - 1] ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}` : s), "");
   const firstI = pts.findIndex((p) => p);
   const lastI = pts.length - 1 - [...pts].reverse().findIndex((p) => p);
+  // The point picked, or the nearest one with a value when the finger is on a gap.
+  const near =
+    pick === null
+      ? null
+      : (values
+          .map((v, i) => (v === null ? null : i))
+          .filter((i): i is number => i !== null)
+          .sort((a, b) => Math.abs(a - pick) - Math.abs(b - pick))[0] ?? null);
+  const name = (i: number) => names?.[i] ?? labels[i] ?? "";
+  const tip = near === null ? null : `${name(near)}: ${fmt(values[near]!)}`;
   return (
-    <div className="v-desk-chart" role="img" aria-label={label}>
+    <div className="v-desk-chart v-scrub-wrap" role="group" aria-label={label}>
       <svg viewBox={`0 0 ${VW} ${height}`} preserveAspectRatio="none" style={{ height }} aria-hidden>
         {fill && <path d={`${d}L${x(lastI)},${height}L${x(firstI)},${height}Z`} fill={color} fillOpacity="0.12" />}
         {target !== null && <line x1="0" x2={VW} y1={y(target)} y2={y(target)} stroke="var(--v-ink)" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />}
         <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        {near !== null && <line x1={x(near)} x2={x(near)} y1="0" y2={height} stroke="var(--v-ink)" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
       </svg>
+      {near !== null && (
+        <>
+          <i className="v-scrub-dot" style={{ left: `${(x(near) / VW) * 100}%`, top: y(values[near]!), background: color }} />
+          <span className="v-scrub-tip" style={{ left: `${Math.min(85, Math.max(15, (x(near) / VW) * 100))}%` }}>
+            {tip}
+          </span>
+        </>
+      )}
+      <Scrub steps={n} value={pick} onChange={setPick} label={`${label}: pick a point`} text={tip ?? undefined} />
       <Labels labels={labels} />
     </div>
   );
