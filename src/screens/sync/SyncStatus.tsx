@@ -68,7 +68,8 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
   const label = fresh ? "Notifications, 1 new" : "Notifications";
   const lastOk = status?.lastOkMs ?? null;
   // As the canvas's bell (board MainBell): a sheet from the bottom, one item per notice with what
-  // happened, how old the data is and the action; else when Garmin last synced.
+  // happened, how old the data is and the action; else when Garmin last synced. On a computer it is
+  // a panel at the side, what needs you first (notifications A, web canvas 24 Dec 2026).
   return (
     <>
       <button type="button" className="v-icon-btn" style={{ position: "relative" }} aria-label={label} title={label} aria-haspopup="dialog" onClick={show}>
@@ -80,22 +81,28 @@ export function NotificationBell({ db, status, configured, syncing, nowMs, onSyn
         )}
       </button>
       {open && (
-        <Sheet title="Notifications" onClose={() => setOpen(false)}>
+        <Sheet title="Notifications" side onClose={() => setOpen(false)}>
           {notice ? (
-            <div className="v-notice">
-              <div style={{ fontSize: 16, fontWeight: 600 }}>{notice.title}</div>
-              <div className="v-muted" style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45 }}>
-                {notice.detail ? `${notice.detail} ` : ""}
-                {lastOk ? `Last data: ${fmtTime(lastOk)}.` : `${ago(Math.max(0, nowMs - notice.atMs))}.`}
+            <>
+              <h3 className="v-notice-group">Needs you</h3>
+              <div className="v-notice">
+                <div style={{ fontSize: 16, fontWeight: 600 }}>{notice.title}</div>
+                <div className="v-muted" style={{ marginTop: 4, fontSize: 14, lineHeight: 1.45 }}>
+                  {notice.detail ? `${notice.detail} ` : ""}
+                  {lastOk ? `Last data: ${fmtTime(lastOk)}.` : `${ago(Math.max(0, nowMs - notice.atMs))}.`}
+                </div>
+                <button type="button" className="v-btn v-small-btn" style={{ marginTop: 12 }} onClick={onSync} disabled={syncing}>
+                  {syncing ? "Syncing…" : notice.failed ? "Try again" : "Sync now"}
+                </button>
               </div>
-              <button type="button" className="v-btn v-small-btn" style={{ marginTop: 12 }} onClick={onSync} disabled={syncing}>
-                {syncing ? "Syncing…" : notice.failed ? "Try again" : "Sync now"}
-              </button>
-            </div>
+            </>
           ) : (
-            <p className="v-notice v-muted" style={{ fontSize: 15 }}>
-              {configured && lastOk ? `Nothing new. Garmin synced at ${fmtTime(lastOk)}.` : "Nothing new."}
-            </p>
+            <>
+              <h3 className="v-notice-group">Good to know</h3>
+              <p className="v-notice v-muted" style={{ fontSize: 15 }}>
+                {configured && lastOk ? `Nothing new. Garmin synced at ${fmtTime(lastOk)}.` : "Nothing new."}
+              </p>
+            </>
           )}
         </Sheet>
       )}

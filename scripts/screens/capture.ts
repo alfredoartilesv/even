@@ -440,7 +440,7 @@ const SCREENS: Screen[] = [
     tab: "Web app",
     web: true,
     title: "Settings on a computer",
-    about: "The menu on the left, Targets and the overview beside it until a page is picked.",
+    about: "The menu on the left, Targets beside it until a page is picked.",
     viewport: WIDE,
     go: (p) => p.click(".sidenav-you"),
   },

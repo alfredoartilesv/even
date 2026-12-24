@@ -59,7 +59,20 @@ export function Chart({
 
 // ---- Sheet ----
 
-export function Sheet({ title, onClose, children, label }: { title?: ReactNode; onClose: () => void; children: ReactNode; label?: string }) {
+/** side: on a computer in the web app it opens as a panel at the right (notifications, web canvas 24 Dec 2026); elsewhere as any sheet. */
+export function Sheet({
+  title,
+  onClose,
+  children,
+  label,
+  side,
+}: {
+  title?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  label?: string;
+  side?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -72,7 +85,7 @@ export function Sheet({ title, onClose, children, label }: { title?: ReactNode; 
     };
   }, [onClose]);
   return (
-    <div className="v-sheet-wrap">
+    <div className={side ? "v-sheet-wrap v-side" : "v-sheet-wrap"}>
       <button type="button" className="v-sheet-above" aria-label="Close" onClick={onClose} />
       <div ref={ref} className="v-sheet" role="dialog" aria-modal="true" aria-label={label ?? (typeof title === "string" ? title : undefined)} tabIndex={-1}>
         {title && <h2>{title}</h2>}

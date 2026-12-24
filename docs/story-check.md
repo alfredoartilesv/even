@@ -86,6 +86,7 @@ Profile, About and the account pages (X3 to X5) still show the 1.x screens.
 | X3 | Profile: picture and Choose picture; Name; Birth date as a row that opens the calendar with a month and year picker ("Save 14 Jun 1999"); Sex as Female / Male; Height − 173 cm + with cm / ft + in; Weight kg / lb; Activity − Moderate +; Weight a week − −0.5 kg +; Your estimates (Suggested, Daily energy, At rest, BMI, Healthy weight, Protein). No Save profile: it saves by itself |
 | X4 | About: Dark, Light or the phone's |
 | X5 | Privacy, Connections, Sync and devices, Friends, Admin: to rebuild to their boards; their account steps need the Even account to try |
+| X6 | On the web (direction A, chosen 24 Dec): the wide Settings shows the menu with Targets beside it, without the old overview cards; Activities and weight, How I feel and Settings have no back arrow there, since the side menu holds them **Fixed.** |
 
 ## Not in the app, by decision
 

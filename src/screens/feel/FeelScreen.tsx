@@ -232,7 +232,8 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
   return (
     <div className="v-page v-wide" ref={page}>
       <div className="v-head">
-        <button type="button" className="v-icon-btn" aria-label="Back to Settings" onClick={onBack} style={{ marginLeft: -10 }}>
+        {/* On a wide screen How I feel is in the side menu, so there is nothing to go back to. */}
+        <button type="button" className="v-icon-btn narrow-only" aria-label="Back to Settings" onClick={onBack} style={{ marginLeft: -10 }}>
           {Svg.back}
         </button>
         <Title>How I feel</Title>
