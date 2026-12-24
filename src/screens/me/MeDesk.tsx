@@ -213,7 +213,19 @@ export function WeightDesk({
       </div>
       <div className="v-desk-weight-main">
         <DeskCard title="Weight" note={`kg, ${year}`}>
-          <DeskLine values={avg} labels={MONTH_LETTERS} label={`Average weight each month of ${year}`} target={goal} fill height={200} />
+          {avg.filter((v) => v !== null).length >= 3 ? (
+            <DeskLine values={avg} labels={MONTH_LETTERS} label={`Average weight each month of ${year}`} target={goal} fill height={200} />
+          ) : (
+            // A year only just begun: every weigh-in, until there are three months to average.
+            <DeskLine
+              values={pts.map((p) => p.kg)}
+              labels={first && latest ? [fmtDM(first.day), fmtDM(latest.day)] : []}
+              label={`Every weigh-in of ${year}`}
+              target={goal}
+              fill
+              height={200}
+            />
+          )}
         </DeskCard>
         <div className="v-desk-two">
           <DeskCard title="Weigh-ins">

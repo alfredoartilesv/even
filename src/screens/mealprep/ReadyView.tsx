@@ -134,6 +134,7 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
   const kcalOf = (batchId: string | null) => (batchId ? recipeOf(batchId)?.calories : null) ?? null;
   const dayLabel = (day: string) => (day === now ? "Today" : `${fmtWeekday(day)} ${Number(day.slice(8))}`);
 
+  const runsOut = (d: string) => (d === now ? "today" : dayLabel(d));
   const free = plan.cells.filter((c) => c.kind === "free").length;
   const addCookNext = (p: MealPrep) =>
     void act("Added to a shopping list", async () => {
@@ -186,7 +187,7 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
             <>
               <span className="v-desk-name">{cookNext.name}</span>
               <span className="v-muted v-small">
-                {emptyFrom ? `The plan runs out ${dayLabel(emptyFrom.day).toLowerCase()} ${emptyFrom.meal}. ` : ""}
+                {emptyFrom ? `The plan runs out ${runsOut(emptyFrom.day)} ${emptyFrom.meal}. ` : ""}
                 {cookNext.portions} portions
               </span>
               <div className="v-btns">
@@ -267,7 +268,7 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
           {desk && ready > 0 && (
             <span className="v-muted">
               {free ? ` · ${free} free` : ""}
-              {emptyFrom ? ` · the plan runs out ${dayLabel(emptyFrom.day).toLowerCase()} ${emptyFrom.meal}` : ""}
+              {emptyFrom ? ` · the plan runs out ${runsOut(emptyFrom.day)} ${emptyFrom.meal}` : ""}
             </span>
           )}
         </span>

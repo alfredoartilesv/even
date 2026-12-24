@@ -210,6 +210,26 @@ export function RecipesView({ db, version, onChanged, onShopping, onStock, desk 
           {sel ? (
             <div className="v-desk-recipe">
               <h2 className="v-desk-name">{sel.name}</h2>
+              <div className="v-desk-stats v-desk-stats-4">
+                {(
+                  [
+                    ["A portion", sel.calories === null ? "–" : `${int(sel.calories)} kcal`, ""],
+                    [
+                      "Protein",
+                      sel.proteinG === null ? "–" : `${int(sel.proteinG)} g`,
+                      sel.carbsG !== null && sel.fatG !== null ? `carbs ${int(sel.carbsG)} · fat ${int(sel.fatG)}` : "",
+                    ],
+                    ["Makes", `${sel.portions} portions`, ""],
+                    ["Keeps", `${sel.fridgeDays} days`, `fridge, or ${sel.freezerDays} in the freezer`],
+                  ] as const
+                ).map(([l, v, sub]) => (
+                  <div key={l} className="v-desk-stat">
+                    <span className="v-muted">{l}</span>
+                    <b>{v}</b>
+                    {sub && <span className="v-muted v-small">{sub}</span>}
+                  </div>
+                ))}
+              </div>
               <div className="v-desk-two">
                 <div className="v-desk-card">{detail(sel)}</div>
                 <DeskCard title="Cooked" note={`times a month, ${year}`}>

@@ -247,7 +247,7 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
   const yearDesk = (
     <div className="v-desk">
       <DeskCard title={`Every day of ${y}`} note="darker: more energy · dot: drinks the day before">
-        <div className="v-desk-heat" style={{ gridTemplateRows: "repeat(7, 1fr)" }}>
+        <div className="v-desk-heat" style={{ gridTemplateColumns: `repeat(${Math.ceil((lead + daysSoFar) / 7)}, minmax(0, 1fr))` }}>
           {Array.from({ length: lead }, (_, i) => (
             <span key={`p${i}`} />
           ))}
