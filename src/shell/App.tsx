@@ -412,7 +412,15 @@ export function App({ target }: { target: Target }) {
                     sync={
                       <>
                         {syncButton}
-                        <NotificationBell db={ready} status={status} configured={configured} syncing={syncing} nowMs={now} onSync={() => void sync()} />
+                        <NotificationBell
+                          db={ready}
+                          status={status}
+                          configured={configured}
+                          syncing={syncing}
+                          nowMs={now}
+                          onSync={() => void sync()}
+                          onPrep={() => openPrep("plan")}
+                        />
                       </>
                     }
                     accountName={accountName}
