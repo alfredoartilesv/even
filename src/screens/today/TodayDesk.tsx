@@ -133,7 +133,6 @@ export function DayDesk({
                 { name: "Protein", v: d.protein.total, goal: t.protein },
                 { name: "Carbs", v: d.carbs.total, goal: t.carbs },
                 { name: "Fat", v: d.fat.total, goal: t.fat },
-                { name: "Drinks/wk", v: data.weekDrinks, goal: data.drinksGoal, unit: "" },
               ]}
             />
           </div>
@@ -243,7 +242,15 @@ export function DayDesk({
       </div>
       <div className="v-desk-row4">
         <DeskCard title="This week" note="eaten, kcal">
-          <DeskBars values={week.map(eatenOf)} labels={week.map(letter)} label="Eaten, the last 7 days" color="var(--v-food)" target={t.kcal} pick={6} />
+          <DeskBars
+            values={week.map(eatenOf)}
+            labels={week.map(letter)}
+            label="Eaten, the last 7 days"
+            color="var(--v-food)"
+            target={t.kcal}
+            pick={6}
+            height={90}
+          />
         </DeskCard>
         <DeskCard title="Sleep" note="hours">
           <DeskBars
@@ -252,13 +259,21 @@ export function DayDesk({
             label="Sleep, the last 7 nights"
             color="var(--v-sleep)"
             pick={6}
+            height={90}
           />
         </DeskCard>
         <DeskCard title="Body Battery" note="each morning">
-          <DeskLine values={along(d, "bodyBatteryHigh", week)} labels={week.map(letter)} label="Body Battery, the last 7 days" color="var(--v-good)" fill />
+          <DeskLine
+            values={along(d, "bodyBatteryHigh", week)}
+            labels={week.map(letter)}
+            label="Body Battery, the last 7 days"
+            color="var(--v-good)"
+            fill
+            height={90}
+          />
         </DeskCard>
         <DeskCard title="Steps" note={uSteps !== null ? `usual ${int(uSteps)}` : undefined}>
-          <DeskBars values={week.map(stepsOf)} labels={week.map(letter)} label="Steps, the last 7 days" target={uSteps} pick={6} />
+          <DeskBars values={week.map(stepsOf)} labels={week.map(letter)} label="Steps, the last 7 days" target={uSteps} pick={6} height={90} />
         </DeskCard>
       </div>
     </div>
@@ -572,15 +587,19 @@ export function YearDesk({ d, db, from, to }: { d: Dashboard; db: SqlDriver; fro
           <Stat name="Steps" value={dash(mean(xs.map((x) => x.steps)))} sub="a day" />
           <Stat name="Workouts" value={int(xs.reduce((s, x) => s + x.workouts, 0))} />
         </span>
-        <DeskBars
-          values={idx.map((i) => mEaten[i])}
-          labels={idx.map((i) => MON[i])}
-          label={`${name}: eaten a day, each month`}
-          color="var(--v-food)"
-          target={t.kcal}
-          height={70}
-        />
-        <DeskBars values={idx.map((i) => mSteps[i])} labels={idx.map((i) => MON[i])} label={`${name}: steps a day, each month`} height={60} />
+        {ms.length > 1 && (
+          <>
+            <DeskBars
+              values={idx.map((i) => mEaten[i])}
+              labels={idx.map((i) => MON[i])}
+              label={`${name}: eaten a day, each month`}
+              color="var(--v-food)"
+              target={t.kcal}
+              height={70}
+            />
+            <DeskBars values={idx.map((i) => mSteps[i])} labels={idx.map((i) => MON[i])} label={`${name}: steps a day, each month`} height={60} />
+          </>
+        )}
       </>
     );
     return onPick ? (

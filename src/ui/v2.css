@@ -2828,3 +2828,6 @@ button.v-desk-season {
   flex: 1;
   min-width: 0;
 }
+.v-desk-top {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
