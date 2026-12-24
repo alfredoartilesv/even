@@ -76,3 +76,16 @@ test("a year reads month by month, a day's average each, drinks month by month t
     ],
   );
 });
+
+test("the average on top counts drinks as the rows do, so it is the mean of the weeks", () => {
+  const xs = [
+    item({ kcal: 7000, day: "2026-12-02" }),
+    item({ kcal: 8400, day: "2026-12-10" }),
+    item({ kind: "drink", kcal: 1400, day: "2026-12-05" }),
+    item({ kind: "drink", kcal: 700, day: "2026-12-12" }),
+  ];
+  const s = summarizeRange(xs, days, true);
+  assert.equal(s.perDay, 1250);
+  assert.equal(s.drinksPerDay, 150);
+  assert.equal(s.perDay, s.weeks.reduce((a, w) => a + w.perDay, 0) / s.weeks.length);
+});
