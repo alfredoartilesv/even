@@ -1308,6 +1308,24 @@ body:not(:has(.v-tabbar)) .v-toast {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* What is left of the target, kept short so the eaten blocks get the height. */
+.v-stack-rest {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 92px;
+  box-sizing: border-box;
+  border: 2px dashed var(--v-border);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v-stack-rest span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v-muted);
+}
 .v-stack-target {
   position: absolute;
   left: -4px;

@@ -817,11 +817,15 @@ const colorOf = (i: Item) => (i.kind === "drink" ? MEAL_COLOR.drink : i.e.fromPr
 /**
  * Everything eaten and drunk as one stack, first at the bottom, each block as tall as its calories,
  * with the target as a line across it. Each name sits beside its block, pushed up or down so names
- * never overlap, joined to it by a short line; macros show where there is room.
+ * never overlap, joined to it by a short line; macros show where there is room. While the day is under
+ * its target, what is left is a short block of its own at the top, not empty space as tall as its
+ * calories (the owner's call, web canvas A02): the eaten blocks get the height.
  */
 function Stack({ items, target, onOpen }: { items: Item[]; target: number | null; onOpen: (id: string) => void }) {
   const total = items.reduce((s, i) => s + kcalOf(i), 0);
-  const top = Math.max(total, target ?? 0, 1) * 1.03;
+  const left = target !== null && total > 0 && target > total ? target - total : 0;
+  const REST = left ? 48 : 0;
+  const top = left ? total : Math.max(total, target ?? 0, 1) * 1.03;
   const LH = 17;
   const MIN_H = 440;
   const lines = (name: string) => {
@@ -837,11 +841,11 @@ function Stack({ items, target, onOpen }: { items: Item[]; target: number | null
   };
   const blk = items.map((i) => {
     const need = lines(i.e.name);
-    const room = Math.floor(((kcalOf(i) / top) * MIN_H + 3) / LH);
+    const room = Math.floor(((kcalOf(i) / top) * (MIN_H - REST) + 3) / LH);
     return { i, need, nl: Math.max(1, Math.min(need, room)), more: i.kind === "food" && room > need, h: 0, y: 0, m: 0, lh: 0 };
   });
   const hOf = (b: (typeof blk)[number]) => Math.max(22, (b.nl + (b.more ? 1 : 0)) * LH + 2);
-  const sumH = () => blk.reduce((a, b) => a + hOf(b), 0);
+  const sumH = () => blk.reduce((a, b) => a + hOf(b), REST);
   if (sumH() > MIN_H) for (const b of blk) b.more = false;
   for (const b of blk) {
     const was = b.nl;
@@ -851,7 +855,7 @@ function Stack({ items, target, onOpen }: { items: Item[]; target: number | null
   const HH = Math.max(MIN_H, sumH());
   let up = 0;
   for (const b of blk) {
-    b.h = (kcalOf(b.i) / top) * HH;
+    b.h = (kcalOf(b.i) / top) * (HH - REST);
     up += b.h;
     b.y = HH - up;
     b.lh = hOf(b);
@@ -862,9 +866,9 @@ function Stack({ items, target, onOpen }: { items: Item[]; target: number | null
   });
   for (let n = blk.length - 1; n >= 0; n--) {
     const u = blk[n + 1];
-    blk[n].m = Math.max(blk[n].m, u ? u.m + (u.lh + blk[n].lh) / 2 : blk[n].lh / 2);
+    blk[n].m = Math.max(blk[n].m, u ? u.m + (u.lh + blk[n].lh) / 2 : REST + blk[n].lh / 2);
   }
-  const targetY = target !== null ? HH - (target / top) * HH - 1 : null;
+  const targetY = left ? 0 : target !== null ? HH - (target / top) * HH - 1 : null;
   return (
     <div className="v-stack" style={{ height: HH }}>
       <LeaderLines height={HH} left={92} lines={blk.map((b) => ({ key: b.i.e.id, from: b.y + b.h / 2, to: b.m }))} />
@@ -896,6 +900,11 @@ function Stack({ items, target, onOpen }: { items: Item[]; target: number | null
           </button>
         );
       })}
+      {left > 0 && (
+        <div className="v-stack-rest" style={{ height: REST - 4 }}>
+          <span>{int(left)} left</span>
+        </div>
+      )}
       {targetY !== null && (
         <div className="v-stack-target" style={{ top: targetY }}>
           <span>Target {int(target!)}</span>
