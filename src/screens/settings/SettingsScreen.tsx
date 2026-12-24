@@ -18,7 +18,6 @@ import { PrivacySettings } from "./PrivacySettings";
 import { rememberAdmin, wasAdmin } from "../../domain/settings/adminFlag";
 import { ProfileSettings } from "./ProfileSettings";
 import { backupDue, useSettingsSummary } from "./summary";
-import { SettingsOverview } from "./SettingsOverview";
 import type { SecretStore } from "../../domain/settings/secrets";
 
 export type SettingsPage = "targets" | "profile" | "sync" | "friends" | "connections" | "privacy" | "logs" | "about" | "admin";
@@ -194,7 +193,7 @@ export function SettingsScreen({
     <div className="v-settings-menu">
       <div className="v-head">
         {onBack && (
-          <button type="button" className="v-icon-btn" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
+          <button type="button" className="v-icon-btn narrow-only" aria-label="Back to Today" onClick={onBack} style={{ marginLeft: -10 }}>
             {Svg.back}
           </button>
         )}
@@ -243,11 +242,10 @@ export function SettingsScreen({
       <div className={page === null ? "settings-menu" : "settings-menu wide-only"}>{v2menu}</div>
       <div className={page === null ? "settings-page wide-only" : "settings-page"}>
         {page === null ? (
-          // A wide screen opens Targets beside the menu (handoff 0.7); the overview follows.
+          // A wide screen opens Targets beside the menu; each row of the menu already says how its page stands.
           <>
             <h2 className="settings-page-title">Targets</h2>
             {targets}
-            {summary && <SettingsOverview summary={summary} onPage={onPage} />}
           </>
         ) : (
           <>

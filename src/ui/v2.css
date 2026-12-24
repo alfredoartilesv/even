@@ -969,6 +969,12 @@ body {
   .v-pagebar .v-head {
     flex: 1 0 auto;
   }
+  /* The owner's call (web canvas, S06): sync, the bell and the gear sit right after the name, not
+     pushed to the far end of the row. */
+  .v-pagebar .v-head h1 {
+    flex: 0 1 auto;
+    margin-right: 8px;
+  }
   .v-pagebar .v-seg {
     margin-top: 0;
     flex: 1 1 18rem;
@@ -1301,6 +1307,24 @@ body:not(:has(.v-tabbar)) .v-toast {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* What is left of the target, kept short so the eaten blocks get the height. */
+.v-stack-rest {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 92px;
+  box-sizing: border-box;
+  border: 2px dashed var(--v-border);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v-stack-rest span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v-muted);
 }
 .v-stack-target {
   position: absolute;
@@ -2409,4 +2433,401 @@ button.v-year-tile {
 .v-week-row.v-week-btn {
   grid-template-columns: 54px minmax(0, 1fr) 46px 16px;
   cursor: pointer;
+}
+
+/* ---- Computer layouts (web canvas, 24 Dec 2026): Today A, 7 days A, 4 weeks C, Year C2, and
+   Food's. Rendered only where useDesk says so, so the phone app never sees them. ---- */
+.v-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 24px;
+}
+.v-desk-card,
+.v-desk-season,
+.v-desk-weekcard,
+.v-desk-daycard {
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--v-bg);
+  color: var(--v-ink);
+  min-width: 0;
+  box-sizing: border-box;
+}
+.v-desk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v-desk-card > .v-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.v-desk-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.v-desk-card-head > span {
+  font-size: 12px;
+}
+.v-desk-top,
+.v-desk-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.v-desk-head {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+.v-desk-head .v-macros {
+  margin-top: 14px;
+}
+.v-desk-big {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.v-desk-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.v-desk-top > .v-desk-stats .v-desk-stat {
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.v-desk-stats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.v-desk-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+.v-desk-stat > span:first-child {
+  font-size: 13px;
+}
+.v-desk-stat b {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.v-desk-mid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 0.8fr;
+  gap: 14px;
+  align-items: start;
+}
+.v-desk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.v-desk-name {
+  font-size: 20px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--v-ink);
+  padding: 0;
+}
+.v-desk-open {
+  padding: 0 0 8px 52px;
+  font-size: 13px;
+  color: var(--v-muted);
+  line-height: 1.45;
+}
+.v-desk-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+  font-size: 14px;
+}
+.v-desk-row4,
+.v-desk-row3 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.v-desk-row3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.v-desk-chart svg {
+  display: block;
+  width: 100%;
+}
+.v-desk-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--v-muted);
+  margin-top: 4px;
+}
+.v-desk-split {
+  display: flex;
+  height: 14px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.v-desk-sum {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.v-desk-days {
+  display: grid;
+  gap: 10px;
+}
+.v-desk-daycard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.v-desk-daycard.v-on,
+.v-desk-weekcard:focus-visible {
+  outline: 2px solid var(--v-ink);
+}
+.v-desk-n {
+  font-size: 20px;
+}
+.v-desk-tiny {
+  font-size: 12px;
+  text-align: center;
+}
+.v-desk-good {
+  color: var(--v-good);
+}
+.v-desk-warn {
+  color: var(--v-warn);
+}
+.v-desk-dayopen {
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
+}
+.v-desk-dayopen .v-desk-stats {
+  width: 300px;
+}
+.v-desk-cmp {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.v-desk-cmp > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.v-desk-cmp b {
+  font-size: 22px;
+}
+.v-desk-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.v-desk-weeks,
+.v-desk-seasons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.v-desk-seasons-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.v-desk-weekcard,
+.v-desk-season {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  font: inherit;
+}
+button.v-desk-weekcard,
+button.v-desk-season {
+  cursor: pointer;
+}
+.v-desk-minibars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 70px;
+}
+.v-desk-minibars > i {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 3px;
+}
+.v-desk-minibars em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--v-ink);
+}
+.v-desk-hero {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 22px 26px;
+  border-radius: 14px;
+  background: var(--v-ink);
+  color: var(--v-on-ink);
+}
+.v-desk-hero > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+.v-desk-hero > div:first-child b {
+  font-size: 44px;
+  line-height: 1.1;
+}
+.v-desk-hero-stats {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.v-desk-hero .v-desk-stat > span:first-child {
+  color: var(--v-on-ink);
+  opacity: 0.75;
+}
+.v-notice-group {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+}
+/* Notifications A: in the web app on a computer the bell opens a panel at the right, full height. */
+@media (min-width: 64rem) {
+  .app-frame .v-sheet-wrap.v-side {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: stretch;
+  }
+  .app-frame .v-sheet-wrap.v-side .v-sheet {
+    width: 440px;
+    max-width: 440px;
+    max-height: none;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    padding: 24px 28px;
+    box-shadow: -12px 0 32px var(--v-scrim);
+  }
+}
+.v-desk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: flex-end;
+  font-size: 13px;
+  color: var(--v-muted);
+}
+.v-desk-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.v-desk-stacks {
+  display: grid;
+  gap: 18px;
+}
+.v-desk-stackday {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.v-desk-stack {
+  position: relative;
+  height: 280px;
+  display: flex;
+  flex-direction: column-reverse;
+  border-bottom: 1px solid var(--v-line);
+}
+.v-desk-stack i {
+  display: block;
+  border-radius: 3px;
+  margin-top: 2px;
+}
+.v-desk-stack em,
+.v-desk-ministack em {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--v-ink);
+  z-index: 1;
+}
+.v-desk-ministack > span {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+}
+.v-desk-ministack > span i {
+  display: block;
+  border-radius: 2px;
+  margin-top: 1px;
+}
+.v-desk-drink {
+  display: grid;
+  grid-template-columns: 90px 1fr 30px;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  font-size: 14px;
+}
+.v-desk-drink-bar {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--v-soft);
+  overflow: hidden;
+}
+.v-desk-drink-bar i {
+  display: block;
+  height: 100%;
+  background: var(--v-drink);
+  opacity: 0.6;
+}
+.v-desk-head > .v-ring {
+  width: 170px;
+  flex: none;
+}
+/* The number sits beside the ring on a computer, as large as the page's other big numbers. */
+.v-desk-head .v-ring-mid {
+  display: none;
+}
+.v-desk-head .v-macros {
+  flex-direction: row;
+  gap: 18px;
+}
+.v-desk-head .v-macros > div {
+  flex: 1;
+  min-width: 0;
+}
+.v-desk-top {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 }
