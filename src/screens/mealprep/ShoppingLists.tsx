@@ -31,7 +31,7 @@ import { useWide } from "../../ui/wide";
 
 const money = (n: number, cur: string) => n.toLocaleString("en-GB", { style: "currency", currency: cur });
 
-export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; version: number; onChanged: () => void }) {
+export function ShoppingLists({ db, version, onChanged, desk = false }: { db: SqlDriver; version: number; onChanged: () => void; desk?: boolean }) {
   const say = useSay();
   const [lists, setLists] = useState<ShoppingList[] | null>(null);
   const [open, setOpen] = useState<ShoppingList | null>(null);
@@ -60,7 +60,7 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
             key={l.id ?? "old"}
             type="button"
             className="v-row-btn"
-            aria-current={wide && shown?.id === l.id ? "true" : undefined}
+            aria-current={(wide || desk) && shown?.id === l.id ? "true" : undefined}
             onClick={() => setOpen(l)}
           >
             <span className="v-grow">
@@ -87,9 +87,30 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
       >
         New list
       </button>
-      <Spending db={db} version={version + local} onChanged={changed} />
+      {!desk && <Spending db={db} version={version + local} onChanged={changed} />}
     </>
   );
+  const beside = shown ? (
+    <ListView key={shown.id ?? "old"} db={db} list={shown} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />
+  ) : (
+    <p className="v-empty">Pick a list, or start one.</p>
+  );
+  // On a computer (web canvas, Shopping C): the lists, the one open, and what was spent, side by side like a mail app.
+  if (desk)
+    return (
+      <section aria-label="Shopping lists" ref={ref} className="v-desk-three">
+        <div className="v-desk-card">
+          <div className="v-desk-card-head">
+            <b>Lists</b>
+          </div>
+          {picker}
+        </div>
+        <div className="v-desk-card">{beside}</div>
+        <div className="v-desk-card">
+          <Spending db={db} version={version + local} onChanged={changed} />
+        </div>
+      </section>
+    );
   if (!wide)
     return (
       <section aria-label="Shopping lists" ref={ref}>
@@ -99,13 +120,7 @@ export function ShoppingLists({ db, version, onChanged }: { db: SqlDriver; versi
   return (
     <section aria-label="Shopping lists" ref={ref} className="v-cols v-cols-side">
       <div className="v-col">{picker}</div>
-      <div className="v-col">
-        {shown ? (
-          <ListView key={shown.id ?? "old"} db={db} list={shown} version={version + local} onBack={() => setOpen(null)} onChanged={changed} />
-        ) : (
-          <p className="v-empty">Pick a list, or start one.</p>
-        )}
-      </div>
+      <div className="v-col">{beside}</div>
     </section>
   );
 }

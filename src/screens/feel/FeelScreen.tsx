@@ -5,8 +5,9 @@ import { listDrinks } from "../../domain/alcohol/alcohol";
 import { metricDays } from "../../domain/metrics/queries";
 import { addDays } from "../../core/tz";
 import { today } from "../../ui/common";
-import { Title, fmtMonth, fmtShort, fmtWeekday, monthCells, Sheet, Svg, useSay } from "../../ui/kit";
-import { useWide } from "../../ui/wide";
+import { Seg, Title, fmtMonth, fmtShort, fmtWeekday, monthCells, Sheet, Svg, useSay } from "../../ui/kit";
+import { useDesk, useWide } from "../../ui/wide";
+import { DeskBars, DeskCard } from "../../ui/desk";
 
 const addMonth = (month: string, n: number) => {
   const d = new Date(`${month}-15T12:00:00Z`);
@@ -43,6 +44,9 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
   const [local, setLocal] = useState(0);
   const page = useRef<HTMLDivElement>(null);
   const wide = useWide(page);
+  const desk = useDesk(page);
+  // On a computer the year opens first (How I feel C); Month is the calendar the phone shows.
+  const [deskView, setDeskView] = useState<"month" | "year">("year");
   const from = addDays(`${month}-01`, -1);
   useEffect(() => {
     void listDayNotes(db, `${month}-01`, lastDay(month)).then((ns) => setNotes(new Map(ns.map((n) => [n.day, n]))));
@@ -229,6 +233,61 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
     </section>
   );
 
+  // On a computer (web canvas, How I feel C): every day of the year at a glance, mood and energy by
+  // month, and the day picked (today at first) to fill in.
+  const y = now.slice(0, 4);
+  const byDay = new Map(year.map((n) => [n.day, n]));
+  const jan1 = `${y}-01-01`;
+  const lead = (new Date(`${jan1}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const daysSoFar = Math.round((Date.parse(`${now}T12:00:00Z`) - Date.parse(`${jan1}T12:00:00Z`)) / 86_400_000) + 1;
+  const monthAvg = (k: "mood" | "energy") =>
+    MONTHS.map((_, i) => {
+      const ns = year.filter((n) => n.day.startsWith(`${y}-${String(i + 1).padStart(2, "0")}`) && n[k] != null);
+      return ns.length ? ns.reduce((a, n) => a + n[k]!, 0) / ns.length : null;
+    });
+  const letters = MONTHS.map((m) => m[0]);
+  const yearDesk = (
+    <div className="v-desk">
+      <DeskCard title={`Every day of ${y}`} note="darker: more energy · dot: drinks the day before">
+        <div className="v-desk-heat" style={{ gridTemplateColumns: `repeat(${Math.ceil((lead + daysSoFar) / 7)}, minmax(0, 1fr))` }}>
+          {Array.from({ length: lead }, (_, i) => (
+            <span key={`p${i}`} />
+          ))}
+          {Array.from({ length: daysSoFar }, (_, i) => {
+            const d = addDays(jan1, i);
+            const e = byDay.get(d)?.energy ?? null;
+            const dot = yearDrinks.has(addDays(d, -1));
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={d === picked}
+                aria-label={`${fmtShort(d)}${e ? `, energy ${e}` : ", no check-in"}${dot ? ", drinks the day before" : ""}`}
+                className={d === now ? "v-today" : undefined}
+                style={e ? { background: ENERGY_BG[e - 1] } : undefined}
+                onClick={() => pick(d)}
+              >
+                {dot && <i className="v-feel-dot" />}
+              </button>
+            );
+          })}
+        </div>
+      </DeskCard>
+      <div className="v-desk-row3">
+        <DeskCard title="Mood" note="a day, each month">
+          <DeskBars values={monthAvg("mood")} labels={letters} label="Average mood each month" color="var(--v-meal-prep)" height={130} />
+        </DeskCard>
+        <DeskCard title="Energy" note="a day, each month">
+          <DeskBars values={monthAvg("energy")} labels={letters} label="Average energy each month" height={130} />
+        </DeskCard>
+        <div className="v-desk-card">
+          {day}
+          {compare}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="v-page v-wide" ref={page}>
       <div className="v-head">
@@ -238,7 +297,20 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
         </button>
         <Title>How I feel</Title>
       </div>
-      {wide ? (
+      {desk && (
+        <Seg
+          label="Show"
+          items={[
+            { id: "month", label: "Month" },
+            { id: "year", label: "Year" },
+          ]}
+          value={deskView}
+          onChange={setDeskView}
+        />
+      )}
+      {desk && deskView === "year" ? (
+        yearDesk
+      ) : wide ? (
         <div className="v-cols">
           <div className="v-col">{calendar}</div>
           <div className="v-col">
