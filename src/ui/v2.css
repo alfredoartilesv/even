@@ -1199,7 +1199,8 @@ body:not(:has(.v-tabbar)) .v-toast {
   line-height: 20px;
   white-space: nowrap;
 }
-.v-weekdays button {
+.v-weekdays button,
+.v-weekdays .v-wd-col {
   position: relative;
   display: block;
   width: 100%;
@@ -1543,6 +1544,46 @@ button.v-year-tile {
   align-items: center;
   height: 36px;
   font-size: 14px;
+}
+.v-drink-btn {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.v-drink-weeks {
+  margin: 2px 0 8px;
+}
+.v-wd-drinks .v-wd-col {
+  height: 130px;
+  cursor: default;
+}
+.v-wd-drinks .v-wd-over {
+  background: var(--v-drink);
+}
+.v-wd-drinks .v-wd-line {
+  background: var(--v-ink);
+}
+.v-drink-track {
+  position: relative;
+  flex: 0 0 84%;
+  display: flex;
+}
+.v-drink-track > em {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--v-ink);
 }
 .v-drink-bar {
   display: flex;

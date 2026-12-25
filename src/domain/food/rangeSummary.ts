@@ -134,3 +134,42 @@ export function summarizeRange(items: RangeItem[], days: string[], weekly: boole
     top,
   };
 }
+
+export interface DrinkWeek {
+  from: string;
+  to: string;
+  days: number;
+  count: number;
+  spent: number;
+  /** The weekly limit for these days: the whole limit for a full week, its share for a week cut by the month's edge. Null with no limit. */
+  limit: number | null;
+  /** Drinks past that limit, 0 when within it. */
+  over: number;
+}
+
+/**
+ * A month's drinks week by week, Monday to Sunday, cut at the month's first and last day, each
+ * against the weekly limit (the owner, 25 Dec 2026: tap a month in Year and see its weeks, how
+ * much was drunk and how far over the week it went).
+ */
+export function drinkWeeks(items: RangeItem[], days: string[], weeklyLimit: number | null): DrinkWeek[] {
+  const weeks: string[][] = [];
+  for (const d of days) {
+    const monday = new Date(`${d}T00:00:00Z`).getUTCDay() === 1;
+    if (!weeks.length || monday) weeks.push([d]);
+    else weeks[weeks.length - 1].push(d);
+  }
+  return weeks.map((ds) => {
+    const xs = items.filter((x) => x.kind === "drink" && x.day >= ds[0] && x.day <= ds[ds.length - 1]);
+    const limit = weeklyLimit === null ? null : (weeklyLimit * ds.length) / 7;
+    return {
+      from: ds[0],
+      to: ds[ds.length - 1],
+      days: ds.length,
+      count: xs.length,
+      spent: xs.reduce((a, x) => a + (x.price ?? 0), 0),
+      limit,
+      over: limit === null ? 0 : Math.max(0, Math.round((xs.length - limit) * 10) / 10),
+    };
+  });
+}
