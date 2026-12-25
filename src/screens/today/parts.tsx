@@ -2,7 +2,7 @@ import { useState } from "react";
 import { localDayStart } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import type { Dashboard } from "../../domain/dashboard/dashboard";
-import { intradayEnergy } from "../../domain/dashboard/intraday";
+import { burnedLine, intradayEnergy } from "../../domain/dashboard/intraday";
 import type { FoodEntry } from "../../domain/food/food";
 import type { DrinkEntry } from "../../domain/alcohol/alcohol";
 import { saveDayNote, SCALE, type DayNote } from "../../domain/journal/entries";
@@ -129,11 +129,8 @@ export function Balance({
     isToday ? Date.now() : null,
   );
   const { startMs } = localDayStart(day, tz);
-  // Burned so far, as each sync left it, when there are snapshots; otherwise spread evenly.
-  const burnedPts: [number, number][] =
-    snaps.length > 0
-      ? [[0, 0], ...snaps.filter((s) => s.totalKcal !== null).map((s) => [Math.round((s.atMs - startMs) / 60_000), s.totalKcal!] as [number, number])]
-      : pts.filter((p) => p.burned !== null).map((p) => [p.minute, p.burned!]);
+  // Burned so far, as each sync left it; a past day ends on its final total (domain/dashboard/intraday.ts).
+  const burnedPts = burnedLine(snaps, startMs, burnedK, pts, isToday);
   const endMin = pts[pts.length - 1]?.minute ?? 1440;
   const lastBurn = burnedPts[burnedPts.length - 1];
   const estimate = isToday && lastBurn && lastBurn[0] > 60 ? (lastBurn[1] * 1440) / lastBurn[0] : null;
