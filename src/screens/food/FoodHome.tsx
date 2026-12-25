@@ -38,7 +38,7 @@ import { loadTargets } from "../../domain/me/targets";
 import { AddFood } from "./AddFood";
 import { FoodHead, KIND_COLOR, TopFoods } from "./parts";
 import { FoodWeekDesk, FoodWeeksDesk, FoodYearDesk } from "./FoodDesk";
-import { MEAL_NAME, MEAL_ORDER, summarizeRange, type MealKind, type RangeItem } from "../../domain/food/rangeSummary";
+import { drinkWeeks, MEAL_NAME, MEAL_ORDER, summarizeRange, type MealKind, type RangeItem } from "../../domain/food/rangeSummary";
 import { searchLogged, type LoggedHit } from "../../domain/food/search";
 
 /**
@@ -374,8 +374,25 @@ function RangeFood({
     s.byMeal.reduce((a, m) => a + m.perDay, 0),
   );
   const wMax = Math.max(target ?? 0, ...s.weeks.map((w) => w.perDay), 1) * 1.04;
-  const dMax = Math.max(6, ...s.drinks.map((x) => x.count));
+  // Room for the limit's mark too: a month's share of it can be past every month's count.
+  const rowLimit = (nDays: number) => (drinksGoal === null ? null : weekly ? (drinksGoal * nDays) / 7 : null);
+  const dMax = Math.max(6, ...s.drinks.map((x) => x.count), ...s.drinks.map((x) => rowLimit(x.days) ?? 0)) * 1.08;
   const spentAll = s.drinks.reduce((a, x) => a + x.spent, 0);
+  // Year: a month tapped in Drinks opens its weeks under it, as a week opens its days on Today.
+  const [drinkMonth, setDrinkMonth] = useState<string | null>(null);
+  // The limit is a mark across the bar, as the calorie target is on the food rows (the owner, 25 Dec 2026: clearer than "Limit 10" in words).
+  const bar = (count: number, inside: number, limit: number | null, max = dMax) => (
+    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <span className="v-drink-track">
+        <span className="v-drink-bar" style={{ width: `${(count / max) * 100}%` }}>
+          <span style={{ width: `${(inside / Math.max(1, count)) * 100}%` }} />
+          <span style={{ flex: 1, background: "var(--v-drink)" }} />
+        </span>
+        {limit !== null && <em style={{ left: `${(limit / max) * 100}%` }} />}
+      </span>
+      <b>{count}</b>
+    </span>
+  );
   return (
     <div className="v-cols v-cols-side">
       <section aria-label="Averages" className="v-section v-col">
@@ -475,7 +492,7 @@ function RangeFood({
               {byMonth ? "Drinks a month" : weekly ? "Drinks a week" : "Days with drinks"}
             </h2>
             <span className="v-muted v-small">
-              {drinksGoal !== null ? `Limit ${drinksGoal}${byMonth ? " a week" : ""}. ` : ""}
+              {weekly && drinksGoal !== null ? "" : drinksGoal !== null ? `Limit ${drinksGoal}. ` : ""}
               {spentAll > 0 ? "Spent" : ""}
             </span>
           </div>
@@ -484,17 +501,68 @@ function RangeFood({
             const limit = drinksGoal === null ? Infinity : byMonth ? (drinksGoal * x.days) / 7 : drinksGoal;
             const before = s.drinks.filter((y) => y.from < x.from).reduce((t, y) => t + y.count, 0);
             const inside = weekly ? Math.min(x.count, limit) : Math.max(0, Math.min(x.count, limit - before));
+            const label = byMonth ? fmtMonth(x.from.slice(0, 7)).slice(0, 3) : weekly ? fmtDM(x.from) : `${fmtWeekday(x.from)} ${Number(x.from.slice(8))}`;
+            const money = <span style={{ textAlign: "right" }}>{x.spent > 0 ? `€${x.spent.toFixed(2)}` : ""}</span>;
+            if (!byMonth)
+              return (
+                <div key={x.from} className="v-drink-row">
+                  <span>{label}</span>
+                  {bar(x.count, inside, rowLimit(x.days))}
+                  {money}
+                </div>
+              );
+            const isOpen = drinkMonth === x.from;
+            const weeks = isOpen
+              ? drinkWeeks(
+                  items,
+                  dayList.filter((d) => d >= x.from && d <= x.to),
+                  drinksGoal,
+                )
+              : [];
             return (
-              <div key={x.from} className="v-drink-row">
-                <span>{byMonth ? fmtMonth(x.from.slice(0, 7)).slice(0, 3) : weekly ? fmtDM(x.from) : `${fmtWeekday(x.from)} ${Number(x.from.slice(8))}`}</span>
-                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span className="v-drink-bar" style={{ width: `${(x.count / dMax) * 84}%` }}>
-                    <span style={{ width: `${(inside / Math.max(1, x.count)) * 100}%` }} />
-                    <span style={{ flex: 1, background: "var(--v-drink)" }} />
-                  </span>
-                  <b>{x.count}</b>
-                </span>
-                <span style={{ textAlign: "right" }}>{x.spent > 0 ? `€${x.spent.toFixed(2)}` : ""}</span>
+              <div key={x.from}>
+                <button
+                  type="button"
+                  className="v-drink-row v-drink-btn"
+                  aria-expanded={isOpen}
+                  aria-label={`${fmtMonth(x.from.slice(0, 7))}: ${x.count} drinks${isOpen ? ", tap to close its weeks" : ", tap for its weeks"}`}
+                  onClick={() => setDrinkMonth(isOpen ? null : x.from)}
+                >
+                  <span>{label}</span>
+                  {bar(x.count, inside, rowLimit(x.days))}
+                  {money}
+                </button>
+                {isOpen && (
+                  // Its weeks as Today opens a week's days: a column each, the limit as the line across (the owner, 25 Dec 2026).
+                  <div className="v-drink-weeks">
+                    <div className="v-weekdays v-wd-drinks" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+                      {weeks.map((w) => {
+                        const ref = w.limit ?? Math.max(1, ...weeks.map((y) => y.count));
+                        const under = Math.min(1, w.count / Math.max(0.1, ref)) * 70;
+                        const over = Math.min(30, Math.max(0, w.count / Math.max(0.1, ref) - 1) * 70);
+                        return (
+                          <div
+                            key={w.from}
+                            aria-label={`${fmtDM(w.from)} to ${fmtDM(w.to)}: ${w.count} drinks${w.over > 0 ? `, ${w.over} over the limit` : ""}`}
+                          >
+                            <div className="v-muted">
+                              {Number(w.from.slice(8))}–{Number(w.to.slice(8))}
+                            </div>
+                            <div className="v-wd-col">
+                              <span className="v-wd-under" style={{ height: `${under}%` }} />
+                              <span className="v-wd-over" style={{ height: `${over}%` }} />
+                              {w.limit !== null && <span className="v-wd-line" />}
+                              <span className="v-wd-n">{w.count}</span>
+                            </div>
+                            <b className={w.over > 0 ? undefined : "v-muted"} style={{ fontWeight: w.over > 0 ? 700 : 500 }}>
+                              {w.limit === null ? "" : w.over > 0 ? `+${w.over}` : "within"}
+                            </b>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
