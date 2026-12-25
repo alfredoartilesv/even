@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { summarizeRange, type RangeItem } from "../src/domain/food/rangeSummary";
+import { drinkWeeks, summarizeRange, type RangeItem } from "../src/domain/food/rangeSummary";
 
 const item = (over: Partial<RangeItem>): RangeItem => ({
   id: Math.random().toString(36),
@@ -88,4 +88,24 @@ test("the average on top counts drinks as the rows do, so it is the mean of the 
   assert.equal(s.perDay, 1250);
   assert.equal(s.drinksPerDay, 150);
   assert.equal(s.perDay, s.weeks.reduce((a, w) => a + w.perDay, 0) / s.weeks.length);
+});
+
+test("a month's drinks go Monday to Sunday, cut at the month's edges, each against its share of the weekly limit", () => {
+  // July 2026 starts on a Wednesday: 1-5, 6-12, 13-19, 20-26, 27-31.
+  const july = Array.from({ length: 31 }, (_, i) => `2026-07-${String(i + 1).padStart(2, "0")}`);
+  const drink = (day: string) => item({ kind: "drink", name: "Beer", day, price: 2.5 });
+  const items = [...Array(3)].map(() => drink("2026-07-04")).concat([...Array(8)].map(() => drink("2026-07-08")));
+  const w = drinkWeeks(items, july, 7);
+  assert.deepEqual(
+    w.map((x) => [x.from.slice(8), x.to.slice(8), x.count, x.limit, x.over]),
+    [
+      ["01", "05", 3, 5, 0],
+      ["06", "12", 8, 7, 1],
+      ["13", "19", 0, 7, 0],
+      ["20", "26", 0, 7, 0],
+      ["27", "31", 0, 5, 0],
+    ],
+  );
+  assert.equal(w[1].spent, 20);
+  assert.ok(drinkWeeks(items, july, null).every((x) => x.limit === null && x.over === 0));
 });

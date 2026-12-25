@@ -18,6 +18,7 @@ import { addShoppingItem, listShopping, setShoppingChecked } from "../../src/dom
 import { addTrip } from "../../src/domain/mealprep/spending";
 import { renameList } from "../../src/domain/mealprep/lists";
 import { insertGoal } from "../../src/domain/journal/journal";
+import { setTarget } from "../../src/domain/me/targets";
 import { addMeasurement, saveDayNote } from "../../src/domain/journal/entries";
 import { saveProfile } from "../../src/domain/settings/profile";
 import { appendMessage, createConversation } from "../../src/domain/chat/store";
@@ -280,6 +281,14 @@ async function seed(db: SqlDriver) {
   await logDrink(db, { typeId: beer, count: 2, atMs: now - 2 * 86_400_000, timeZone: tz });
   await logDrink(db, { typeId: wine, count: 1, atMs: now - 5 * 86_400_000, timeZone: tz });
   await logDrink(db, { typeId: beer, count: 3, atMs: now - 6 * 86_400_000, timeZone: tz });
+  // A limit of 7 a week, and a year of drinks around it (some weeks over), for Food's 4 weeks and Year.
+  await setTarget(db, "drinks", 7, addDays(today, -400), now - 400 * 86_400_000);
+  for (let d = 8; d < 365; d++) {
+    const dow = new Date(`${addDays(today, -d)}T12:00:00Z`).getUTCDay();
+    const weekend = dow === 5 || dow === 6;
+    if (r() < (weekend ? 0.7 : 0.18))
+      await logDrink(db, { typeId: r() < 0.6 ? beer : wine, count: weekend && r() < 0.4 ? 4 : 1, atMs: now - d * 86_400_000 + 3 * H, timeZone: tz });
+  }
 
   // Journal: check-ins most days, a weigh-in most mornings, blood pressure now and then.
   const notes = [
