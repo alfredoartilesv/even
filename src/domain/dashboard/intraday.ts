@@ -44,5 +44,31 @@ export function intradayEnergy(
   });
 }
 
+/**
+ * The burned line as [minute, kcal] points: what each sync left (energy_snapshots), from 0 at
+ * midnight, when there are snapshots, else the day total spread evenly. A past day's last sync
+ * is often hours before midnight, and the watch sends the rest of the day after it, so a past
+ * day's line ends at midnight on the day's final total: without it the line stopped short of the
+ * total shown, and the day looked as if it never finished syncing (the owner, 25 Dec 2026).
+ */
+export function burnedLine(
+  snaps: { atMs: number; totalKcal: number | null }[],
+  startMs: number,
+  burnedTotal: number | null,
+  evenly: EnergyPoint[],
+  isToday: boolean,
+): [number, number][] {
+  const day = 24 * 60;
+  const kept = snaps
+    .filter((x) => x.totalKcal !== null)
+    .map((x) => [Math.round((x.atMs - startMs) / 60_000), x.totalKcal!] as [number, number])
+    .filter(([m]) => m >= 0 && m <= day);
+  if (kept.length === 0) return evenly.filter((p) => p.burned !== null).map((p) => [p.minute, p.burned!]);
+  const line: [number, number][] = [[0, 0], ...kept];
+  const [lastMin] = line[line.length - 1];
+  if (!isToday && burnedTotal !== null && lastMin < day) line.push([day, burnedTotal]);
+  return line;
+}
+
 /** "09:00" for a point's minute after midnight. */
 export const clockOf = (minute: number) => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
