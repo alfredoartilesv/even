@@ -9,6 +9,7 @@ import type { DayNote } from "../../domain/journal/entries";
 import { addMove, undoMove } from "../../domain/mealprep/mealPrep";
 import type { ShoppingList } from "../../domain/mealprep/lists";
 import type { EnergySnapshot } from "../../domain/energy/snapshots";
+import type { BurnSession } from "../../domain/dashboard/intraday";
 import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
 import { timeZone, today } from "../../ui/common";
 import { DeskBars, DeskCard, DeskLine, MiniRing } from "../../ui/desk";
@@ -61,6 +62,8 @@ export interface DayDeskData {
   next: NextUp | null;
   list: ShoppingList | null;
   snaps: EnergySnapshot[];
+  /** The day's workouts, so the burned line climbs at their hours. */
+  sessions: BurnSession[];
   weekDrinks: number | null;
   drinksGoal: number | null;
 }
@@ -146,7 +149,7 @@ export function DayDesk({
       </div>
       <div className="v-desk-mid">
         <div className="v-desk-card">
-          <Balance d={d} day={day} isToday={isToday} food={data.food} drinks={data.drinks} snaps={data.snaps} />
+          <Balance d={d} day={day} isToday={isToday} food={data.food} drinks={data.drinks} snaps={data.snaps} sessions={data.sessions} />
         </div>
         <section className="v-desk-card" aria-label="What I ate">
           <div className="v-desk-card-head">

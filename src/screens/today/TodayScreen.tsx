@@ -12,6 +12,7 @@ import { listLists, type ShoppingList } from "../../domain/mealprep/lists";
 import { daySnapshots, type EnergySnapshot } from "../../domain/energy/snapshots";
 import { loadIdentity } from "../../domain/settings/profile";
 import { loadTargets } from "../../domain/me/targets";
+import { listWorkouts, type Workout } from "../../domain/me/workouts";
 import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
 import { timeZone, today } from "../../ui/common";
 import { Balance, HowAreYou, Lines, Macros, Ring, signed } from "./parts";
@@ -74,6 +75,7 @@ interface Loaded {
   next: NextUp | null;
   list: ShoppingList | null;
   snaps: EnergySnapshot[];
+  sessions: Workout[];
 }
 
 export interface TodayProps {
@@ -114,7 +116,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
     const isNewest = begin();
     const day = view.period === "day";
     const span = day ? "day" : view.period === "7" ? "week" : "month";
-    const [d, usual, food, drinks, note, next, lists, snaps, wk, goals] = await Promise.all([
+    const [d, usual, food, drinks, note, next, lists, snaps, sessions, wk, goals] = await Promise.all([
       loadDashboardRange(db, span, view.from, view.to, today()),
       loadDashboardRange(db, "month", addDays(view.from, -28), addDays(view.from, -1), today()),
       day ? dayFood(db, view.from) : Promise.resolve([]),
@@ -123,6 +125,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
       day && view.from === today() ? nextUp(db, timeZone()) : Promise.resolve(null),
       day && view.from === today() ? listLists(db) : Promise.resolve([]),
       day ? daySnapshots(db, view.from) : Promise.resolve([]),
+      day ? listWorkouts(db, view.from, view.from) : Promise.resolve([]),
       listDrinks(db, addDays(view.from, -6), view.to),
       loadTargets(db, view.from),
     ]);
@@ -136,6 +139,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
         next,
         list: lists.find((l) => l.open > 0) ?? null,
         snaps,
+        sessions,
         weekDrinks: day ? wk.length : null,
         rangeDrinks: wk,
         drinksGoal: goals.drinks,
@@ -409,7 +413,7 @@ function DayView({
         </section>
       </div>
       <div className="v-col">
-        <Balance d={d} day={day} isToday={isToday} food={data.food} drinks={data.drinks} snaps={data.snaps} />
+        <Balance d={d} day={day} isToday={isToday} food={data.food} drinks={data.drinks} snaps={data.snaps} sessions={data.sessions} />
         <Lines d={d} usual={data.usual} />
       </div>
     </div>

@@ -59,3 +59,27 @@ test("a past day's burned line ends at midnight on the day's final total, even w
   // No snapshots: the total spread evenly, as before.
   assert.deepEqual(burnedLine([], startMs, 2600, evenly, false).at(-1), [1440, 2600]);
 });
+
+test("a workout's calories land on its own hours, the rest of the day's burn spread over the other minutes", () => {
+  const startMs = localDayStart("2026-11-13", TZ).startMs;
+  const evenly = intradayEnergy("2026-11-13", TZ, [], 2640, null);
+  // A one-hour run at 18:00 that burned 600 kcal, no sync during the day.
+  const run = { startMs: at(18), durationS: 3600, kcal: 600 };
+  const line = burnedLine([], startMs, 2640, evenly, false, [run]);
+  const atMin = (m: number) => line.find((p) => p[0] === m)?.[1];
+  // The other 2040 kcal over the other 1380 minutes: about 1.48 a minute, so about 1597 by 18:00.
+  assert.deepEqual(line[0], [0, 0]);
+  assert.equal(atMin(18 * 60), 1597);
+  assert.equal(atMin(19 * 60), 2197, "the run's 600 kcal between 18:00 and 19:00");
+  assert.deepEqual(line.at(-1), [1440, 2640]);
+  // With a sync at 21:00, the run is placed inside the climb from midnight to that sync.
+  const synced = burnedLine([{ atMs: at(21), totalKcal: 2300 }], startMs, 2640, evenly, false, [run]);
+  assert.deepEqual(synced.at(-1), [1440, 2640]);
+  assert.equal(synced.find((p) => p[0] === 19 * 60)![1] - synced.find((p) => p[0] === 18 * 60)![1], 600);
+  // Workouts that add up to more than the climb share it, and the line still ends on the total.
+  const big = burnedLine([], startMs, 500, intradayEnergy("2026-11-13", TZ, [], 500, null), false, [run]);
+  assert.deepEqual(big.at(-1), [1440, 500]);
+  assert.equal(big.find((p) => p[0] === 18 * 60)![1], 0, "nothing before the run");
+  // No workout with a start time: the line is what it was.
+  assert.deepEqual(burnedLine([], startMs, 2640, evenly, false, [{ startMs: null, durationS: 3600, kcal: 600 }]).at(-1), [1440, 2640]);
+});

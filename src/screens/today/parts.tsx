@@ -2,7 +2,7 @@ import { useState } from "react";
 import { localDayStart } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import type { Dashboard } from "../../domain/dashboard/dashboard";
-import { burnedLine, intradayEnergy } from "../../domain/dashboard/intraday";
+import { burnedLine, intradayEnergy, type BurnSession } from "../../domain/dashboard/intraday";
 import type { FoodEntry } from "../../domain/food/food";
 import type { DrinkEntry } from "../../domain/alcohol/alcohol";
 import { saveDayNote, SCALE, type DayNote } from "../../domain/journal/entries";
@@ -110,6 +110,7 @@ export function Balance({
   food,
   drinks,
   snaps,
+  sessions,
 }: {
   d: Dashboard;
   day: string;
@@ -117,6 +118,7 @@ export function Balance({
   food: FoodEntry[];
   drinks: DrinkEntry[];
   snaps: EnergySnapshot[];
+  sessions: BurnSession[];
 }) {
   const tz = timeZone();
   const eatenK = (d.eaten.total ?? 0) || food.reduce((s, f) => s + (f.calories ?? 0), 0) + drinks.reduce((s, x) => s + x.kcal, 0);
@@ -129,8 +131,8 @@ export function Balance({
     isToday ? Date.now() : null,
   );
   const { startMs } = localDayStart(day, tz);
-  // Burned so far, as each sync left it; a past day ends on its final total (domain/dashboard/intraday.ts).
-  const burnedPts = burnedLine(snaps, startMs, burnedK, pts, isToday);
+  // Burned so far, as each sync left it, climbing at each workout's hours; a past day ends on its final total (domain/dashboard/intraday.ts).
+  const burnedPts = burnedLine(snaps, startMs, burnedK, pts, isToday, sessions);
   const endMin = pts[pts.length - 1]?.minute ?? 1440;
   const lastBurn = burnedPts[burnedPts.length - 1];
   const estimate = isToday && lastBurn && lastBurn[0] > 60 ? (lastBurn[1] * 1440) / lastBurn[0] : null;
