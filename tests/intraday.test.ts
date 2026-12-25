@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clockOf, intradayEnergy } from "../src/domain/dashboard/intraday";
+import { burnedLine, clockOf, intradayEnergy } from "../src/domain/dashboard/intraday";
+import { localDayStart } from "../src/core/tz";
 
 const TZ = "UTC";
 const at = (h: number, m = 0) => Date.UTC(2026, 10, 13, h, m);
@@ -38,4 +39,23 @@ test("today ends at now, burned reaching the watch's total so far there; no watc
   assert.deepEqual(early.slice(-2), [19 * 60, 20 * 60 + 7], "a now 7 minutes past the hour takes that hour's place");
   assert.equal(clockOf(930), "15:30");
   assert.equal(clockOf(1440), "00:00");
+});
+
+test("a past day's burned line ends at midnight on the day's final total, even when its last sync was in the evening", () => {
+  const { startMs } = localDayStart("2026-10-20", "Europe/Madrid");
+  const snaps = [
+    { atMs: startMs + 9 * 3_600_000, totalKcal: 900 },
+    { atMs: startMs + 21 * 3_600_000, totalKcal: 2100 },
+  ];
+  const evenly = intradayEnergy("2026-10-20", "Europe/Madrid", [], 2600, null);
+  assert.deepEqual(burnedLine(snaps, startMs, 2600, evenly, false), [
+    [0, 0],
+    [540, 900],
+    [1260, 2100],
+    [1440, 2600],
+  ]);
+  // Today stops at the last sync: the rest of the day has not happened yet.
+  assert.deepEqual(burnedLine(snaps, startMs, 2100, evenly, true).at(-1), [1260, 2100]);
+  // No snapshots: the total spread evenly, as before.
+  assert.deepEqual(burnedLine([], startMs, 2600, evenly, false).at(-1), [1440, 2600]);
 });
