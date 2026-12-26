@@ -202,6 +202,30 @@ async function seed(db: SqlDriver) {
       }
     }
   }
+  // Invented runs for the rest of the year before, so Activities' Year shows a shade for every month.
+  for (let i = 47; i < 340; i += 4 + Math.floor(r() * 4)) {
+    const d = addDays(today, -i);
+    const s = dayStart(d) + 7 * H;
+    const run = (metric: string, v: number | string) => ({
+      source: "garmin",
+      device: "Garmin Forerunner",
+      externalId: `activity:demo-${i}`,
+      metric,
+      startMs: s,
+      endMs: s + H,
+      offsetMin: 0,
+      ...(typeof v === "string" ? { valueNum: null, valueText: v } : { valueNum: v }),
+    });
+    const km = 4 + r() * 8;
+    samples.push(
+      run("activity_activityType", "RUNNING"),
+      run("activity_distanceInMeters", Math.round(km * 1000)),
+      // Faster through the year: about 6:40 a km in winter down to 5:40 now.
+      run("activity_durationInSeconds", Math.round(km * (340 + i * 0.2 + r() * 30))),
+      run("activity_activeKilocalories", Math.round(km * 65)),
+      run("activity_averageHeartRateInBeatsPerMinute", Math.round(145 + r() * 15)),
+    );
+  }
   await upsertSamples(db, samples as never);
 
   // Food: three meals most days for the last two weeks.

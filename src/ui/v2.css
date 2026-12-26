@@ -557,6 +557,24 @@ a {
   align-items: center;
   gap: 5px;
 }
+.v-legend-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  /* Two rows of months: still an easy tap, without the usual 48px leaving a gap between them. */
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.v-legend-btn[aria-pressed="true"] {
+  color: var(--v-ink);
+  font-weight: 600;
+}
 .v-key {
   width: 9px;
   height: 9px;

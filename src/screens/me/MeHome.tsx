@@ -116,6 +116,19 @@ function dotTone(day: string, now: string): 0 | 1 | 2 {
 const TONE = ["var(--v-blue)", "var(--v-blue-soft)", "var(--v-track-strong)"];
 /** The four weeks of 4 weeks, oldest to latest, light to dark. */
 const WEEK_TONE = ["var(--v-feel-2)", "var(--v-feel-3)", "var(--v-feel-4)", "var(--v-feel-5)"];
+/**
+ * Year: one shade a month, from amber for the oldest month shown through green to the
+ * app's blue for the latest (the owner, 26 Dec 2026). Several hues, not one blue lighter and
+ * darker, so neighbouring months still tell apart.
+ */
+const MONTH_STOPS = ["var(--v-meal-prep)", "var(--v-good)", "var(--v-blue)"];
+function monthTone(i: number, n: number): string {
+  const t = n <= 1 ? 1 : i / (n - 1);
+  const at = t * (MONTH_STOPS.length - 1);
+  const k = Math.min(MONTH_STOPS.length - 2, Math.floor(at));
+  const p = Math.round((at - k) * 100);
+  return `color-mix(in oklab, ${MONTH_STOPS[k + 1]} ${p}%, ${MONTH_STOPS[k]})`;
+}
 const monthName = (day: string) => new Date(`${day.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 
 function Activities({ db, version }: { db: SqlDriver; version: number }) {
@@ -123,6 +136,8 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const [back, setBack] = useState(0);
   const [list, setList] = useState<Workout[] | null>(null);
   const [open, setOpen] = useState<Workout | null>(null);
+  // Year: a month picked in the legend shows its runs alone, the rest faded.
+  const [month, setMonth] = useState<string | null>(null);
   const now = today();
   const span = aSpan(period, back, now);
   useEffect(() => {
@@ -149,10 +164,16 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const time = runs.reduce((a, w) => a + (w.durationS ?? 0), 0);
   const longest = runs.reduce<Workout | null>((a, w) => (!a || w.distanceM! > a.distanceM! ? w : a), null);
   const firstDay = runs.length ? runs[runs.length - 1].day : null;
-  // 4 weeks is coloured week by week, the latest darkest; 7 days and Year by month (the owner, 23 Dec).
+  // 4 weeks is coloured week by week, the latest darkest; 7 days this month against older (the owner, 23 Dec); Year one shade a month.
   const byWeek = period === "28";
+  const byMonth = period === "year";
   const weekOf = (day: string) => Math.min(3, Math.floor((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${span.from}T12:00:00Z`)) / (7 * 86_400_000)));
-  const color = (w: Workout) => (byWeek ? WEEK_TONE[weekOf(w.day)] : TONE[dotTone(w.day, now)]);
+  const monthsShown = [...new Set(runs.map((w) => w.day.slice(0, 7)))].sort();
+  const color = (w: Workout) =>
+    byWeek ? WEEK_TONE[weekOf(w.day)] : byMonth ? monthTone(monthsShown.indexOf(w.day.slice(0, 7)), monthsShown.length) : TONE[dotTone(w.day, now)];
+  const picked = byMonth && month && monthsShown.includes(month) ? month : null;
+  // Older runs first, so the later, darker ones sit on top; a picked month on top of all.
+  const drawn = [...runs].sort((a, b) => Number(a.day.slice(0, 7) === picked) - Number(b.day.slice(0, 7) === picked) || a.day.localeCompare(b.day));
   const tones = [...new Set(runs.map((w) => dotTone(w.day, now)))].sort();
   const weeksShown = [...new Set(runs.map((w) => weekOf(w.day)))].sort().reverse();
   const label = period === "year" ? span.from.slice(0, 4) : fmtSpan(span.from, span.to);
@@ -171,8 +192,8 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
         period={period}
         label={label}
         back={back}
-        onPeriod={(p) => (setPeriod(p), setBack(0), setOpen(null))}
-        onBack={(b) => (setBack(b), setOpen(null))}
+        onPeriod={(p) => (setPeriod(p), setBack(0), setOpen(null), setMonth(null))}
+        onBack={(b) => (setBack(b), setOpen(null), setMonth(null))}
       />
       {list === null ? (
         <p className="v-empty">Loading</p>
@@ -193,7 +214,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
               <span className="v-muted v-run-longer">Longer</span>
               <Chart w={W} h={H} group label="Each dot is a run: higher is faster, further right is longer">
                 <rect x="0" y="0" width={W} height={H} fill="transparent" onClick={() => setOpen(null)} />
-                {runs.map((w) => {
+                {drawn.map((w) => {
                   const cx = x(w.distanceM! / 1000);
                   const cy = y(pace(w)!);
                   const on = open?.key === w.key;
@@ -210,7 +231,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                     >
                       <circle cx={cx} cy={cy} r="16" fill="transparent" />
                       {(on || (!open && w.key === longest?.key)) && <circle cx={cx} cy={cy} r="12" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
-                      <circle cx={cx} cy={cy} r="8" fill={color(w)} />
+                      <circle cx={cx} cy={cy} r="8" fill={color(w)} opacity={picked && w.day.slice(0, 7) !== picked ? 0.15 : 1} />
                     </g>
                   );
                 })}
@@ -224,19 +245,33 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
               ))}
             </div>
             <div className="v-legend" style={{ marginTop: 10 }}>
-              {byWeek
-                ? weeksShown.map((i) => (
-                    <span key={i}>
-                      <i className="v-key" style={{ background: WEEK_TONE[i], borderRadius: "50%" }} />
-                      {i === 3 ? "Latest week" : `From ${fmtDM(addDays(span.from, i * 7))}`}
-                    </span>
+              {byMonth
+                ? monthsShown.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className="v-legend-btn"
+                      aria-pressed={picked === m}
+                      onClick={() => setMonth(picked === m ? null : m)}
+                      style={{ opacity: picked && picked !== m ? 0.5 : 1 }}
+                    >
+                      <i className="v-key" style={{ background: monthTone(monthsShown.indexOf(m), monthsShown.length), borderRadius: "50%" }} />
+                      {monthName(`${m}-01`).slice(0, 3)}
+                    </button>
                   ))
-                : tones.map((t) => (
-                    <span key={t}>
-                      <i className="v-key" style={{ background: TONE[t], borderRadius: "50%" }} />
-                      {t === 0 ? monthName(now) : t === 1 ? `Late ${monthName(addDays(`${now.slice(0, 7)}-01`, -1))}` : "Before"}
-                    </span>
-                  ))}
+                : byWeek
+                  ? weeksShown.map((i) => (
+                      <span key={i}>
+                        <i className="v-key" style={{ background: WEEK_TONE[i], borderRadius: "50%" }} />
+                        {i === 3 ? "Latest week" : `From ${fmtDM(addDays(span.from, i * 7))}`}
+                      </span>
+                    ))
+                  : tones.map((t) => (
+                      <span key={t}>
+                        <i className="v-key" style={{ background: TONE[t], borderRadius: "50%" }} />
+                        {t === 0 ? monthName(now) : t === 1 ? `Late ${monthName(addDays(`${now.slice(0, 7)}-01`, -1))}` : "Before"}
+                      </span>
+                    ))}
             </div>
           </section>
           <div className="v-col">
