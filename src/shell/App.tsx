@@ -20,6 +20,7 @@ import {
   SettingsScreen,
   TargetsPage,
   TodayScreen,
+  forgetTodayView,
 } from "./screens";
 import { NoticeProvider } from "../ui/kit";
 import type { AddActions, Target } from "./target";
@@ -397,6 +398,7 @@ export function App({ target }: { target: Target }) {
         account={session ? { email: session.email, name: who.name, photo: who.photo, signOut: () => signOut(session) } : null}
         onTab={(t) => {
           if (t === "you") setSettingsPage(null);
+          if (t !== tab) forgetTodayView();
           go(t);
         }}
       >

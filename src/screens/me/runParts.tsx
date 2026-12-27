@@ -9,6 +9,23 @@ export const fmtDur = (s: number) =>
   s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")}` : `${Math.round(s / 60)} min`;
 
 /** A run tapped on the chart: everything about it, under the chart (canvas O07). */
+/**
+ * The pace axis zoomed to most runs (the 5th to 95th percentile, with a little room), so one walk-paced
+ * or sprint run does not squash the rest into a thin band (the owner, 27 Dec). A run past either edge
+ * sits on the edge, drawn hollow; `out` says which runs those are.
+ */
+export function paceAxis(paces: number[]): { lo: number; hi: number; at: (p: number) => number; out: (p: number) => boolean } {
+  const sorted = [...paces].sort((a, b) => a - b);
+  const q = (f: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(f * (sorted.length - 1))))] ?? 0;
+  const many = sorted.length >= 10;
+  const a = many ? q(0.05) : (sorted[0] ?? 0);
+  const b = many ? q(0.95) : (sorted[sorted.length - 1] ?? 0);
+  const pad = Math.max(0.05, (b - a) * 0.1);
+  const lo = a - pad;
+  const hi = b + pad;
+  return { lo, hi, at: (p) => Math.min(hi, Math.max(lo, p)), out: (p) => p < lo || p > hi };
+}
+
 export function RunCard({ w, onClose }: { w: Workout; onClose: () => void }) {
   const p = pace(w);
   return (
