@@ -1,7 +1,7 @@
 import { lazy, type ComponentType } from "react";
 
 /** Today is in the first bundle: it is what opens. */
-export { TodayScreen } from "../screens/today/TodayScreen";
+export { TodayScreen, forgetTodayView } from "../screens/today/TodayScreen";
 
 /**
  * Every screen but the Dashboard, loaded on first use: the app starts with a third of its code

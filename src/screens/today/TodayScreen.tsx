@@ -60,6 +60,14 @@ export function shiftView(v: View, dir: 1 | -1, first: string): View {
 
 let remembered: View | null = null;
 
+/**
+ * Back to today with nothing picked: called when the owner leaves Today from the tab bar (to Food, say),
+ * so coming back opens today (the owner, 27 Dec). Me, opened from Today, keeps the day the owner was on.
+ */
+export function forgetTodayView(): void {
+  remembered = null;
+}
+
 interface Loaded {
   d: Dashboard;
   /** The 4 weeks before the day, for the "your range" tracks. */
@@ -98,6 +106,8 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
   const [first, setFirst] = useState<string>(now);
   const [view, setViewState] = useState<View>(() => remembered ?? viewFor("day", now, now));
   const setView = (v: View) => setViewState((remembered = v));
+  // Each period and date draws its charts afresh, so a time or a day picked on one is not left picked on the next.
+  const shown = `${view.period}|${view.from}`;
   const [data, setData] = useState<Loaded | null>(null);
   const [who, setWho] = useState<{ name: string | null; photo: string | null }>({ name: null, photo: null });
   const [picking, setPicking] = useState(false);
@@ -208,21 +218,42 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
           Loading
         </p>
       ) : desk && isDay ? (
-        <DayDesk db={db} day={view.from} isToday={view.from === now} data={data} onFood={onFood} onShopping={onShopping} onPrep={onPrep} onChanged={changed} />
+        <DayDesk
+          key={shown}
+          db={db}
+          day={view.from}
+          isToday={view.from === now}
+          data={data}
+          onFood={onFood}
+          onShopping={onShopping}
+          onPrep={onPrep}
+          onChanged={changed}
+        />
       ) : desk && view.period === "year" ? (
-        <YearDesk d={data.d} db={db} from={view.from} to={view.to} />
+        <YearDesk key={shown} d={data.d} db={db} from={view.from} to={view.to} />
       ) : desk ? (
         view.period === "7" ? (
-          <WeekDesk d={data.d} days={data.d.days} />
+          <WeekDesk key={shown} d={data.d} days={data.d.days} />
         ) : (
-          <WeeksDesk d={data.d} />
+          <WeeksDesk key={shown} d={data.d} />
         )
       ) : isDay ? (
-        <DayView db={db} day={view.from} isToday={view.from === now} data={data} onFood={onFood} onShopping={onShopping} onPrep={onPrep} onChanged={changed} />
+        <DayView
+          key={shown}
+          db={db}
+          day={view.from}
+          isToday={view.from === now}
+          data={data}
+          onFood={onFood}
+          onShopping={onShopping}
+          onPrep={onPrep}
+          onChanged={changed}
+        />
       ) : view.period === "year" ? (
-        <YearView d={data.d} db={db} from={view.from} to={view.to} onDay={(day) => setView(viewFor("day", day, first))} />
+        <YearView key={shown} d={data.d} db={db} from={view.from} to={view.to} onDay={(day) => setView(viewFor("day", day, first))} />
       ) : (
         <RangeView
+          key={shown}
           d={data.d}
           usual={data.usual}
           drinks={data.rangeDrinks}
