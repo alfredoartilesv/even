@@ -8,7 +8,7 @@ import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries"
 import { timeZone, today } from "../../ui/common";
 import { listGoals } from "../../domain/me/goals";
 import { loadIdentity } from "../../domain/settings/profile";
-import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
+import { aSpan, fmtDur, fmtPace, pace, paceAxis, PeriodBar, RunCard, type APeriod } from "./runParts";
 import { ActivitiesDesk, WeightDesk } from "./MeDesk";
 import { useDesk } from "../../ui/wide";
 import { Scrub } from "../../ui/scrub";
@@ -131,6 +131,8 @@ function monthTone(i: number, n: number): string {
 }
 const monthName = (day: string) => new Date(`${day.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 
+const LOG_TICKS = [0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 42, 50, 70, 100];
+
 function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const [period, setPeriod] = useState<APeriod>("year");
   const [back, setBack] = useState(0);
@@ -147,19 +149,19 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const runs = (list ?? []).filter((w) => w.sport === "running" && pace(w) !== null);
   const W = 320;
   const H = 250;
-  // Zoomed to the runs shown, with a little room, so a few close runs still spread across the chart.
-  const kms = runs.map((w) => w.distanceM! / 1000);
+  // Distance on a log scale (the owner, 27 Dec): a 3 km and a 6 km run sit as far apart as a 10 km and a 20 km one,
+  // so the short runs no longer bunch up at the left. Zoomed to the runs shown, with a little room on each side.
+  const kms = runs.map((w) => Math.max(0.1, w.distanceM! / 1000));
   const kMin = Math.min(...kms);
   const kMax = Math.max(...kms);
-  const pad = Math.max(0.3, (kMax - kMin) * 0.08);
-  const kLo = kMin - pad;
-  const kHi = kMax + pad;
-  const paces = runs.map((w) => pace(w)!);
-  const pPad = Math.max(0.05, (Math.max(...paces, 0) - Math.min(...paces, 99)) * 0.08);
-  const pLo = Math.min(...paces, 99) - pPad;
-  const pHi = Math.max(...paces, 0) + pPad;
-  const x = (km: number) => ((km - kLo) / (kHi - kLo || 1)) * (W - 30) + 15;
-  const y = (p: number) => (pHi === pLo ? H / 2 : ((p - pLo) / (pHi - pLo)) * (H - 40) + 18);
+  const pad = Math.max(0.04, (Math.log(kMax) - Math.log(kMin)) * 0.08);
+  const kLo = Math.log(kMin) - pad;
+  const kHi = Math.log(kMax) + pad;
+  const pAxis = paceAxis(runs.map((w) => pace(w)!));
+  const pLo = pAxis.lo;
+  const pHi = pAxis.hi;
+  const x = (km: number) => ((Math.log(Math.max(0.1, km)) - kLo) / (kHi - kLo || 1)) * (W - 30) + 15;
+  const y = (p: number) => (pHi === pLo ? H / 2 : ((pAxis.at(p) - pLo) / (pHi - pLo)) * (H - 40) + 18);
   const km = runs.reduce((a, w) => a + w.distanceM! / 1000, 0);
   const time = runs.reduce((a, w) => a + (w.durationS ?? 0), 0);
   const longest = runs.reduce<Workout | null>((a, w) => (!a || w.distanceM! > a.distanceM! ? w : a), null);
@@ -177,9 +179,10 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const tones = [...new Set(runs.map((w) => dotTone(w.day, now)))].sort();
   const weeksShown = [...new Set(runs.map((w) => weekOf(w.day)))].sort().reverse();
   const label = period === "year" ? span.from.slice(0, 4) : fmtSpan(span.from, span.to);
-  const whole = Array.from({ length: Math.max(0, Math.floor(kHi) - Math.ceil(kLo) + 1) }, (_, i) => Math.ceil(kLo) + i);
+  // Round distances that fit the zoom, spread out on the log axis, at most 4.
+  const fit = LOG_TICKS.filter((t) => Math.log(t) >= kLo && Math.log(t) <= kHi);
   const ticks =
-    whole.length >= 2 ? whole.filter((_, i, a) => a.length <= 4 || i % Math.ceil(a.length / 3) === 0) : [kMin, kMax].map((k) => Math.round(k * 10) / 10);
+    fit.length >= 2 ? fit.filter((_, i, a) => a.length <= 4 || i % Math.ceil(a.length / 4) === 0) : [kMin, kMax].map((k) => Math.round(k * 10) / 10);
   const months: { m: string; list: Workout[] }[] = [];
   for (const w of runs) {
     const m = w.day.slice(0, 7);
@@ -230,8 +233,16 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                       style={{ cursor: "pointer" }}
                     >
                       <circle cx={cx} cy={cy} r="16" fill="transparent" />
-                      {(on || (!open && w.key === longest?.key)) && <circle cx={cx} cy={cy} r="12" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
-                      <circle cx={cx} cy={cy} r="8" fill={color(w)} opacity={picked && w.day.slice(0, 7) !== picked ? 0.15 : 1} />
+                      {(on || (!open && w.key === longest?.key)) && <circle cx={cx} cy={cy} r="9" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r="5"
+                        fill={pAxis.out(pace(w)!) ? "none" : color(w)}
+                        stroke={color(w)}
+                        strokeWidth="2"
+                        opacity={picked && w.day.slice(0, 7) !== picked ? 0.15 : 1}
+                      />
                     </g>
                   );
                 })}

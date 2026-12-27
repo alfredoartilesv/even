@@ -7,7 +7,7 @@ import type { WeighIn } from "../../domain/me/weight";
 import { today } from "../../ui/common";
 import { DeskBars, DeskCard, DeskLine } from "../../ui/desk";
 import { Chart, fmtDM, fmtMonth, fmtSpan, fmtWeekday, int } from "../../ui/kit";
-import { aSpan, fmtDur, fmtPace, pace, PeriodBar, RunCard, type APeriod } from "./runParts";
+import { aSpan, fmtDur, fmtPace, pace, paceAxis, PeriodBar, RunCard, type APeriod } from "./runParts";
 
 /**
  * Activities and weight on a computer (web canvas, 24 Dec 2026: Activities C and Weight C). The
@@ -68,18 +68,18 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
   const bestWeek = Math.max(0, ...weekKm.values());
   const bestMonth = Math.max(0, ...byMonth);
 
-  // The scatter: distance across, pace up (faster higher), newer runs darker.
+  // The scatter: distance across on a log scale (as on the phone, 27 Dec), pace up (faster higher), newer runs darker.
   const W = 520;
   const H = 230;
   const dots = spanRuns.slice(0, 160);
-  const ks = dots.map(km);
-  const ps = dots.map((w) => pace(w)!);
-  const k0 = Math.min(...ks) - 0.5;
-  const k1 = Math.max(...ks) + 0.5;
-  const p0 = Math.min(...ps) - 0.1;
-  const p1 = Math.max(...ps) + 0.1;
-  const x = (k: number) => 14 + ((k - k0) / (k1 - k0 || 1)) * (W - 28);
-  const y = (p: number) => 14 + ((p - p0) / (p1 - p0 || 1)) * (H - 28);
+  const ks = dots.map((w) => Math.log(Math.max(0.1, km(w))));
+  const pAxis = paceAxis(dots.map((w) => pace(w)!));
+  const k0 = Math.min(...ks) - 0.06;
+  const k1 = Math.max(...ks) + 0.06;
+  const p0 = pAxis.lo;
+  const p1 = pAxis.hi;
+  const x = (k: number) => 14 + ((Math.log(Math.max(0.1, k)) - k0) / (k1 - k0 || 1)) * (W - 28);
+  const y = (p: number) => 14 + ((pAxis.at(p) - p0) / (p1 - p0 || 1)) * (H - 28);
   const age = (w: Workout) => (Date.parse(`${now}T12:00:00Z`) - Date.parse(`${w.day}T12:00:00Z`)) / 86_400_000;
   const tone = (w: Workout) => (age(w) <= 31 ? "var(--v-blue)" : age(w) <= 92 ? "var(--v-blue-soft)" : "var(--v-track-strong)");
 
@@ -114,8 +114,8 @@ export function ActivitiesDesk({ db, version }: { db: SqlDriver; version: number
                     style={{ cursor: "pointer" }}
                   >
                     <circle cx={x(km(w))} cy={y(pace(w)!)} r="12" fill="transparent" />
-                    {on && <circle cx={x(km(w))} cy={y(pace(w)!)} r="11" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
-                    <circle cx={x(km(w))} cy={y(pace(w)!)} r="7" fill={tone(w)} />
+                    {on && <circle cx={x(km(w))} cy={y(pace(w)!)} r="8" fill="none" stroke="var(--v-ink)" strokeWidth="2" />}
+                    <circle cx={x(km(w))} cy={y(pace(w)!)} r="4.5" fill={pAxis.out(pace(w)!) ? "none" : tone(w)} stroke={tone(w)} strokeWidth="1.5" />
                   </g>
                 );
               })}
