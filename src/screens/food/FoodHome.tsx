@@ -199,9 +199,9 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
               setEnd(yesterday);
               return;
             }
-            // 7 days and 4 weeks are the full days before today, as on the canvas; Day comes back to today.
-            if (p !== "day" && end === now) setEnd(addDays(now, -1));
-            if (p === "day" && end === addDays(now, -1)) setEnd(now);
+            // Day, 7 days and 4 weeks end on today, so the current week is the 7 days up to now (the owner, 28 Dec);
+            // coming from Year, which ends yesterday, they come back to today too.
+            if (end === yesterday) setEnd(now);
           }}
         />
         <div className="v-datebar">
@@ -212,7 +212,13 @@ export function FoodHome({ db, version, onChanged }: { db: SqlDriver; version: n
             {Svg.cal}
             {label}
           </button>
-          <button type="button" className="v-icon-btn" aria-label="Next" disabled={to >= (period === "day" || range ? now : yesterday)} onClick={() => step(1)}>
+          <button
+            type="button"
+            className="v-icon-btn"
+            aria-label="Next"
+            disabled={to >= (period === "year" && !range ? yesterday : now)}
+            onClick={() => step(1)}
+          >
             {Svg.next}
           </button>
         </div>

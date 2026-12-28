@@ -197,8 +197,8 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
           label="Period"
           items={PERIODS.map((p) => (p.id === "day" && view.period === "day" && view.from !== now ? { ...p, label: "Day" } : p))}
           value={view.period}
-          // 7 days and 4 weeks are the full days before today, as the canvas has them ("16–22 Dec").
-          onChange={(p) => setView(viewFor(p, p === "7" || p === "28" ? addDays(now, -1) : now, first))}
+          // 7 days and 4 weeks end on today, so there is no later period to step on to (the owner, 28 Dec 2026).
+          onChange={(p) => setView(viewFor(p, now, first))}
         />
         <div className="v-datebar">
           <button type="button" className="v-icon-btn" aria-label="Back" disabled={!canBack} onClick={() => setView(shiftView(view, -1, first))}>
