@@ -35,8 +35,8 @@ const SNAPSHOT_PART: Record<string, string> = {
   meal_prep_stock: "meal prep stock",
 };
 
-/** "Meal photos" -> "meal photos", but "Data sent to Claude" keeps Claude. */
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** "Meal photos" -> "meal photos", but a name keeps its capital ("Claude ..."). */
+const lowerFirst = (s: string) => (/^(Claude|Coach)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 /** Who sent it (the Chat tab or the connector, server/healthMcp.ts) and what, in plain words. */
 function describe(summary: string): { via: string; what: string } {
   const connector = summary.startsWith("Connector: ");

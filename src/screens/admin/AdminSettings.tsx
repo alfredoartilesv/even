@@ -72,12 +72,23 @@ export function AdminSettings({ session }: { session: SyncSession }) {
         </section>
       )}
       <NewInvite api={api} serverUrl={session.serverUrl} onMade={load} />
-      <Invites invites={invites} onCancel={(i) => void act(() => api.cancelInvite(i.id), `The invite for ${i.email} no longer works.`)} />
+      {/* An invite that made an account shows on that account, not again in Invites (the owner's ask, 29 Dec 2026). */}
+      <Invites
+        invites={invites.filter((i) => !(i.status === "used" && accounts.some((a) => sameEmail(a.email, i.email))))}
+        onCancel={(i) => void act(() => api.cancelInvite(i.id), `The invite for ${i.email} no longer works.`)}
+      />
       <section className="card">
         <h2>Accounts</h2>
         <ul className="device-list">
           {accounts.map((a) => (
-            <AccountRow key={a.id} account={a} self={a.id === session.accountId} api={api} act={act} />
+            <AccountRow
+              key={a.id}
+              account={a}
+              invite={invites.find((i) => i.status === "used" && sameEmail(i.email, a.email)) ?? null}
+              self={a.id === session.accountId}
+              api={api}
+              act={act}
+            />
           ))}
         </ul>
       </section>
@@ -215,13 +226,19 @@ function Invites({ invites, onCancel }: { invites: AdminInvite[]; onCancel: (i: 
   );
 }
 
+const sameEmail = (x: string, y: string) => x.trim().toLowerCase() === y.trim().toLowerCase();
+const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" });
+
 function AccountRow({
   account: a,
+  invite,
   self,
   api,
   act,
 }: {
   account: AdminAccount;
+  /** The invite the account was made from, when the server still has it. */
+  invite: AdminInvite | null;
   self: boolean;
   api: AdminApi;
   act: (fn: () => Promise<unknown>, ok: string) => Promise<void>;
@@ -240,7 +257,7 @@ function AccountRow({
           <span className="muted small">
             {a.email} · {plural(a.devices, "device")} · {plural(a.friends, "friend")} · last seen {when(a.lastSeenAt)}
             <br />
-            {mb(a.bytes)} of {mb(a.quotaBytes)} · since {new Date(a.createdAt).toLocaleDateString()}
+            {mb(a.bytes)} of {mb(a.quotaBytes)} · {invite ? `invited ${day(invite.createdAt)}, joined ${day(a.createdAt)}` : `since ${day(a.createdAt)}`}
           </span>
         </span>
         <button type="button" className="secondary" onClick={() => void showDevices()} aria-expanded={open}>
