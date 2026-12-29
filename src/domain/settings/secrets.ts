@@ -5,7 +5,7 @@ export { memorySecretStore, type SecretStore } from "../../core/secretStore";
 
 /**
  * Secrets: the Garmin personal API key and the Claude API key.
- * On the phone they live in the Android Keystore / iOS Keychain via
+ * On the phone they live in the Android Keystore via
  * @aparajita/capacitor-secure-storage (src/platform/secureStore.ts). They are never
  * written to SQLite, so they are never in a backup file either.
  */

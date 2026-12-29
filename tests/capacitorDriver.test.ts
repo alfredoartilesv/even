@@ -84,8 +84,8 @@ test("a failing migration rolls back via the plugin", async () => {
   assert.deepEqual(tables(raw), []);
 });
 
-test("upserts and sync state work end to end, with iOS column headers stripped", async () => {
-  const { conn } = fakePlugin({ iosColumns: true });
+test("upserts and sync state work end to end", async () => {
+  const { conn } = fakePlugin();
   const db = capacitorDriver(conn);
   await migrate(db, realMigrations());
   const sample = {

@@ -293,19 +293,15 @@ const logSavedMealTool: WriteTool = {
 };
 
 const saveMealTool: WriteTool = {
-  definition: tool(
-    "save_meal",
-    "Save a meal as a favourite so the owner can log it again with one tap. Values are per serving. The owner confirms first.",
-    {
-      name: { type: "string", description: "Meal name" },
-      meal: nullableMeal,
-      calories: nullableNumber("kcal per serving"),
-      protein_g: nullableNumber("grams per serving"),
-      carbs_g: nullableNumber("grams per serving"),
-      fat_g: nullableNumber("grams per serving"),
-      notes: nullableString("Portion or recipe notes"),
-    },
-  ),
+  definition: tool("save_meal", "Save a meal as a favourite so the owner can log it again with one tap. Values are per serving. The owner confirms first.", {
+    name: { type: "string", description: "Meal name" },
+    meal: nullableMeal,
+    calories: nullableNumber("kcal per serving"),
+    protein_g: nullableNumber("grams per serving"),
+    carbs_g: nullableNumber("grams per serving"),
+    fat_g: nullableNumber("grams per serving"),
+    notes: nullableString("Portion or recipe notes"),
+  }),
   async prepare(ctx, input) {
     const p = z
       .object({
@@ -321,9 +317,7 @@ const saveMealTool: WriteTool = {
     return {
       tool: "save_meal",
       summary: `Save "${p.name}" as a favourite`,
-      lines: [
-        `${p.name}${p.meal ? ` (${p.meal})` : ""}: ${kcal(p.calories)} per serving${macros(p.protein_g, p.carbs_g, p.fat_g)}`,
-      ],
+      lines: [`${p.name}${p.meal ? ` (${p.meal})` : ""}: ${kcal(p.calories)} per serving${macros(p.protein_g, p.carbs_g, p.fat_g)}`],
       async apply() {
         const id = await saveMeal(
           ctx.db,

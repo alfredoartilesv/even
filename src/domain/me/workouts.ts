@@ -3,7 +3,7 @@ import { addDays } from "../../core/tz.js";
 import { sportOf, type SportId } from "./sports.js";
 
 /**
- * Workouts from the activity_* samples, one row per session: from the Garmin sync, Apple Health,
+ * Workouts from the activity_* samples, one row per session: from the Garmin sync,
  * the Garmin export, and freddy rows from before 26 Oct 2026.
  *
  * A session is the set of activity metrics sharing (source, external_id): the sync and the export
@@ -11,9 +11,8 @@ import { sportOf, type SportId } from "./sports.js";
  * metric on its own, so only metrics every session has (type, duration, distance, kcal, average
  * heart rate) are read: optional ones such as elevation skip indoor sessions and would shift the
  * numbering. The same watch sessions are stored once per source, so a day is read from one source
- * only, in the order of daily_metric_values (migration 0012): the Garmin sync, then freddy, then Apple
- * Health (Garmin Connect can copy the same sessions into it), then the export. Apple Health keys
- * its sessions "workout:<HealthKit id>".
+ * only, in the order of daily_metric_values (migration 0012): the Garmin sync, then freddy, then the
+ * export.
  */
 
 export interface Workout {
@@ -28,7 +27,7 @@ export interface Workout {
   distanceM: number | null;
   kcal: number | null;
   avgHr: number | null;
-  /** Read from the Garmin sync, the export and Apple Health; freddy rows never have them. */
+  /** Read from the Garmin sync and the export; freddy rows never have them. */
   maxHr: number | null;
   movingS: number | null;
   elevationM: number | null;
@@ -82,9 +81,7 @@ export async function listWorkouts(db: SqlDriver, from: string, to: string): Pro
        AND NOT (h.source = 'garmin_export' AND EXISTS (
          SELECT 1 FROM health_samples f WHERE f.metric = 'activity_activityType' AND f.local_day = h.local_day AND f.source <> 'garmin_export'))
        AND NOT (h.source = 'freddy' AND EXISTS (
-         SELECT 1 FROM health_samples f WHERE f.metric = 'activity_activityType' AND f.local_day = h.local_day AND f.source = 'garmin'))
-       AND NOT (h.source = 'apple_health' AND EXISTS (
-         SELECT 1 FROM health_samples f WHERE f.metric = 'activity_activityType' AND f.local_day = h.local_day AND f.source IN ('garmin', 'freddy')))`,
+         SELECT 1 FROM health_samples f WHERE f.metric = 'activity_activityType' AND f.local_day = h.local_day AND f.source = 'garmin'))`,
     [...Object.keys(METRICS), from, to],
   );
   const by = new Map<string, Workout>();

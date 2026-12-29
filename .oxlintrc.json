@@ -27,5 +27,5 @@
     "unicorn/prefer-add-event-listener": "off",
     "unicorn/require-post-message-target-origin": "off"
   },
-  "ignorePatterns": ["dist/**", "android/**", "ios/**", "out/**", "docs/**", "node_modules/**"]
+  "ignorePatterns": ["dist/**", "android/**", "out/**", "docs/**", "node_modules/**"]
 }

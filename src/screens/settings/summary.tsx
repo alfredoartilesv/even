@@ -9,7 +9,7 @@ import type { SecretStore } from "../../domain/settings/secrets";
 import { garminConnection } from "../../domain/sync/garminConnect";
 import { fmtDay, today } from "../../ui/common";
 
-export const PLATFORM: Record<string, string> = { android: "Android", ios: "iOS", web: "Browser" };
+export const PLATFORM: Record<string, string> = { android: "Android", web: "Browser" };
 
 /** Where each settings page stands, in a few words, for the menu rows and the wide overview. */
 interface SettingsSummary {

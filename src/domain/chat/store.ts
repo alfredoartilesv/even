@@ -2,7 +2,6 @@ import type { SqlDriver } from "../../db/driver.js";
 import { uuidv7 } from "../../core/uuidv7.js";
 import type { DataClass } from "./consent.js";
 
-
 export interface Disclosure {
   id: string;
   conversationId: string | null;

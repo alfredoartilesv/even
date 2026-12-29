@@ -3,10 +3,10 @@ import { Share } from "@capacitor/share";
 import { garminRelayFetch } from "../core/garminRelay";
 import { makeNativeFetch } from "./nativeFetch";
 
-/** True in the Android/iOS app, false in the browser build. */
+/** True in the Android app, false in the browser build. */
 export const isNative = Capacitor.isNativePlatform();
 
-/** "android", "ios" or "web". */
+/** "android" or "web". */
 export const platformName = Capacitor.getPlatform();
 
 /** One HTTP request through the native stack (no WebView CORS). */

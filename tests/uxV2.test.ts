@@ -92,7 +92,7 @@ test("budget text: left, over, still to go for protein, and the amount alone wit
   assert.deepEqual(budgetText(42, null, "g"), { big: "42", small: "g eaten · no target", over: false });
 });
 
-test("dashboard recovery: resting HR, sleep, HRV (Apple's when Garmin has none), Body Battery, stress, intensity minutes", async () => {
+test("dashboard recovery: resting HR, sleep, HRV, Body Battery, stress, intensity minutes", async () => {
   const { db } = await migratedDb();
   await upsertCatalog(db, "garmin", [{ metric: "daily_restingHeartRateInBeatsPerMinute" }, { metric: "sleep_durationInSeconds" }], 1);
   await upsertSamples(db, [
@@ -102,7 +102,7 @@ test("dashboard recovery: resting HR, sleep, HRV (Apple's when Garmin has none),
     daily("sleep_durationInSeconds", "2026-10-21", 7 * 3600),
     daily("sleep_overallSleepScore", "2026-10-21", 81),
     daily("hrv_lastNightAvg", "2026-10-21", 48),
-    { ...daily("hrv_sdnnAvg", "2026-10-20", 40), source: "apple_health" },
+    daily("hrv_lastNightAvg", "2026-10-20", 40),
     daily("dailyBodyBattery_highestValue", "2026-10-21", 90),
     daily("dailyBodyBattery_lowestValue", "2026-10-21", 15),
     daily("daily_averageStressLevel", "2026-10-21", 28),
