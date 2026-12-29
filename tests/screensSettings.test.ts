@@ -139,3 +139,16 @@ test("Sync and devices: the recovery passphrase is a titled row whose Change ope
   assert.match(m.text(), /New passphrase/);
   await m.unmount();
 });
+
+test("Connections: one Claude card, off until allowed, then waiting for a sign-in, with its address and no Coach", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "connections", session));
+  await settle(10);
+  const heads = [...m.el.querySelectorAll(".card")].filter((c) => (c.textContent?.trim() ?? "").startsWith("Claude"));
+  assert.equal(heads.length, 1, "one card for Claude");
+  assert.match(heads[0]!.textContent ?? "", /Off|Not signed in yet|Connected/);
+  assert.match(heads[0]!.textContent ?? "", /\/mcp\/health/);
+  assert.doesNotMatch(m.text(), /Coach chat\b(?! is)|Even on your computer|same as for Coach/);
+  await m.unmount();
+});

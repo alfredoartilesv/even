@@ -28,7 +28,20 @@ const hm = (s: number) => `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60
  * filled in shows them with Change and what came before. Then energy after no drinks against after
  * drinks. The month opens "Choose a month or year". A note written before 2.0 is kept as it is.
  */
-export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; version: number; onBack: () => void; onChanged: () => void }) {
+/** embedded: a tab of Activities and weight (the owner's ask, 29 Dec 2026), under that page's own header. */
+export function FeelScreen({
+  db,
+  version,
+  onBack,
+  onChanged,
+  embedded = false,
+}: {
+  db: SqlDriver;
+  version: number;
+  onBack?: () => void;
+  onChanged: () => void;
+  embedded?: boolean;
+}) {
   const say = useSay();
   const now = today();
   const [month, setMonth] = useState(now.slice(0, 7));
@@ -289,14 +302,15 @@ export function FeelScreen({ db, version, onBack, onChanged }: { db: SqlDriver; 
   );
 
   return (
-    <div className="v-page v-wide" ref={page}>
-      <div className="v-head">
-        {/* On a wide screen How I feel is in the side menu, so there is nothing to go back to. */}
-        <button type="button" className="v-icon-btn narrow-only" aria-label="Back to Settings" onClick={onBack} style={{ marginLeft: -10 }}>
-          {Svg.back}
-        </button>
-        <Title>How I feel</Title>
-      </div>
+    <div className={embedded ? undefined : "v-page v-wide"} ref={page}>
+      {!embedded && (
+        <div className="v-head">
+          <button type="button" className="v-icon-btn narrow-only" aria-label="Back" onClick={onBack} style={{ marginLeft: -10 }}>
+            {Svg.back}
+          </button>
+          <Title>How I feel</Title>
+        </div>
+      )}
       {desk && (
         <Seg
           label="Show"

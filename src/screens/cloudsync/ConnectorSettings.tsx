@@ -55,7 +55,7 @@ export function ConnectorSettings({ db, session, onConnect, onSync, version }: P
   if (!session) {
     return (
       <section className="card">
-        <ConnHead name="Even on your computer" tone="info" status="Off" note="Lets Claude read and log through Even, on your Claude plan" />
+        <ConnHead name="Claude" tone="info" status="Off" note="Through Claude's own apps, on your Claude plan" />
         <p className="muted small">The connector reaches your data through your Even account: connect this device first.</p>
         <div className="actions">
           <button type="button" onClick={onConnect}>
@@ -127,18 +127,20 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
     );
   }
 
+  // One card for Claude (the owner's ask, 29 Dec 2026): green once a Claude sign-in is live, and each one's Disconnect in it.
+  const connected = !!on?.["claude.connector"] && grants.length > 0;
   return (
     <>
       <section className="card">
         <ConnHead
-          name="Even on your computer"
-          tone={on?.["claude.connector"] ? "good" : "info"}
-          status={on?.["claude.connector"] ? "Connected" : "Off"}
-          note="Lets Claude read and log through Even, on your Claude plan"
+          name="Claude"
+          tone={connected ? "good" : "info"}
+          status={connected ? "Connected" : on?.["claude.connector"] ? "Not signed in yet" : "Off"}
+          note="Through Claude's own apps, on your Claude plan"
         />
         <p className="muted small">
-          Ask about your data in Claude itself (claude.ai, the Claude app), on your Claude plan, with or without Coach. In Claude: Settings &gt; Connectors &gt;
-          Add custom connector, with this address, then sign in with your Even email and passphrase.
+          Ask about your data, or tell it what you ate, in Claude itself (claude.ai, the Claude app). In Claude: Settings &gt; Connectors &gt; Add custom
+          connector, with this address, then sign in with your Even email and passphrase.
         </p>
         <p>
           <code>{url}</code>
@@ -154,6 +156,11 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
             Copy address
           </button>
         </div>
+        {grants.length > 0 && <p className="muted small">While a sign-in is connected, Even's server can open your synced data to answer it.</p>}
+        <GrantList
+          grants={grants}
+          onDisconnect={(g) => void act(() => api.revokeConnectorGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to reach your data.`)}
+        />
       </section>
 
       <section className="card">
@@ -183,23 +190,10 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
           </>
         )}
         <p className="muted small">
-          Which kinds of data it may get (summaries, detailed records, notes) is what you allow in Privacy &amp; data, the same as for Coach.
+          Which kinds of data it may get (summaries, detailed records, notes) is what you allow in Privacy &amp; data.
           {!aggregates && " Questions and summaries are off there, so it gets nothing yet."} Everything it is sent is listed there under Sent to Claude.
         </p>
         <MsgLine msg={msg} />
-      </section>
-
-      <section className="card">
-        <h2>Connections</h2>
-        {grants.length === 0 ? (
-          <p className="muted small">None yet. Add the address in Claude to make one.</p>
-        ) : (
-          <p className="muted small">Each one is a Claude sign-in. While it is connected, Even's server can open your synced data to answer it.</p>
-        )}
-        <GrantList
-          grants={grants}
-          onDisconnect={(g) => void act(() => api.revokeConnectorGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to reach your data.`)}
-        />
       </section>
     </>
   );

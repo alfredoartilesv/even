@@ -496,13 +496,6 @@ body:has(.app-frame) {
   .app-frame dl.facts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .app-frame dl.inventory {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .app-frame dl.inventory.wide > div {
-    flex-direction: column;
-    gap: 0.15rem;
-  }
 
   /*
    * Settings pages made of cards: two balanced columns, each card under the one before, so a short

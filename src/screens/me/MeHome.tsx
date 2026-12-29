@@ -3,6 +3,8 @@ import { addDays, localDateTimeToMs } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import { listWorkouts, type Workout } from "../../domain/me/workouts";
 import { listWeighIns, type WeighIn } from "../../domain/me/weight";
+import { FeelScreen } from "../feel/FeelScreen";
+import { useStoredTab } from "./meTab";
 import { changeWeighIn, undoWeighInChange } from "../../domain/me/weighIns";
 import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries";
 import { timeZone, today } from "../../ui/common";
@@ -21,16 +23,6 @@ import { Chart, DateTimeSheet, Title, fmtDM, fmtMonth, fmtShort, fmtSpan, fmtTim
  * stays over the scale's value (domain/me/weight.ts).
  */
 
-type MeTab = "activities" | "weight";
-const KEY = "even.meTab";
-const stored = (): MeTab => {
-  try {
-    return localStorage.getItem(KEY) === "weight" ? "weight" : "activities";
-  } catch {
-    return "activities";
-  }
-};
-
 export function MeHome({
   db,
   version,
@@ -44,7 +36,7 @@ export function MeHome({
   onBack: () => void;
   onChanged: () => void;
 }) {
-  const [tab, setTabState] = useState<MeTab>(stored);
+  const [tab, setTab] = useStoredTab();
   const [name, setName] = useState<string | null>(null);
   const [adding, setAdding] = useState(0);
   const page = useRef<HTMLDivElement>(null);
@@ -52,14 +44,6 @@ export function MeHome({
   useEffect(() => {
     void loadIdentity(db).then((i) => setName(i.name));
   }, [db, version]);
-  const setTab = (t: MeTab) => {
-    setTabState(t);
-    try {
-      localStorage.setItem(KEY, t);
-    } catch {
-      // Private mode: kept for this visit.
-    }
-  };
   return (
     <div className="v-page v-wide" ref={page}>
       <header className="v-pagebar">
@@ -70,7 +54,7 @@ export function MeHome({
           </button>
           <Title>
             <span className="narrow-only">{(name ?? accountName ?? "You").split(" ")[0]}</span>
-            <span className="wide-only">Activities and weight</span>
+            <span className="wide-only">Activities, weight and feel</span>
           </Title>
           {tab === "weight" && !desk && (
             <button type="button" className="v-text-btn" style={{ marginLeft: "auto", marginRight: 0 }} onClick={() => setAdding((n) => n + 1)}>
@@ -83,6 +67,7 @@ export function MeHome({
           items={[
             { id: "activities", label: "Activities" },
             { id: "weight", label: "Weight" },
+            { id: "feel", label: "How I feel" },
           ]}
           value={tab}
           onChange={setTab}
@@ -94,6 +79,8 @@ export function MeHome({
         ) : (
           <Activities db={db} version={version} />
         )
+      ) : tab === "feel" ? (
+        <FeelScreen db={db} version={version} onChanged={onChanged} embedded />
       ) : (
         <WeightView db={db} version={version} adding={adding} onChanged={onChanged} desk={desk} onAdd={() => setAdding((n) => n + 1)} />
       )}

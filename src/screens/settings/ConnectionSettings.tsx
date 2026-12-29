@@ -244,30 +244,24 @@ function ClaudeCard({
     void load();
   }, [load]);
 
+  // The Claude card itself is ConnectorSettings'; here only a key the old Coach chat left, to forget.
   return (
     <>
-      <section className="card">
-        <ConnHead name="Claude" tone="info" status="Through Claude's own apps" note="On your Claude plan, with the connector below" />
-        <p className="muted small">
-          Ask Claude about your data, or tell it what you ate, from Claude's own apps. What it may see is under Privacy and data; whether it may add, change or
-          delete entries is in Even on your computer, below.
-        </p>
-        {claude && claude.status !== "not_connected" && (
-          <>
-            <p className="muted small">An API key from the old Coach chat is still saved on this phone, key {claude.keyHint}. Even no longer uses it.</p>
-            <DisconnectButton
-              onClick={async () => {
-                await disconnectClaude(db, secrets);
-                setMsg({ kind: "ok", text: "The key was removed from this phone." });
-                await load();
-                onChanged();
-              }}
-            />
-          </>
-        )}
-        <MsgLine msg={msg} />
-      </section>
       <ConnectorSettings db={db} session={session} onConnect={onOpenSync} onSync={onSync} version={version} />
+      {claude && claude.status !== "not_connected" && (
+        <section className="card">
+          <p className="muted small">An API key from the old Coach chat is still saved on this phone, key {claude.keyHint}. Even no longer uses it.</p>
+          <DisconnectButton
+            onClick={async () => {
+              await disconnectClaude(db, secrets);
+              setMsg({ kind: "ok", text: "The key was removed from this phone." });
+              await load();
+              onChanged();
+            }}
+          />
+          <MsgLine msg={msg} />
+        </section>
+      )}
     </>
   );
 }

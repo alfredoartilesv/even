@@ -17,7 +17,7 @@ src/
   shell/                           the app frame both targets share for now (the composition root)
     start.tsx                      startApp(target): initLogging(), start the DB open, render <App />
     target.ts                      Target: what an entry adds to the shared shell (its navigation frame, a gate); FrameProps carries the connected account
-    tabs.ts                        the sections in order (Today, Food, Meal prep on the phone; Activities and weight, How I feel, Settings too on the web)
+    tabs.ts                        the sections in order (Today, Food, Meal prep on the phone; Activities, weight and feel, and Settings too on the web)
     App.tsx                        DB open, stored log level, auto sync (one at a time), the sections and the pages over Today; the target's gate if it has one
     TabBar.tsx, startup.ts         the shared tab bar; the start-up marks
     screens.tsx                    every screen but Today, lazy; preloadScreens
@@ -520,14 +520,14 @@ If samples were written but a later step failed, the next run rewrites them in p
 
 What the owner sees now; 8.0 and 8.1 below are the record of the screens before it, where they differ. Decision: [architecture.md section 6f](architecture.md#6f-decision-23-dec-2026-the-20-redesign). Every screen is captured in light and dark at phone and computer sizes in `docs/screens/` (`npm run docs:screens`), and mounted in a test (`tests/screens*.test.ts`).
 
-- **Sections** (`shell/tabs.ts`): Today, Food and Meal prep in the phone's tab bar (`apps/android/TabBar.tsx`); Activities and weight (`me`), How I feel (`feel`) and Settings (`you`) open from Today (its photo, and its gear) and sit in the web app's side menu with the rest (`apps/web/SideNav.tsx`). The web's computer layouts (`*Desk.tsx`, `ui/desk.tsx`) show inside its frame only, from a 64rem window (`useDesk`); the phone keeps its own layout on any screen.
+- **Sections** (`shell/tabs.ts`): Today, Food and Meal prep in the phone's tab bar (`apps/android/TabBar.tsx`); Activities, weight and How I feel (`me`, three tabs since 29 Dec 2026; `feel` stays a route for older links) and Settings (`you`) open from Today (its photo, and its gear) and sit in the web app's side menu with the rest (`apps/web/SideNav.tsx`). The web's computer layouts (`*Desk.tsx`, `ui/desk.tsx`) show inside its frame only, from a 64rem window (`useDesk`); the phone keeps its own layout on any screen.
 - **Ranges**: Today, 7 days, 4 weeks and Year on Today and Food; 7 days and 4 weeks end on today (2.10.1). A finger along a line chart picks a point (`ui/scrub.tsx`); sliding to the end, a new date or another tab clears the pick.
 - **Today** (`screens/today/TodayScreen.tsx`, `TodayDesk.tsx`, `parts.tsx`): "Hi, <first name>", the sync button and the bell (`screens/sync/SyncStatus.tsx`: a failed sync, a portion about to go off); the balance ring (eaten, burned so far, left of the target), macros, drinks against the weekly limit, tonight's meal prep portion with *I ate it*, the day's meals, *How are you?* (mood and energy), the shopping list, and the burned line by the hour with the watch's lines (steps, sleep, Body Battery, resting heart rate) against the usual. 7 days, 4 weeks and Year show the same as bars, lines and months (`domain/dashboard/`).
 - **Food** (`screens/food/FoodHome.tsx`, `FoodDesk.tsx`, `AddFood.tsx`): the day's meals with Undo, Eat again (suggestions and starred meals), adding food by search or by hand, drinks with favourites and the limit as a line on the bars; the week, the weeks and the year by month.
 - **Meal prep** (`screens/mealprep/`): the plan and stock (`ReadyView`: what is cooked, frozen, thawing and about to go off, how long a thawed portion keeps), recipes (`RecipesView`), shopping lists (`ShoppingLists`) and what the supermarket cost.
 - **Activities and weight** (`screens/me/MeHome.tsx`, `MeDesk.tsx`, `ActivityHistory.tsx`): workouts on a log distance axis, one colour a month in Year; weight and its trend; goals (`GoalsView`).
 - **How I feel** (`screens/feel/FeelScreen.tsx`): mood and energy with a note, a month at a time.
-- **Settings** (`screens/settings/SettingsScreen.tsx`): Profile, Targets (`me/TargetsPage.tsx`, with how the last 4 weeks went on a computer), How I feel, Friends; Connections (Garmin and the Claude connector), Sync and devices, Privacy and data; About; Admin (invites, Debug logs) for an admin.
+- **Settings** (`screens/settings/SettingsScreen.tsx`): Profile (rows as on Targets, each choice saved as it is made), Targets (`me/TargetsPage.tsx`, with how the last 4 weeks went on a computer), Friends; Connections (Garmin and the Claude connector), Sync and devices, Privacy and data; About; Admin (invites, Debug logs) for an admin.
 - **First run** (`screens/start/FirstRun.tsx`): connect Garmin and the account, then units, body and targets. The web starts at its Connect gate (`apps/web/connectGate.tsx`, `screens/cloudsync/ConnectPanel.tsx`).
 
 ### 8.0 UI v2: the handoff boards (8 Nov 2026, replaced by 2.0)

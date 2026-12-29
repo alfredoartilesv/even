@@ -239,7 +239,7 @@ The owner approved five changes from the UX audit of 6 Dec 2026, which compared 
 
 The owner picked a new design on the design canvas (23 Dec 2026), then the web's own layouts on a computer, story by story (2.2 to 2.5, 24 Dec 2026):
 
-- **Three tabs on the phone: Today, Food and Meal prep.** Today's photo opens Activities and weight; its gear opens Settings, which holds Profile, Targets, How I feel, Friends, Connections, Sync and devices, Privacy and data, About, and Admin for an admin account. The web app's side menu shows every section, with layouts of their own on a computer (`useDesk`: in the web frame, wide enough, in a window from 64rem); the phone keeps its layout on any screen.
+- **Three tabs on the phone: Today, Food and Meal prep.** Today's photo opens Activities and weight, with How I feel as its third tab since 29 Dec 2026 (the owner's ask); its gear opens Settings, which holds Profile, Targets, Friends, Connections, Sync and devices, Privacy and data, About, and Admin for an admin account. The web app's side menu shows every section, with layouts of their own on a computer (`useDesk`: in the web frame, wide enough, in a window from 64rem); the phone keeps its layout on any screen.
 - **No Coach chat and no Journal.** Claude is the health connector only (section 5); check-ins are How I feel (mood and energy), measurements are weight under Activities and weight. Their tables stay, so old rows sync and restore.
 - **Hanken Grotesk** and the 2.0 kit (`src/ui/kit.tsx`, `src/ui/desk.tsx`), with the same palette rules.
 - Every range is Today, 7 days, 4 weeks or Year; 7 days and 4 weeks end on today (2.10.1); a finger along a line chart picks a point (2.4.0).
