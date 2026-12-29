@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround, click, find } from "./dom";
+import { layout, mount, demoDb, h, clickAround, click, find, waitForText } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MeHome } from "../src/screens/me/MeHome";
@@ -60,5 +60,21 @@ test("How I feel is a tab beside Activities and Weight, under the page's own hea
   await click(find(m.el, "How I feel"));
   assert.match(m.text(), /Mood|mood/);
   assert.equal(m.el.querySelectorAll(".v-page").length, 1, "one page, not a page inside a page");
+  await m.unmount();
+});
+
+test("a run picked from the list opens under the chart, alone; hiding it brings the list back", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
+  await click(find(m.el, "Activities")); // the tab is remembered from the test before
+  assert.ok(await waitForText(m, /Run, /), "the demo has runs");
+  const row = m.el.querySelector<HTMLButtonElement>(".v-run-row")!;
+  await click(row);
+  const card = m.el.querySelector('[aria-label="The run"]')!;
+  assert.ok(card.closest('[aria-label="Runs"]'), "in the chart's own section, right under it");
+  assert.equal(m.el.querySelectorAll(".v-run-row").length, 0, "only the picked run shows");
+  await click(m.el.querySelector<HTMLElement>('[aria-label="Hide the run"]')!);
+  assert.ok(m.el.querySelectorAll(".v-run-row").length > 0, "the list is back");
   await m.unmount();
 });
