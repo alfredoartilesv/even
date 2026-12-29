@@ -128,7 +128,7 @@ test("Admin lists each account with when it was last seen, and only the invites 
   await m.unmount();
 });
 
-test("Profile has the account: Change email, then Change password; Sync and devices ends with Log out or Delete account, which asks to confirm", async () => {
+test("Profile has the account: Change email, then Change password; Log out or Delete account sit side by side in Profile; Sync and devices opens with Add a device", async () => {
   layout("phone");
   const db = await demoDb();
   const press = async (m: Awaited<ReturnType<typeof mount>>, label: string) => {
@@ -145,17 +145,30 @@ test("Profile has the account: Change email, then Change password; Sync and devi
   assert.match(profile.text(), /New password/);
   await press(profile, "Change email");
   assert.match(profile.text(), /New email/);
+  const pair = profile.el.querySelector(".actions.two")!;
+  assert.deepEqual(
+    [...pair.querySelectorAll("button")].map((b) => b.textContent),
+    ["Log out", "Delete account"],
+    "side by side, under the account",
+  );
+  assert.doesNotMatch(profile.text(), /Type .* to confirm/);
+  await press(profile, "Delete account");
+  assert.match(profile.text(), new RegExp(`Type ${session.email} to confirm`), "Delete asks first");
+  const del = [...profile.el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Delete everything on the server")!;
+  assert.equal(del.disabled, true, "until the email is typed");
   await profile.unmount();
 
   const sync = await mount(settings(db, "sync", session));
   await settle(10);
   assert.doesNotMatch(sync.text(), /Change email|Change password|passphrase/i, "the account is in Profile");
-  assert.doesNotMatch(sync.text(), /Type .* to confirm/);
-  await press(sync, "Delete account");
-  assert.match(sync.text(), new RegExp(`Type ${session.email} to confirm`), "Delete asks first");
-  const del = [...sync.el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Delete everything on the server")!;
-  assert.equal(del.disabled, true, "until the email is typed");
-  assert.ok([...sync.el.querySelectorAll("button")].some((b) => b.textContent === "Log out"));
+  assert.doesNotMatch(sync.text(), /Log out|Delete account/, "no leaving or deleting here (29 Dec 2026)");
+  const add = [...sync.el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent === "Add a device")!;
+  assert.equal(add.className, "v-btn v-wide", "a dark button, as Debug logs");
+  const devices = [...sync.el.querySelectorAll("h2")].find((t) => t.textContent === "Devices")!;
+  assert.ok(add.compareDocumentPosition(devices) & Node.DOCUMENT_POSITION_FOLLOWING, "above Devices");
+  assert.doesNotMatch(sync.text(), /Scan the QR code/);
+  await press(sync, "Add a device");
+  assert.match(sync.text(), /Scan the QR code/);
   await sync.unmount();
 });
 

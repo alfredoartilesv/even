@@ -7,7 +7,7 @@ import { failed, MsgLine, plural, type Msg } from "../../ui/common";
 import { StatusBadge } from "../../ui/controls";
 import { Icon } from "../../ui/icons";
 import { pendingPush } from "../../domain/cloudsync/cloudSync";
-import { approvePairing, deleteAccount, disconnect, lookUpPairing, parsePairingCode, sessionApi, type SyncSession } from "../../domain/cloudsync/session";
+import { approvePairing, lookUpPairing, parsePairingCode, sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { lastCloudSync } from "../../domain/cloudsync/syncNow";
 import { ConnectPanel } from "./ConnectPanel";
 import { QrScanner } from "./QrScanner";
@@ -18,8 +18,6 @@ interface Props {
   isNative: boolean;
   session: SyncSession | null;
   onSession: (s: SyncSession | null) => void;
-  /** Sync now; resolves when done. */
-  onSync: () => Promise<void>;
   version: number;
 }
 
@@ -27,13 +25,7 @@ const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined,
 const mb = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MB`;
 
 /** Settings > Sync & devices (docs/users.md sections 2.2 and 2.5). */
-/** After leaving: on the web the browser's copy goes too (webDatabase.ts), on the phone the data stays. */
-async function left(isNative: boolean, onSession: (s: SyncSession | null) => void) {
-  if (!isNative) return (await import("../../platform/webDatabase")).forgetWebData();
-  onSession(null);
-}
-
-export function SyncSettings({ db, secrets, isNative, session, onSession, onSync, version }: Props) {
+export function SyncSettings({ db, secrets, isNative, session, onSession, version }: Props) {
   if (!session) {
     return (
       <section className="card">
@@ -49,10 +41,11 @@ export function SyncSettings({ db, secrets, isNative, session, onSession, onSync
       </section>
     );
   }
-  return <Connected db={db} secrets={secrets} isNative={isNative} session={session} onSession={onSession} onSync={onSync} version={version} />;
+  return <Connected db={db} session={session} version={version} />;
 }
 
-function Connected({ db, secrets, isNative, session, onSession, version }: Omit<Props, "session"> & { session: SyncSession }) {
+// Log out and Delete account went from this page on 29 Dec 2026 (the owner's ask).
+function Connected({ db, session, version }: { db: SqlDriver; session: SyncSession; version: number }) {
   const fetchFn = deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 60_000 });
   const api = sessionApi(session, fetchFn);
   const [me, setMe] = useState<Me | null>(null);
@@ -107,27 +100,8 @@ function Connected({ db, secrets, isNative, session, onSession, version }: Omit<
         <MsgLine msg={msg} />
       </section>
 
-      <Devices me={me} busy={busy} onRemove={(id, name) => void act(() => api.revokeDevice(id), `${name} removed. It cannot sync any more.`)} />
       <AddDevice session={session} fetchFn={fetchFn} onAdded={load} />
-
-      {/* At the foot, side by side: Log out, or Delete account behind a confirmation (the owner's ask, 29 Dec 2026). */}
-      <section className="card">
-        <p className="muted small">
-          {isNative
-            ? "Log out keeps this phone's data and stops syncing it."
-            : "Log out removes this browser's copy of your data; your phone and the server keep theirs."}{" "}
-          Delete account removes everything the server holds for it.
-        </p>
-        <LeaveOrDelete
-          email={session.email}
-          busy={busy}
-          onLogOut={() => void disconnect(secrets, session, { fetchFn }).then(() => left(isNative, onSession))}
-          onDelete={async () => {
-            await deleteAccount(secrets, session, { fetchFn });
-            await left(isNative, onSession);
-          }}
-        />
-      </section>
+      <Devices me={me} busy={busy} onRemove={(id, name) => void act(() => api.revokeDevice(id), `${name} removed. It cannot sync any more.`)} />
     </>
   );
 }
@@ -172,6 +146,7 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
+  const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
 
@@ -215,9 +190,21 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
     void lookUp(code);
   }
 
+  // A dark button above Devices, as Debug logs (the owner's ask, 29 Dec 2026): the card opens on a tap.
+  if (!open && !asking)
+    return (
+      <button type="button" className="v-btn v-wide" style={{ marginBottom: 12 }} aria-expanded={false} onClick={() => setOpen(true)}>
+        Add a device
+      </button>
+    );
   return (
     <section className="card">
-      <h2>Add a device</h2>
+      <div className="card-head">
+        <h2>Add a device</h2>
+        <button type="button" className="link small" onClick={() => (setOpen(false), setScanning(false), setMsg(null))}>
+          Close
+        </button>
+      </div>
       {asking ? (
         <div className="stack" aria-live="polite">
           <p>
@@ -269,41 +256,5 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
       )}
       <MsgLine msg={msg} />
     </section>
-  );
-}
-
-/** Log out or Delete account, side by side; Delete asks to type the email first. */
-function LeaveOrDelete({ email, busy, onLogOut, onDelete }: { email: string; busy: boolean; onLogOut: () => void; onDelete: () => Promise<void> }) {
-  const [confirming, setConfirming] = useState(false);
-  const [typed, setTyped] = useState("");
-  const [msg, setMsg] = useState<Msg>(null);
-  return (
-    <div className="stack tight">
-      <div className="actions two">
-        <button type="button" className="secondary" disabled={busy} onClick={onLogOut}>
-          Log out
-        </button>
-        <button type="button" className="secondary danger" aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>
-          Delete account
-        </button>
-      </div>
-      {confirming && (
-        <div className="stack tight fade-in">
-          <label>
-            Type {email} to confirm
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-          </label>
-          <button
-            type="button"
-            className="danger"
-            disabled={typed.trim().toLowerCase() !== email}
-            onClick={() => void onDelete().catch((err: unknown) => setMsg(failed(err, "cloudsync")))}
-          >
-            Delete everything on the server
-          </button>
-        </div>
-      )}
-      <MsgLine msg={msg} />
-    </div>
   );
 }
