@@ -1,6 +1,6 @@
 # Even documentation
 
-Even is a personal health app for Android, with a web app: Garmin data straight from the Garmin Connect Personal API, kept in an encrypted local database, with daily screens, manual logs and Claude on top. Phase 1 runs entirely on the phone; phase 2 (0.4) adds a sync server, accounts and the web app, with rows sealed on the device; 0.5 adds the health connector for Claude's own apps; 0.7 is the UI v2 redesign. The code is public under the AGPL-3.0-or-later ([LICENSE](../LICENSE)).
+Even is a personal health app for Android, with a web app: Garmin data straight from the Garmin Connect Personal API, kept in an encrypted local database, with daily screens, manual logs and Claude on top. Phase 1 runs entirely on the phone; phase 2 (0.4) adds a sync server, accounts and the web app, with rows sealed on the device; 0.5 adds the health connector for Claude's own apps; 2.0 (23 Dec 2026) is the redesign around Today, Food and Meal prep. The code is public under the AGPL-3.0-or-later ([LICENSE](../LICENSE)).
 
 ## Which document to read
 
@@ -15,37 +15,33 @@ Even is a personal health app for Android, with a web app: Garmin data straight 
 
 New to the repo: read this page, then the HLD, then the parts of the LLD you need. Before changing a decision, read architecture.md.
 
-## Status (9 Nov 2026, version 0.7.6)
+## Status (29 Dec 2026, version 2.10.3)
 
 | Area | State |
 |---|---|
-| Encrypted local database, migrations at startup | Built, tested in Node |
-| Schema for all candidate daily screens (version 2) | Built, tested |
-| Garmin Personal API sync in the app (personal API key in the Keystore, sync on launch and on demand, native HTTP) | Built, tested; real sync verified from a PC. Replaced the freddy sync on 26 Oct 2026 |
-| Encrypted backup export and restore | Built, tested |
-| Android auto-backup disabled | Built (patch script) |
-| Run on Android | Debug build passes the device integration test (`npm run test:device`, 11 checks). The 0.1.0 release APK is installed on the real S23 on a Galaxy S23-shaped Android 16 emulator. **Not yet on the real phone** |
-| Docker (standard test and APK build, CI) | `npm run docker:test`, `npm run docker:apk`, `.github/workflows/release.yml` (releases); PRs and pushes run only `secrets.yml` (leak check) |
+| Encrypted local database (SQLCipher), migrations at startup (0001 to 0020) | Built, tested in Node |
+| Garmin Personal API sync in the app (personal API key in the Keystore, sync on launch, on resume and on demand, native HTTP) | Built, tested; real sync verified from a PC |
+| Garmin history import (export ZIP, on the phone in Settings > Connections or on a PC as an encrypted backup) | Built and tested (`domain/import`, `npm run import:garmin`) |
+| Encrypted backup export and restore; Android auto-backup off | Built, tested |
+| App 2.0: Today, Food and Meal prep as the phone's tabs; Activities and weight, How I feel and Settings opened from Today; the web app's side menu and its computer layouts (2.2 to 2.5) | Built and tested; screens in `docs/screens/` |
+| Today (day, 7 days, 4 weeks, year: balance ring, macros, drinks, tonight's portion, meals, how you feel, shopping, the watch's lines with a finger to pick a point) | Built and tested |
+| Food (Eat again with starred meals, drinks with the weekly limit, year view) and Meal prep (plan, stock and thaw times, recipes, shopping lists, spending) | Built and tested |
+| Claude through the health connector (questions, logging food, drinks, meal prep, shopping, measurements, notes and goals; consent per kind, disclosure log, every change undoable) | Built and tested (`src/domain/claude/`, `server/healthMcp.ts`, users.md section 10). The in-app chat, its engine and the API key flow were removed in 2.0 and 2.10.3; Settings > Connections offers to remove a key an older version saved |
+| Google sign-in (optional; one owner per install) | Built and tested (`domain/account`); needs the Google Cloud setup (architecture.md 5b) |
+| Sync server, accounts, devices, pairing (code or QR), friends, admins and the admin MCP server | Built, tested and deployed on Vercel (Paris) + Neon (`server/`, `domain/cloudsync/`, users.md); locally in Docker or `npm run dev:web` |
+| Web app (connect gate, side menu, database sealed in the browser, gone after 30 days without use) | Built and deployed (`apps/web/`, phases.md) |
+| Quality gates | `npm run health`: format, lint, types, duplicates (0.5% at most), 444 tests with at least 80% coverage overall and of each PR's changed lines (94% of lines on 29 Dec 2026), architecture rules, start-up budget. Required on every PR in CI (`checks.yml`), with the leak check (`secrets.yml`) |
 | Public repo | AGPL-3.0-or-later (`LICENSE`). `npm run public:check`: licence, no private files tracked, GitHub noreply commit emails, gitleaks over the history; in CI and the pre-push hook (dev-setup.md 6b) |
-| Releases | Merge `develop` into `master`: signed APK built and checked in Docker, tagged `v<version>` and published as a GitHub release (`release.yml`, dev-setup.md section 6). Needs the four `HEALTH_*` GitHub secrets |
-| UI v2 (0.7): seven sections (Today, Food and drinks, Meal prep, Activity, Journal, Coach, You), each with its colour; phone tab bar with Add (quick log of food, drink, check-in, weight); web side menu; light, dark or system | Built and tested; audited page by page at seven sizes in 0.7.6 |
-| Today (day, week as the 7 days up to the day, month: balance ring, eaten, burned and deficit, Next up, Today so far, recovery, pinned charts), Journal, Profile and Targets in the owner's units | Built and tested |
-| Meal prep (14-day tupper plan with defrost, skip and eating out, stock, recipes, shopping and spending), drinks (favourites, one-offs, any day) | Built and tested |
-| Claude agent (questions, meal logging from photos, saved meals, meal prep and shopping, logs and goals; every change confirmed and undoable) | Built and tested (`src/domain/claude/`); since 2.0 through the health connector only, the in-app chat and its engine are gone |
-| Connect Claude (verified API key; there is no "Sign in with Claude" for Android apps, see architecture.md section 5) | Built and tested (`connect.ts`); You > Connections, beside the Claude connector |
-| Garmin history import (account export ZIP, imported on the phone in You > Connections, or on a PC as an encrypted backup to restore; 2018-2026 imported on the first run) | Built and tested (`domain/import`, `npm run import:garmin`) |
-| Google sign-in (optional; one owner per install, for a phone that never connects) | Built and tested (`domain/account`, You > Profile); needs the Google Cloud setup (architecture.md 5b). On a connected device the sync account is the user and Google links to it |
-| Sync server, accounts, devices, pairing (code, or QR since 0.5), friends (phase 2) | Built and tested (`server/`, `domain/cloudsync/`); deployed on Vercel (Paris) + Neon with 0.4; changes go up within seconds since 0.6; locally in Docker or `npm run dev:web` (dev-setup.md 4b) |
-| Admins and the admin MCP server (invites, accounts, quotas, devices, suspension, audit log; Claude as a connector behind OAuth 2.1) | Built and tested (users.md sections 2.6 and 9) |
-| Health connector (the Coach's tools in claude.ai and the Claude apps, on the owner's Claude plan; consents, disclosure log and undo from the phone) | Built and tested (users.md section 10, `server/healthMcp.ts`); You > Connections > Claude connector |
-| Web app (connect gate with log in, sign up and the pairing QR, side menu with name, picture and Sign out, wide layouts, the shared screens, database sealed in the browser, 30 days without use or tab-only on a shared computer) | Built and deployed (`apps/web/`, phases.md) |
+| Releases | Merge `develop` into `master`: signed APK built and checked in Docker, tagged `v<version>` and published as a GitHub release (`release.yml`, dev-setup.md section 6) |
+| iPhone app and Apple Health | Planned, never started; removed 29 Dec 2026 (dev-setup.md section 7) |
 
 ## Quick start
 
 ```bash
 npm install
-npm test                    # 476 tests, no device needed
-npm run health              # format, lint, types, duplicates, tests: before every PR
+npm test                    # 444 tests, no device needed
+npm run coverage -- --report  # the same with coverage, and the least covered files
+npm run health              # format, lint, types, duplicates, tests with 80% coverage, budget: before every PR (CI requires it)
 npm run docker:test         # the same in the pinned Docker toolchain (standard before a PR)
 npm run public:check        # licence, private files, commit emails, gitleaks (needs gitleaks, dev-setup.md 6b)
 npm run build               # typecheck + Vite build

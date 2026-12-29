@@ -15,12 +15,12 @@ You own how Even talks to Claude about the owner's health data. Read `CLAUDE.md`
 
 ## Keys and errors
 
-- The Claude API key lives only in the secure store (`src/domain/settings/secrets.ts`). It is checked with Claude before it is saved (`connectClaude`), and never appears in SQLite, logs, error messages or backups.
+- Even keeps no Claude API key since the in-app chat went (2.0): Settings > Connections only offers to remove one an older version saved (`disconnectClaude`). The connector's OAuth tokens are stored as hashes on the server (`server/oauth.ts`), never in SQLite, logs, error messages or backups.
 - Errors shown to the owner say what happened and what to do next, without the key, a URL or a raw stack.
 
 ## Start-up and logs
 
-- Full `zod` stays off the Dashboard's path (`src/shell/screens.tsx`). There is no Claude SDK in the app since 29 Dec 2026: Claude calls Even through the connector.
+- Full `zod` stays off Today's path (`src/shell/screens.tsx`). There is no Claude SDK in the app since 29 Dec 2026: Claude calls Even through the connector.
 - Logs carry ids, counts, durations and statuses. Never chat text, prompts, tool results or health values (`tests/logging.test.ts`).
 
 ## Finish

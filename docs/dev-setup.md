@@ -54,7 +54,7 @@ Tasks (Terminal > Run Task, `.vscode/tasks.json`):
 | Docker: test, Docker: build debug APK | `npm run docker:test`, `npm run docker:apk` (section 4); the release build is `npm run docker:release` (section 6) |
 | Android: device integration test | `npm run test:device` on the running emulator or phone (section 5) |
 
-Debugging the WebView: with the app running on the emulator or a USB phone, open `chrome://inspect` in Chrome or Edge and click *inspect* under `app.health.personal`. You > Debug logs in the app shows the app's own log records.
+Debugging the WebView: with the app running on the emulator or a USB phone, open `chrome://inspect` in Chrome or Edge and click *inspect* under `app.health.personal`. Settings > Debug logs in the app shows the app's own log records.
 
 A phone instead of the emulator: enable Developer options > USB debugging, plug it in, accept the prompt, and `adb devices` lists it. The run task then offers it.
 
@@ -85,7 +85,7 @@ Since 27 Oct 2026 the **standard check before a PR and the standard APK build ru
 
 | Command (or VS Code task) | Does | Time |
 |---|---|---|
-| `npm run docker:test` (*Docker: test*) | `npm ci`, the health checks (format, lint, types, duplicates, every Node test), web build, in Linux | about 30 s once cached |
+| `npm run docker:test` (*Docker: test*) | `npm ci`, the health checks (format, lint, types, duplicates, the tests with coverage, the start-up budget; the coverage of changed lines is skipped, as the image has no git), web build, in Linux | about 2 min once cached |
 | `npm run docker:apk` (*Docker: build debug APK*) | the above, then the Android project (`cap add`, hardening, `cap sync`) and `gradlew assembleDebug`; writes `out/app-debug.apk` (git-ignored) | about 3 min the first time on this PC (SDK download, Gradle), less after |
 | `npm run docker:release` | the signed release APK, checked in the build; writes `out/app-release.apk` (section 6) | about 1.5 min once the SDK is cached |
 
@@ -111,7 +111,7 @@ Since 28 Oct 2026 (phase 2, for 0.4; decisions in [architecture.md section 6](ar
 | `docker compose run --rm sync npm run test:sync` | the end-to-end check: two throwaway devices, two fresh phone databases, the scenarios of `scripts/lib/syncScenario.ts` (a round trip, last write wins, a delete, more rows than a page) through the real server on real Postgres, then cleanup (CI job *Sync environment* runs it on every PR). The unit tests run the same scenarios on PGlite |
 | `docker compose run --rm sync npm run sync:invite -- --email you@example.com` | an invite code for one account, printed once (14 days); the account is then made in the app or on the web ([users.md](users.md) section 2.1) |
 | `docker compose run --rm sync npm run sync:accounts` | accounts with device counts and storage; no data |
-| `docker compose run --rm sync npm run sync:admin -- --email you@example.com` | makes that account an admin (`--remove` takes it away): You > Admin then appears on its devices. Only the CLI grants admin |
+| `docker compose run --rm sync npm run sync:admin -- --email you@example.com` | makes that account an admin (`--remove` takes it away): Settings > Admin then appears on its devices. Only the CLI grants admin |
 | `npm run sync:phone -- --db out/phone-a.sqlite` | a phone database on the PC (node:sqlite, the app's migrations and sync code) synced with the server, signed in with `SYNC_EMAIL` and `SYNC_PASSPHRASE` from `.env` |
 | `npm run docker:down` | stops everything, simulated phones included; the databases stay in their volumes (`docker compose --profile phones down -v` wipes them) |
 
@@ -139,11 +139,11 @@ The phones print and log counts and digests only. A simulated phone keeps its se
 
 **Without Docker** (Docker Desktop's engine would not start on this PC on 28 Oct 2026): `npm run dev:web` runs the sync server on :8787 and the web app on http://localhost:5173 (Vite sends `/v1` to the server, as Vercel does). With no `DATABASE_URL` the server uses PGlite, real Postgres in WebAssembly, saved in `.data/pglite` (git-ignored); `npm run sync:invite -- --email ...` works on it too, with the dev server stopped (one process at a time). With `DATABASE_URL` it uses that Postgres. `npm test` covers the server without Docker as well: `tests/users.test.ts` and `tests/cloudSync.test.ts` run the real Hono app on in-memory PGlite.
 
-**On the phone**, You > Sync & devices takes the server address (`VITE_SYNC_URL` at build time fills it in). The emulator reaches this PC at `http://10.0.2.2:8787`. Android blocks plain HTTP by default (targetSdk 28+, and the app does not turn cleartext on), so expect that address to be refused until a debug-only network security config allows it; a real phone uses the Vercel HTTPS address (typed with or without `https://`).
+**On the phone**, Settings > Sync and devices & devices takes the server address (`VITE_SYNC_URL` at build time fills it in). The emulator reaches this PC at `http://10.0.2.2:8787`. Android blocks plain HTTP by default (targetSdk 28+, and the app does not turn cleartext on), so expect that address to be refused until a debug-only network security config allows it; a real phone uses the Vercel HTTPS address (typed with or without `https://`).
 
 **The admin MCP server** ([users.md section 9](users.md#9-the-admin-mcp-server-decided-28-oct-2026)) is at `/mcp` on the sync server. Locally, with `npm run dev:web` running: `claude mcp add --transport http even-admin http://localhost:8787/mcp` in Claude Code, then sign in with an admin account's email and passphrase (`npm run sync:admin` first). claude.ai needs the deployed, public address.
 
-**The health connector** ([users.md section 10](users.md#10-the-health-connector-decided-31-oct-2026)) is at `/mcp/health`. Locally, with `npm run dev:web` running: `claude mcp add --transport http even http://localhost:8787/mcp/health` in Claude Code and sign in with any account's email and passphrase; turn it on in the app first (You > Connections > Claude (Claude connector)) and sync. On Vercel it needs Node 22.5 or newer for `node:sqlite` (the project uses 24) and `src/db/migrations` in the function (`functions.includeFiles` in `vercel.json`). Changing `SERVER_SECRET` disconnects every health connector (their keys are sealed with it).
+**The health connector** ([users.md section 10](users.md#10-the-health-connector-decided-31-oct-2026)) is at `/mcp/health`. Locally, with `npm run dev:web` running: `claude mcp add --transport http even http://localhost:8787/mcp/health` in Claude Code and sign in with any account's email and passphrase; turn it on in the app first (Settings > Connections > Claude (Claude connector)) and sync. On Vercel it needs Node 22.5 or newer for `node:sqlite` (the project uses 24) and `src/db/migrations` in the function (`functions.includeFiles` in `vercel.json`). Changing `SERVER_SECRET` disconnects every health connector (their keys are sealed with it).
 
 **Deploying to Vercel** (done for 0.4; the steps, for a new project): import the repo in Vercel (Hobby plan), add the Neon integration (free plan) so `DATABASE_URL` is set, deploy. `npm run vercel-build` applies `server/migrations` and builds the web app; `vercel.json` rewrites `/v1/*`, `/health`, `/mcp`, `/mcp/health`, `/oauth/*` and the OAuth `/.well-known/*` paths to the one function `api/index.ts`, with the original path in `__path` (`server/vercelPath.ts` puts it back). Relative imports under `server/` and `api/` name `.js` files, or the function fails with `ERR_MODULE_NOT_FOUND` (`tests/vercelFunction.test.ts` catches it). Set `SERVER_SECRET` (a long random string) and, to link Google accounts, `GOOGLE_CLIENT_ID` (the Web OAuth client id) in Vercel's environment. Then make invites with `DATABASE_URL=<Neon URL> npm run sync:invite -- --email ...` and check with `SYNC_URL=https://<app>.vercel.app DATABASE_URL=<Neon URL> npm run test:sync`.
 
@@ -155,13 +155,13 @@ The phones print and log counts and digests only. A simulated phone keeps its se
 
 1. the app opens and the encrypted database is ready;
 1. the header clears a reported 48 px status bar (edge to edge, see below);
-1. with `--fresh` (no key yet): the sync button (the ⟳ symbol, labelled "Set up Garmin sync") opens You > Connections;
-2. the schema is the latest migration (You > About);
+1. with `--fresh` (no key yet): the sync button (the ⟳ symbol, labelled "Set up Garmin sync") opens Settings > Connections;
+2. the schema is the latest migration (Settings > About);
 3. the database file has no plain SQLite header (SQLCipher);
-4. the Garmin key from `GARMIN_API_KEY` in `.env` saves in You > Connections;
+4. the Garmin key from `GARMIN_API_KEY` in `.env` saves in Settings > Connections;
 5. a real Garmin sync succeeds;
 6. the app is still in front afterwards (no system screen opened, see below);
-7. readings are stored (You > Privacy & data);
+7. readings are stored (Settings > Privacy & data);
 8. the dashboard's steps ring has a value;
 9. the data is still there after the app is killed and reopened.
 
@@ -202,7 +202,7 @@ PRs (to `develop` or `master`) run the leak check (section 6b) and, since 29 Dec
 
 **Back both files up somewhere safe**, such as a password manager. Every update to an installed app must be signed with the same key. If the key is lost, the phone can only get a new install, and a new install starts with empty data unless you restore a backup. `*.jks` and `*.keystore` are ignored by git and Docker.
 
-**GitHub secrets** (You > Secrets and variables > Actions), set once from the files above:
+**GitHub secrets** (Settings > Secrets and variables > Actions), set once from the files above:
 
 ```bash
 base64 -w0 ~/.android/health-release/health-release.jks | gh secret set HEALTH_KEYSTORE_BASE64
@@ -233,7 +233,7 @@ npm run hooks                                    # once per clone: .githooks/pre
 git config user.email "78017015+alfredoartilesv@users.noreply.github.com"   # once per clone
 ```
 
-gitleaks on Windows: the `gitleaks_<version>_windows_x64.zip` from its GitHub releases, checksum checked against the release's `checksums.txt`, unpacked in `%USERPROFILE%	oolsgitleaks` (the script finds it there, on the PATH, or in `$GITLEAKS`). On GitHub, also turn on You > Emails > "Block command line pushes that expose my email", and in the repo You > Code security: secret scanning and push protection (free on public repos).
+gitleaks on Windows: the `gitleaks_<version>_windows_x64.zip` from its GitHub releases, checksum checked against the release's `checksums.txt`, unpacked in `%USERPROFILE%	oolsgitleaks` (the script finds it there, on the PATH, or in `$GITLEAKS`). On GitHub, also turn on Settings > Emails > "Block command line pushes that expose my email", and in the repo Settings > Code security: secret scanning and push protection (free on public repos).
 
 **If a secret is ever pushed**: revoke or rotate it first (removing it from the history does not un-publish it), then remove it from the history.
 
