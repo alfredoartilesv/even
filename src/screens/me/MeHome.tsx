@@ -10,7 +10,7 @@ import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries"
 import { timeZone, today } from "../../ui/common";
 import { listGoals } from "../../domain/me/goals";
 import { loadIdentity } from "../../domain/settings/profile";
-import { aSpan, pace, paceAxis, PeriodBar, RunCard, RunRow, type APeriod } from "./runParts";
+import { aSpan, monthTone, pace, paceAxis, PeriodBar, RunCard, RunRow, TONE, WEEK_TONE, type APeriod } from "./runParts";
 import { ActivitiesDesk, WeightDesk } from "./MeDesk";
 import { useDesk } from "../../ui/wide";
 import { Scrub } from "../../ui/scrub";
@@ -98,22 +98,6 @@ function dotTone(day: string, now: string): 0 | 1 | 2 {
   d.setUTCMonth(d.getUTCMonth() - 1);
   return day.startsWith(d.toISOString().slice(0, 7)) ? 1 : 2;
 }
-const TONE = ["var(--v-blue)", "var(--v-blue-soft)", "var(--v-track-strong)"];
-/** The four weeks of 4 weeks, oldest to latest, light to dark. */
-const WEEK_TONE = ["var(--v-feel-2)", "var(--v-feel-3)", "var(--v-feel-4)", "var(--v-feel-5)"];
-/**
- * Year: one shade a month, from amber for the oldest month shown through green to the
- * app's blue for the latest (the owner, 26 Dec 2026). Several hues, not one blue lighter and
- * darker, so neighbouring months still tell apart.
- */
-const MONTH_STOPS = ["var(--v-meal-prep)", "var(--v-good)", "var(--v-blue)"];
-function monthTone(i: number, n: number): string {
-  const t = n <= 1 ? 1 : i / (n - 1);
-  const at = t * (MONTH_STOPS.length - 1);
-  const k = Math.min(MONTH_STOPS.length - 2, Math.floor(at));
-  const p = Math.round((at - k) * 100);
-  return `color-mix(in oklab, ${MONTH_STOPS[k + 1]} ${p}%, ${MONTH_STOPS[k]})`;
-}
 const monthName = (day: string) => new Date(`${day.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 
 const LOG_TICKS = [0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 42, 50, 70, 100];
@@ -158,8 +142,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const byMonth = period === "year";
   const weekOf = (day: string) => Math.min(3, Math.floor((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${span.from}T12:00:00Z`)) / (7 * 86_400_000)));
   const monthsShown = [...new Set(runs.map((w) => w.day.slice(0, 7)))].sort();
-  const color = (w: Workout) =>
-    byWeek ? WEEK_TONE[weekOf(w.day)] : byMonth ? monthTone(monthsShown.indexOf(w.day.slice(0, 7)), monthsShown.length) : TONE[dotTone(w.day, now)];
+  const color = (w: Workout) => (byWeek ? WEEK_TONE[weekOf(w.day)] : byMonth ? monthTone(w.day) : TONE[dotTone(w.day, now)]);
   const picked = byMonth && month && monthsShown.includes(month) ? month : null;
   // Older runs first, so the later, darker ones sit on top; a picked month on top of all.
   const drawn = [...runs].sort((a, b) => Number(a.day.slice(0, 7) === picked) - Number(b.day.slice(0, 7) === picked) || a.day.localeCompare(b.day));
@@ -254,7 +237,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                       onClick={() => (setMonth(picked === m ? null : m), open && open.day.slice(0, 7) !== m && setOpen(null))}
                       style={{ opacity: picked && picked !== m ? 0.5 : 1 }}
                     >
-                      <i className="v-key" style={{ background: monthTone(monthsShown.indexOf(m), monthsShown.length), borderRadius: "50%" }} />
+                      <i className="v-key" style={{ background: monthTone(m), borderRadius: "50%" }} />
                       {monthName(`${m}-01`).slice(0, 3)}
                     </button>
                   ))
