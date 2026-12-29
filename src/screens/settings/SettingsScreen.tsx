@@ -235,7 +235,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
               <button type="button" className="v-icon-btn" aria-label="Back to Settings" onClick={() => onPage(null)} style={{ marginLeft: -10 }}>
                 {Svg.back}
               </button>
-              <Title>{page === "admin" || page === "logs" ? "Admin" : LABEL[page]}</Title>
+              <Title>{page === "admin" ? "Admin" : page === "logs" ? "Debug logs" : LABEL[page]}</Title>
             </div>
             <h2 className="settings-page-title wide-only">{LABEL[page]}</h2>
             {page === "admin" && admin && (

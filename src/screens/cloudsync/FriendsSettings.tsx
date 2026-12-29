@@ -113,7 +113,8 @@ function Invite({ api, onAccepted }: { api: ReturnType<typeof sessionApi>; onAcc
     }
   }
   return (
-    <section className="card">
+    // stack: the button, the field and Add friend each get their own room (the owner, 29 Dec 2026).
+    <section className="card stack">
       <h2>Add a friend</h2>
       {mine ? (
         <>

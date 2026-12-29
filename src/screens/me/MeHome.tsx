@@ -251,7 +251,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                       type="button"
                       className="v-legend-btn"
                       aria-pressed={picked === m}
-                      onClick={() => setMonth(picked === m ? null : m)}
+                      onClick={() => (setMonth(picked === m ? null : m), open && open.day.slice(0, 7) !== m && setOpen(null))}
                       style={{ opacity: picked && picked !== m ? 0.5 : 1 }}
                     >
                       <i className="v-key" style={{ background: monthTone(monthsShown.indexOf(m), monthsShown.length), borderRadius: "50%" }} />

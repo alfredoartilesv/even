@@ -141,6 +141,7 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
   const [scanning, setScanning] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
 
@@ -195,7 +196,7 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
     <section className="card">
       <div className="card-head">
         <h2>Add a device</h2>
-        <button type="button" className="link small" onClick={() => (setOpen(false), setScanning(false), setMsg(null))}>
+        <button type="button" className="link small" onClick={() => (setOpen(false), setScanning(false), setTyping(false), setMsg(null))}>
           Close
         </button>
       </div>
@@ -226,26 +227,30 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
             <Icon name="qr" size={20} />
             Scan the QR code
           </button>
-          <details className="more">
-            <summary className="small accent">Type the code instead</summary>
+          {/* A button like Scan the QR code, not a fold-out link (the owner, 29 Dec 2026). */}
+          {!typing ? (
+            <button type="button" className="with-icon" disabled={busy} onClick={() => (setMsg(null), setTyping(true))}>
+              <Icon name="keyboard" size={20} />
+              Type code
+            </button>
+          ) : (
             <form onSubmit={submit} className="stack">
-              <label>
-                Pairing code
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="ABC234-XYZ567"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  spellCheck={false}
-                  required
-                />
-              </label>
+              <input
+                aria-label="Pairing code"
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="ABC234-XYZ567"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                required
+              />
               <button type="submit" disabled={busy || !parsePairingCode(code)}>
                 {busy ? "Checking the code…" : "Continue"}
               </button>
             </form>
-          </details>
+          )}
         </div>
       )}
       <MsgLine msg={msg} />

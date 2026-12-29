@@ -845,6 +845,10 @@ input.switch:disabled {
   font-size: 1.05rem;
 }
 /* A one-line card (Last sync, On this phone): the title sits level with its value. */
+/* Title and value on one line, never wrapped under each other (Last sync, 29 Dec 2026). */
+.card.row {
+  flex-wrap: nowrap;
+}
 .card.row > h2 {
   margin: 0;
   font-size: 1.05rem;
@@ -1401,6 +1405,29 @@ dl.facts dd {
 }
 
 /* Debug logs (logs/LogsScreen.tsx): by day, one row per record that opens to its fields. */
+/* Debug logs: the count, what is recorded and Clear, one row each (29 Dec 2026). */
+.log-summary {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.log-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+}
+.log-summary-row + .log-summary-row {
+  border-top: 1px solid var(--line);
+}
+.log-summary select {
+  width: auto;
+  min-width: 7rem;
+}
+button.link.danger {
+  color: var(--error);
+}
 .log-list {
   display: flex;
   flex-direction: column;
@@ -1424,10 +1451,10 @@ dl.facts dd {
 .log-row-head {
   width: 100%;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.75rem;
-  min-height: 56px;
-  padding: 0.6rem 0;
+  min-height: 48px;
+  padding: 0.5rem 0;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -1447,8 +1474,9 @@ dl.facts dd {
 }
 .log-msg {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }

@@ -88,43 +88,18 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
   }
 
   return (
+    // Redone 29 Dec 2026 (the owner): one card with the count, what is recorded and Clear; the two
+    // ways out side by side; then the list.
     <section className="stack">
-      <div className="row" style={{ justifyContent: "flex-start" }}>
-        <span className="small grow">{plural(all.length, "record")}</span>
-        {errors > 0 && <StatusBadge status="critical">{plural(errors, "error")}</StatusBadge>}
-        {warnings > 0 && <StatusBadge status="warning">{plural(warnings, "warning")}</StatusBadge>}
-        {!errors && !warnings && all.length > 0 && <StatusBadge status="good">no problems</StatusBadge>}
-      </div>
-
-      <div className="actions">
-        <button disabled={!all.length} onClick={exportFile}>
-          Export for Claude
-        </button>
-        <button className="secondary" disabled={!all.length} onClick={copyReport}>
-          Copy as text
-        </button>
-        {confirmClear ? (
-          <>
-            <button className="secondary danger" onClick={clear}>
-              Clear {plural(all.length, "record")}
-            </button>
-            <button className="secondary" onClick={() => setConfirmClear(false)}>
-              Keep
-            </button>
-          </>
-        ) : (
-          <button className="secondary danger" disabled={!all.length} onClick={() => setConfirmClear(true)}>
-            Clear
-          </button>
-        )}
-      </div>
-      <MsgLine msg={msg} />
-      {/* Only what the owner must know (audited 29 Dec 2026): the long explanation went. */}
-      {!db && <p className="warning small">The database is not open: these are this run's records only. Export them before closing the app.</p>}
-
-      <div className="row">
-        <label>
-          Record
+      <div className="card log-summary">
+        <div className="log-summary-row">
+          <strong className="grow">{plural(all.length, "record")}</strong>
+          {errors > 0 && <StatusBadge status="critical">{plural(errors, "error")}</StatusBadge>}
+          {warnings > 0 && <StatusBadge status="warning">{plural(warnings, "warning")}</StatusBadge>}
+          {!errors && !warnings && all.length > 0 && <StatusBadge status="good">no problems</StatusBadge>}
+        </div>
+        <label className="log-summary-row">
+          <span className="grow">Record</span>
           <select
             value={level}
             onChange={async (e) => {
@@ -142,7 +117,36 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
             ))}
           </select>
         </label>
+        <div className="log-summary-row">
+          <span className="grow muted small">{confirmClear ? `Delete ${plural(all.length, "record")} from this device?` : "Kept on this device only"}</span>
+          {confirmClear ? (
+            <>
+              <button type="button" className="link small" onClick={() => setConfirmClear(false)}>
+                Keep
+              </button>
+              <button type="button" className="link small danger" onClick={clear}>
+                Clear
+              </button>
+            </>
+          ) : (
+            <button type="button" className="link small danger" disabled={!all.length} onClick={() => setConfirmClear(true)}>
+              Clear
+            </button>
+          )}
+        </div>
       </div>
+
+      <div className="actions two">
+        <button disabled={!all.length} onClick={exportFile}>
+          Export for Claude
+        </button>
+        <button className="secondary" disabled={!all.length} onClick={copyReport}>
+          Copy as text
+        </button>
+      </div>
+      <MsgLine msg={msg} />
+      {/* Only what the owner must know (audited 29 Dec 2026): the long explanation went. */}
+      {!db && <p className="warning small">The database is not open: these are this run's records only. Export them before closing the app.</p>}
       <LogList records={shown} />
     </section>
   );
