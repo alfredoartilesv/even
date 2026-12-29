@@ -4,19 +4,10 @@ import type { SecretStore } from "../../core/secretStore";
 import type { Me } from "../../core/syncWire";
 import { deviceFetch } from "../../platform/device";
 import { failed, MsgLine, plural, type Msg } from "../../ui/common";
-import { SecretInput, StatusBadge } from "../../ui/controls";
+import { StatusBadge } from "../../ui/controls";
 import { Icon } from "../../ui/icons";
 import { pendingPush } from "../../domain/cloudsync/cloudSync";
-import {
-  approvePairing,
-  changePassphrase,
-  deleteAccount,
-  disconnect,
-  lookUpPairing,
-  parsePairingCode,
-  sessionApi,
-  type SyncSession,
-} from "../../domain/cloudsync/session";
+import { approvePairing, deleteAccount, disconnect, lookUpPairing, parsePairingCode, sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { lastCloudSync } from "../../domain/cloudsync/syncNow";
 import { ConnectPanel } from "./ConnectPanel";
 import { QrScanner } from "./QrScanner";
@@ -118,28 +109,19 @@ function Connected({ db, secrets, isNative, session, onSession, version }: Omit<
 
       <Devices me={me} busy={busy} onRemove={(id, name) => void act(() => api.revokeDevice(id), `${name} removed. It cannot sync any more.`)} />
       <AddDevice session={session} fetchFn={fetchFn} onAdded={load} />
-      <Passphrase session={session} fetchFn={fetchFn} />
 
+      {/* At the foot, side by side: Log out, or Delete account behind a confirmation (the owner's ask, 29 Dec 2026). */}
       <section className="card">
-        <h2>Leave or delete</h2>
         <p className="muted small">
           {isNative
-            ? "Disconnecting keeps this phone's data and stops syncing it."
-            : "Disconnecting removes this browser's copy of your data; your phone and the server keep theirs."}{" "}
-          Deleting the account removes everything the server holds for it.
+            ? "Log out keeps this phone's data and stops syncing it."
+            : "Log out removes this browser's copy of your data; your phone and the server keep theirs."}{" "}
+          Delete account removes everything the server holds for it.
         </p>
-        <div className="actions">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={() => void disconnect(secrets, session, { fetchFn }).then(() => left(isNative, onSession))}
-          >
-            Disconnect this device
-          </button>
-        </div>
-        <DeleteAccount
+        <LeaveOrDelete
           email={session.email}
+          busy={busy}
+          onLogOut={() => void disconnect(secrets, session, { fetchFn }).then(() => left(isNative, onSession))}
           onDelete={async () => {
             await deleteAccount(secrets, session, { fetchFn });
             await left(isNative, onSession);
@@ -290,73 +272,38 @@ function AddDevice({ session, fetchFn, onAdded }: { session: SyncSession; fetchF
   );
 }
 
-function Passphrase({ session, fetchFn }: { session: SyncSession; fetchFn: typeof fetch | undefined }) {
-  const [next, setNext] = useState("");
-  const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await changePassphrase(session, next, { fetchFn });
-      setNext("");
-      setMsg({ kind: "ok", text: "The new passphrase works from now on; the old one does not." });
-    } catch (err) {
-      setMsg(failed(err, "cloudsync"));
-    } finally {
-      setBusy(false);
-    }
-  }
-  const [open, setOpen] = useState(false);
-  // A titled row with a button, as the backup password has, rather than a lone link in an empty card (29 Dec 2026).
-  return (
-    <section className="card">
-      <div className="row">
-        <span className="grow">
-          <strong>Recovery passphrase</strong>
-          <span className="muted small block">Logs in on a new phone or browser, and gets your data back if you lose every device.</span>
-        </span>
-        <button type="button" className={open ? undefined : "secondary"} aria-expanded={open} onClick={() => setOpen(!open)}>
-          Change
-        </button>
-      </div>
-      {open && (
-        <form onSubmit={submit} className="stack fade-in">
-          <label>
-            New passphrase
-            <SecretInput value={next} onChange={setNext} noun="passphrase" autoComplete="new-password" required />
-          </label>
-          <button type="submit" disabled={busy || !next}>
-            {busy ? "Sealing…" : "Change passphrase"}
-          </button>
-        </form>
-      )}
-      <MsgLine msg={msg} />
-    </section>
-  );
-}
-
-function DeleteAccount({ email, onDelete }: { email: string; onDelete: () => Promise<void> }) {
+/** Log out or Delete account, side by side; Delete asks to type the email first. */
+function LeaveOrDelete({ email, busy, onLogOut, onDelete }: { email: string; busy: boolean; onLogOut: () => void; onDelete: () => Promise<void> }) {
+  const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
   return (
-    <details className="more">
-      <summary className="small accent">Delete the account</summary>
-      <div className="stack">
-        <label>
-          Type {email} to confirm
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-        </label>
-        <button
-          type="button"
-          className="danger"
-          disabled={typed.trim().toLowerCase() !== email}
-          onClick={() => void onDelete().catch((err: unknown) => setMsg(failed(err, "cloudsync")))}
-        >
-          Delete everything on the server
+    <div className="stack tight">
+      <div className="actions two">
+        <button type="button" className="secondary" disabled={busy} onClick={onLogOut}>
+          Log out
         </button>
-        <MsgLine msg={msg} />
+        <button type="button" className="secondary danger" aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>
+          Delete account
+        </button>
       </div>
-    </details>
+      {confirming && (
+        <div className="stack tight fade-in">
+          <label>
+            Type {email} to confirm
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </label>
+          <button
+            type="button"
+            className="danger"
+            disabled={typed.trim().toLowerCase() !== email}
+            onClick={() => void onDelete().catch((err: unknown) => setMsg(failed(err, "cloudsync")))}
+          >
+            Delete everything on the server
+          </button>
+        </div>
+      )}
+      <MsgLine msg={msg} />
+    </div>
   );
 }

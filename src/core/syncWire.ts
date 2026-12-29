@@ -140,6 +140,8 @@ export interface Me {
 }
 
 export const profileBody = z.object({ displayName: label });
+/** A new sign-in email, with proof of the current passphrase: the email is how the account signs in. */
+export const emailChangeBody = z.object({ email, verifier: b64(200) });
 export const googleLinkBody = z.object({ idToken: z.string().check(z.minLength(20), z.maxLength(5_000)) });
 
 // ---- Friends and shares (docs/users.md section 2.4) ----

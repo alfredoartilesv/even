@@ -7,7 +7,8 @@ import { LogsScreen } from "../src/screens/logs/LogsScreen";
 import { ConnectPanel } from "../src/screens/cloudsync/ConnectPanel";
 import { memorySecretStore } from "../src/core/secretStore";
 import type { SyncSession } from "../src/domain/cloudsync/session";
-import { firstPhone } from "../scripts/lib/syncScenario";
+import { firstPhone, TEST_PASSPHRASE } from "../scripts/lib/syncScenario";
+import { changeEmail, sessionApi } from "../src/domain/cloudsync/session";
 import { testServer } from "./serverHelpers";
 
 const noop = () => {};
@@ -127,18 +128,49 @@ test("Admin lists each account with when it was last seen, and only the invites 
   await m.unmount();
 });
 
-test("Sync and devices: the recovery passphrase is a titled row whose Change opens its form", async () => {
+test("Profile has the account: Change email, then Change password; Sync and devices ends with Log out or Delete account, which asks to confirm", async () => {
   layout("phone");
   const db = await demoDb();
-  const m = await mount(settings(db, "sync", session));
+  const press = async (m: Awaited<ReturnType<typeof mount>>, label: string) => {
+    [...m.el.querySelectorAll<HTMLElement>("button")]
+      .find((b) => b.getAttribute("aria-label") === label || b.textContent?.trim() === label)!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle(4);
+  };
+  const profile = await mount(settings(db, "profile", session));
+  await settle(6);
+  const text = profile.text();
+  assert.ok(text.indexOf("Change email") > -1 && text.indexOf("Change email") < text.indexOf("Change password"), "email first, then password");
+  await press(profile, "Change password");
+  assert.match(profile.text(), /New password/);
+  await press(profile, "Change email");
+  assert.match(profile.text(), /New email/);
+  await profile.unmount();
+
+  const sync = await mount(settings(db, "sync", session));
   await settle(10);
-  assert.match(m.text(), /Recovery passphrase/);
-  assert.doesNotMatch(m.text(), /New passphrase/);
-  const row = [...m.el.querySelectorAll<HTMLElement>(".row")].find((r) => /Recovery passphrase/.test(r.textContent ?? ""))!;
-  row.querySelector("button")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  await settle(4);
-  assert.match(m.text(), /New passphrase/);
-  await m.unmount();
+  assert.doesNotMatch(sync.text(), /Change email|Change password|passphrase/i, "the account is in Profile");
+  assert.doesNotMatch(sync.text(), /Type .* to confirm/);
+  await press(sync, "Delete account");
+  assert.match(sync.text(), new RegExp(`Type ${session.email} to confirm`), "Delete asks first");
+  const del = [...sync.el.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Delete everything on the server")!;
+  assert.equal(del.disabled, true, "until the email is typed");
+  assert.ok([...sync.el.querySelectorAll("button")].some((b) => b.textContent === "Log out"));
+  await sync.unmount();
+});
+
+test("changing the email needs the password, takes a free email, and this device's session keeps the new one", async () => {
+  const other = `${crypto.randomUUID()}@example.com`;
+  const phone = await firstPhone(server, await server.stores.accounts.createInvite(other), other, "b");
+  const s = { ...phone.session, serverUrl: server.base };
+  const store = memorySecretStore();
+  await assert.rejects(changeEmail(store, s, `${crypto.randomUUID()}@example.com`, "not the password", { fetchFn: server.fetchFn }), /do not match/);
+  await assert.rejects(changeEmail(store, s, session.email, TEST_PASSPHRASE, { fetchFn: server.fetchFn }), /already has an account/);
+  const next = `${crypto.randomUUID()}@Example.com`;
+  const saved = await changeEmail(store, s, next, TEST_PASSPHRASE, { fetchFn: server.fetchFn });
+  assert.equal(saved.email, next.toLowerCase());
+  assert.equal((await sessionApi(saved, server.fetchFn).me()).account.email, next.toLowerCase());
+  assert.equal(JSON.parse((await store.get("cloudsync.session"))!).email, next.toLowerCase());
 });
 
 test("Connections: one Claude card, off until allowed, then waiting for a sign-in, with its address and no Coach", async () => {

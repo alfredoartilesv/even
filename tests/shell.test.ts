@@ -22,7 +22,7 @@ for (const [name, Frame, kind] of [
       await click(find(m.el, tab));
       await settle(6);
     }
-    await clickAround(m, /sign out|disconnect|delete|remove|erase|reset/i, 40);
+    await clickAround(m, /sign out|log out|disconnect|delete|remove|erase|reset/i, 40);
     await m.unmount();
   });
 }

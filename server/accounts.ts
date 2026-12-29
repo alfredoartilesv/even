@@ -173,6 +173,21 @@ export function accountStore(pg: Pg, opts: { serverSecret: string; rateLimits?: 
       return k.adk_wrapped;
     },
 
+    /**
+     * The account's sign-in email changes, once the current passphrase is proved (rate limited as a
+     * sign-in). The keys are not tied to the email, so nothing is sealed again.
+     */
+    async changeEmail(accountId: string, newEmail: string, verifier: string, ip: string, nowMs = Date.now()): Promise<void> {
+      const [a] = await pg.query<{ email: string }>("SELECT email FROM accounts WHERE id = $1", [accountId]);
+      if (!a) throw new AuthError(404, "No account");
+      if ((await this.verifyPassphrase(a.email, verifier, ip, nowMs)) !== accountId) throw new AuthError(401, "That passphrase does not match");
+      const next = newEmail.trim().toLowerCase();
+      if (next === a.email) return;
+      const [taken] = await pg.query<{ id: string }>("SELECT id FROM accounts WHERE email = $1", [next]);
+      if (taken) throw new AuthError(409, "That email already has an account");
+      await pg.query("UPDATE accounts SET email = $2 WHERE id = $1", [accountId, next]);
+    },
+
     async updateRecovery(accountId: string, b: RecoveryUpdateBody, nowMs = Date.now()): Promise<void> {
       await pg.query(
         "UPDATE account_keys SET adk_wrapped = $2, wrap_salt = $3, wrap_iterations = $4, recovery_verifier = $5, updated_at = $6 WHERE account_id = $1",
