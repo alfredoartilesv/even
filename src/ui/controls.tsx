@@ -245,10 +245,13 @@ export function ConnHead({ name, status, tone, note, action }: { name: string; s
   return (
     <div className="conn-head">
       <span className="grow">
-        <h2>{name}</h2>
-        <span className="conn-status">
-          <span className={`conn-dot ${tone}`} aria-hidden />
-          {status}
+        {/* The name with its status beside it, on one line (the owner's ask, 29 Dec 2026). */}
+        <span className="conn-title">
+          <h2>{name}</h2>
+          <span className="conn-status">
+            <span className={`conn-dot ${tone}`} aria-hidden />
+            {status}
+          </span>
         </span>
         {note && <span className="muted small">{note}</span>}
       </span>

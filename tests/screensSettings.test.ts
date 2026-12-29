@@ -1,4 +1,5 @@
-import { layout, mount, demoDb, h, clickAround, settle, waitForText } from "./dom";
+import { layout, mount, demoDb, h, click, clickAround, find, settle, waitForText } from "./dom";
+import { createLogger, setLogLevel } from "../src/core/log";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { SettingsScreen, type SettingsPage } from "../src/screens/settings/SettingsScreen";
@@ -95,6 +96,24 @@ test("the logs screen lists the records and filters them by kind", async () => {
   await m.unmount();
 });
 
+test("the logs page copies its report as text, on the phone too, and keeps no long explanation", async () => {
+  // This run's records, as when the database is closed: the demo database keeps none.
+  setLogLevel("info"); // the tests run silent
+  createLogger("test").info("a step", { n: 1 });
+  setLogLevel("silent");
+  let copied = "";
+  const clip = { writeText: async (t: string) => void (copied = t) };
+  Object.defineProperty(navigator, "clipboard", { value: clip, configurable: true });
+  const m = await mount(h(LogsScreen, { db: null }));
+  await settle(10);
+  assert.doesNotMatch(m.text(), /Share as text|and above|ready to attach to a Claude chat/);
+  await click(find(m.el, "Copy as text"));
+  await settle(10);
+  assert.match(copied, /a step/, "the whole report on the clipboard");
+  assert.match(m.text(), /Copied\. Paste it into a Claude chat\./);
+  await m.unmount();
+});
+
 test("the web app's connect panel offers to sign in or create an account", async () => {
   layout("desk");
   const m = await mount(h(ConnectPanel, { secrets: memorySecretStore(), isNative: false, onConnected: noop }));
@@ -186,7 +205,7 @@ test("changing the email needs the password, takes a free email, and this device
   assert.equal(JSON.parse((await store.get("cloudsync.session"))!).email, next.toLowerCase());
 });
 
-test("Connections: one Claude card, off until allowed, then waiting for a sign-in, with its address and no Coach", async () => {
+test("Connections: one Claude MCP card with its status, address and copy icon; its permissions sit in Privacy and data", async () => {
   layout("phone");
   const db = await demoDb();
   const m = await mount(settings(db, "connections", session));
@@ -197,10 +216,21 @@ test("Connections: one Claude card, off until allowed, then waiting for a sign-i
   assert.match(heads[0]!.textContent ?? "", /\/mcp\/health/);
   assert.doesNotMatch(m.text(), /Coach chat\b(?! is)|Even on your computer|same as for Coach/);
   const both = heads[0]!;
-  assert.match(both.textContent ?? "", /What Claude can see and do/, "one card: the connection, then what Claude may see and do");
-  for (const name of ["Answer from your data", "Questions and summaries", "Detailed records", "Your notes", "Add entries", "Change and delete entries"])
-    assert.match(both.textContent ?? "", new RegExp(name), `${name} sits with the rest`);
+  assert.match(both.textContent ?? "", /^Claude MCP(Off|Not signed in yet|Connected)/, "the name with its status beside it");
+  assert.ok(both.querySelector('.code-copy button[aria-label="Copy address"] svg'), "the address with a copy icon");
+  assert.doesNotMatch(m.text(), /Answer from your data|What Claude can see and do/, "Claude's permissions are in Privacy and data (29 Dec 2026)");
   await m.unmount();
+  const privacy = await mount(settings(db, "privacy", session));
+  await settle(10);
+  const card = privacy.el.querySelector('[aria-label="Claude"]')!;
+  for (const name of ["Answer from your data", "Summaries", "Detailed records", "Your notes", "Add entries", "Change and delete entries"])
+    assert.match(card.textContent ?? "", new RegExp(name), `${name} in Privacy and data`);
+  const answer = [...card.querySelectorAll<HTMLInputElement>("input[type=checkbox]")][0]!;
+  const was = answer.checked;
+  await click(answer);
+  await settle(10);
+  assert.notEqual(card.querySelector<HTMLInputElement>("input[type=checkbox]")!.checked, was, "the choice is kept");
+  await privacy.unmount();
 });
 
 test("Admin: Invite someone is a row that opens its form, and Close folds it again", async () => {

@@ -269,12 +269,11 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
         session={session}
         onChanged={onChanged}
         onConnected={() => void onSync()}
-        onSync={onSync}
         onOpenSync={() => onPage("sync")}
         version={version}
       />
     ) : page === "privacy" ? (
-      <PrivacySettings db={db} secrets={secrets} onChanged={onChanged} session={session} />
+      <PrivacySettings db={db} secrets={secrets} onChanged={onChanged} session={session} onSync={onSync} />
     ) : page === "logs" ? (
       admin && <LogsScreen db={db} />
     ) : page === "admin" ? (

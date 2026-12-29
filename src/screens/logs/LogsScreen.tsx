@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createLogger, format, getLogLevel, LEVELS, recentLogs, setLogLevel, type Level, type LogRecord, type Threshold } from "../../core/log";
 import type { SqlDriver } from "../../db/driver";
-import { isNative, platformName, shareText } from "../../platform/device";
+import { copyText, isNative, platformName } from "../../platform/device";
 import { APP_VERSION } from "../../platform/buildInfo";
 import { saveTextFile } from "../../platform/files";
 import { failed, fmtDay, MsgLine, plural, timeZone, type Msg } from "../../ui/common";
@@ -11,23 +11,22 @@ import { localDay } from "../../core/tz";
 import { LOG_KIND_LABEL, matches, needsAttention, type LogFilter } from "../../domain/logs/kinds";
 import { saveLogLevel } from "../../domain/settings/logLevel";
 import { logReport, reportFileName } from "../../domain/logs/report";
-import { clearLogs, KEEP_RECORDS, loadLogs } from "../../domain/logs/store";
+import { clearLogs, loadLogs } from "../../domain/logs/store";
 
 const RANK: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 };
 const log = createLogger("logs");
 
 /**
- * You > Admin > Debug logs: level, the stored records (this run and the ones before, as
- * each was written to log_records), and ways to hand them to Claude (a Markdown file through
- * the share sheet or a download, or the same text shared or copied). They leave the device only
- * through these buttons.
+ * You > Admin > Debug logs: what to record, the stored records (this run and the ones before, as
+ * each was written to log_records), and ways to hand them to Claude (a Markdown file through the
+ * share sheet or a download, or the same text copied). They leave the device only through these
+ * buttons. Logs say what the app did, never health values, notes or keys; the newest KEEP_RECORDS stay.
  *
  * Also shown when the database cannot open (db null): that is when the logs matter most. It then
  * shows this run's records in memory, and the level applies to this run only.
  */
 export function LogsScreen({ db }: { db: SqlDriver | null }) {
   const [level, setLevel] = useState<Threshold>(getLogLevel());
-  const [show, setShow] = useState<Level>("info");
   const [all, setAll] = useState<LogRecord[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -41,7 +40,8 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
     return () => clearInterval(t);
   }, [refresh]);
 
-  const shown = all.filter((r) => RANK[r.level] >= RANK[show]).reverse();
+  // Debug records are noise in the list; the export still has them. Problems is a chip below.
+  const shown = all.filter((r) => RANK[r.level] >= RANK.info).reverse();
   const errors = all.filter((r) => r.level === "error").length;
   const warnings = all.filter((r) => r.level === "warn").length;
   const report = async () =>
@@ -64,11 +64,11 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
     }
   }
 
-  async function shareReport() {
+  async function copyReport() {
     try {
-      const how = await shareText("Even logs", await report());
-      log.info("logs shared as text", { records: all.length, how });
-      setMsg({ kind: "ok", text: how === "copied" ? "Copied. Paste it into a Claude chat." : "Shared. Pick the Claude app to send it." });
+      await copyText(await report());
+      log.info("logs copied as text", { records: all.length });
+      setMsg({ kind: "ok", text: "Copied. Paste it into a Claude chat." });
     } catch (err) {
       setMsg(failed(err, "logs"));
     }
@@ -90,7 +90,7 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
   return (
     <section className="stack">
       <div className="row" style={{ justifyContent: "flex-start" }}>
-        <span className="small">{plural(all.length, "record")}</span>
+        <span className="small grow">{plural(all.length, "record")}</span>
         {errors > 0 && <StatusBadge status="critical">{plural(errors, "error")}</StatusBadge>}
         {warnings > 0 && <StatusBadge status="warning">{plural(warnings, "warning")}</StatusBadge>}
         {!errors && !warnings && all.length > 0 && <StatusBadge status="good">no problems</StatusBadge>}
@@ -100,8 +100,8 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
         <button disabled={!all.length} onClick={exportFile}>
           Export for Claude
         </button>
-        <button className="secondary" disabled={!all.length} onClick={shareReport}>
-          {isNative ? "Share as text" : "Copy as text"}
+        <button className="secondary" disabled={!all.length} onClick={copyReport}>
+          Copy as text
         </button>
         {confirmClear ? (
           <>
@@ -119,17 +119,12 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
         )}
       </div>
       <MsgLine msg={msg} />
-      <p className="muted small">
-        The export is a Markdown file with the app's context and every record, ready to attach to a Claude chat. Logs say what the app did (counts, timings,
-        errors), never your health values, notes or keys.{" "}
-        {db
-          ? `Each record is saved on this device as it happens, so nothing is lost when the app closes or crashes. The newest ${KEEP_RECORDS.toLocaleString("en")} are kept, never synced or put in a backup.`
-          : "The database is not open, so these are this run's records in memory: export them before closing the app."}
-      </p>
+      {/* Only what the owner must know (audited 29 Dec 2026): the long explanation went. */}
+      {!db && <p className="warning small">The database is not open: these are this run's records only. Export them before closing the app.</p>}
 
       <div className="row">
         <label>
-          Log level
+          Record
           <select
             value={level}
             onChange={async (e) => {
@@ -147,16 +142,6 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
             ))}
           </select>
         </label>
-        <label>
-          Show
-          <select value={show} onChange={(e) => setShow(e.target.value as Level)}>
-            {LEVELS.filter((l): l is Level => l !== "silent").map((l) => (
-              <option key={l} value={l}>
-                {l} and above
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
       <LogList records={shown} />
     </section>
@@ -168,17 +153,17 @@ const FILTER_LABEL: Record<LogFilter, string> = { all: "All", ...LOG_KIND_LABEL,
 const clock = (ts: number) => new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /**
- * The records, newest first, by day (handoff 0.7, Logs): search, a chip per kind with its count,
- * and each row (time, message, its scope, "Needs attention" for a warning or an error) opening to
- * its fields and Copy details.
- */
-/**
  * A row's key from what it says, not where it is: new records arrive at the top every two seconds,
  * and a key by position moved under an open row and closed it (the owner's note, 9 Nov 2026).
  * Two identical records in the same millisecond are told apart by their count.
  */
 const rowKey = (r: LogRecord) => `${r.ts}|${r.level}|${r.scope}|${r.msg}`;
 
+/**
+ * The records, newest first, by day (handoff 0.7, Logs): search, a chip per kind with its count,
+ * and each row (time, message, its scope, "Needs attention" for a warning or an error) opening to
+ * its fields and Copy details.
+ */
 function LogList({ records }: { records: LogRecord[] }) {
   const [filter, setFilter] = useState<LogFilter>("all");
   const [search, setSearch] = useState("");
@@ -258,7 +243,7 @@ function LogList({ records }: { records: LogRecord[] }) {
                         type="button"
                         className="secondary"
                         onClick={() =>
-                          void navigator.clipboard?.writeText(format(r)).then(
+                          void copyText(format(r)).then(
                             () => setCopied(key),
                             () => setCopied(null),
                           )

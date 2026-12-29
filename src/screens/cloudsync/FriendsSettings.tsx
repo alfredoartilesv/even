@@ -133,10 +133,14 @@ function Invite({ api, onAccepted }: { api: ReturnType<typeof sessionApi>; onAcc
         </div>
       )}
       <form onSubmit={accept} className="stack">
-        <label>
-          A friend's code
-          <input value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" />
-        </label>
+        <input
+          aria-label="Friend code"
+          placeholder="Friend code"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          autoCapitalize="characters"
+          autoComplete="off"
+        />
         <button type="submit" className="secondary" disabled={code.trim().length < 6}>
           Add friend
         </button>

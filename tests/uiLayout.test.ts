@@ -229,7 +229,7 @@ test("each target brings its navigation: Android the tab bar without a gate, the
 });
 
 test("the Claude connector page gives the address to copy into Claude, or asks to set up sync first", () => {
-  const off = renderToStaticMarkup(h(ConnectorSettings, { db: {} as never, session: null, onConnect: noop, onSync: async () => {}, version: 0 }));
+  const off = renderToStaticMarkup(h(ConnectorSettings, { db: {} as never, session: null, onConnect: noop, version: 0 }));
   assert.match(off, /connect this device first/);
   const session = {
     serverUrl: "https://even.example/",
@@ -241,9 +241,7 @@ test("the Claude connector page gives the address to copy into Claude, or asks t
     identityPublic: "",
     identityPrivate: {},
   };
-  const on = renderToStaticMarkup(
-    h(ConnectorSettings, { db: {} as never, session: session as SyncSession, onConnect: noop, onSync: async () => {}, version: 0 }),
-  );
+  const on = renderToStaticMarkup(h(ConnectorSettings, { db: {} as never, session: session as SyncSession, onConnect: noop, version: 0 }));
   assert.match(
     on,
     /<div class="code-copy"><code>https:\/\/even\.example\/mcp\/health<\/code><button[^>]*aria-label="Copy address"/,
