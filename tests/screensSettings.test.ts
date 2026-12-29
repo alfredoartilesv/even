@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround, settle } from "./dom";
+import { layout, mount, demoDb, h, clickAround, settle, waitForText } from "./dom";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { SettingsScreen, type SettingsPage } from "../src/screens/settings/SettingsScreen";
@@ -219,5 +219,24 @@ test("Admin: Debug logs and Invite someone are dark buttons with their words cen
     assert.equal(b.className, "v-btn v-wide", `${label} is the dark button`);
     assert.ok(!b.querySelector("svg"), `${label} has no arrow`);
   }
+  await m.unmount();
+});
+
+test("Privacy and data with an account: Back up now keeps a copy in the account, and Restore lists it and restores it without a password", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "privacy", session));
+  await settle(10);
+  const press = async (label: string) => {
+    [...m.el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.trim() === label)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle(12);
+  };
+  assert.doesNotMatch(m.text(), /password|as a file/i);
+  await press("Back up now");
+  assert.ok(await waitForText(m, /Backed up to your Even account/), m.text());
+  await press("Restore a backup");
+  const copy = m.el.querySelector<HTMLElement>(".v-list-btn")!;
+  copy.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  assert.ok(await waitForText(m, /Restored [\d,]+ rows/), m.text());
   await m.unmount();
 });

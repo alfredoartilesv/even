@@ -32,7 +32,6 @@ flowchart LR
   garmin[Garmin Connect]
   server[Sync server<br/>health connector]
   claude[Claude's apps<br/>claude.ai, the Claude app]
-  share[Drive, email, Files<br/>via share sheet]
 
   owner -- uses --> app
   app --- db
@@ -41,7 +40,6 @@ flowchart LR
   owner -. "export ZIP, imported on the PC" .-> app
   app -- "sealed rows" --> server
   claude -- "MCP tools, with consent" --> server
-  app -- "encrypted backup file" --> share
 ```
 
 | External system | Role | Direction | Data |
@@ -49,7 +47,6 @@ flowchart LR
 | Garmin Connect Personal API | Single source of wearable data | App reads | JSON: daily summaries, sleep, HRV, weight, activities. Key -> 24 h token, then GET per date range |
 | Garmin account export | Full history, once | Owner downloads, PC script imports | ZIP of JSON files, turned into an encrypted backup to restore on the phone |
 | Claude's apps (the health connector) | The owner asks Claude about their data and has it log meals, drinks, meal prep and the rest; Claude calls Even's tools on the sync server, on the owner's Claude plan | Claude reads and writes through the server | Tool results only, per kind of data the owner allowed (summaries, detailed records, notes), each logged |
-| Share targets | Where the owner keeps backups | App sends | One password-encrypted file |
 | Sync server (phase 2, Vercel + Neon) | Keeps the account's rows, sealed on the device, so the phone and the web app hold the same data; accounts, devices, friends, admins | App sends and receives | Ciphertext per row with table name, opaque row key and `updated_at`; never readable health data ([architecture.md section 6](architecture.md#6-phase-2-server-sync-web)) |
 
 ## 3. Components
@@ -189,10 +186,10 @@ Key properties:
 ```mermaid
 flowchart LR
   subgraph export[Export]
-    t[All tables] --> j[JSON] --> z[gzip] --> e[AES-256-GCM<br/>key = PBKDF2 of password] --> f[backup file] --> sh[Share sheet]
+    t[All tables] --> j[JSON] --> z[gzip] --> e[AES-256-GCM<br/>key from the account data key] --> f[backup] --> sh[the Even account]
   end
   subgraph restore[Restore]
-    f2[backup file] --> d[decrypt + verify] --> u[gunzip + validate] --> m[merge into DB<br/>one transaction,<br/>newest updated_at wins]
+    f2[a backup in the account] --> d[decrypt + verify] --> u[gunzip + validate] --> m[merge into DB<br/>one transaction,<br/>newest updated_at wins]
   end
 ```
 
@@ -240,14 +237,14 @@ Full columns and constraints: [LLD.md section 4](LLD.md#4-schema).
 | Garmin personal API key, the sync session | Keystore via secure storage. Never in SQLite, so never in a backup. Memory only in the browser build. The Garmin access token lives in memory only |
 | Data in transit | HTTPS only (Garmin's endpoints are fixed `https://` URLs; a sync server address typed without a scheme gets `https://`) |
 | Cloud sync (phase 2) | Rows sealed on the device (AES-256-GCM, key derived from the account's secret, which the server never has); per-device bearer tokens stored as hashes; the web copy sealed with a non-extractable browser key |
-| Backup files | AES-256-GCM with a key derived from the owner's password (PBKDF2-SHA256, 600k iterations). The header is authenticated, so any edit makes the file unreadable |
+| Backups | Kept in the owner's Even account only (29 Dec 2026). AES-256-GCM with a key derived (PBKDF2-SHA256, 600k iterations) from a secret only the account's devices hold, made from the account data key; older backups keep the password they were made with. The header is authenticated, so any edit makes the file unreadable |
 | OS backups | Android auto-backup, adb backup and device-to-device transfer disabled |
 | Logs and errors | Network errors never include the URL, key or token. Scripts print counts and field names, not health values |
 | Data sent to Claude | Explicit consent per data class (summaries, detailed records, notes) with a policy version; tools without consent are not run; every result sent logged in `ai_disclosures` |
 | Changes made by Claude | Through the app's own functions; validated; approved by the owner in Claude; logged in `agent_actions`; what it logs is edited or deleted in Food (the list with Undo went on 29 Dec 2026). Adding is allowed with the connector on; changing or deleting an entry needs its own permission (Settings > Connections). Injected instructions (in photos or notes) can at most ask for a change the owner sees |
 | Who owns the data | One identity: on a connected device the sync account is the user, its backups name it and only restore on a device of the same account (or one never connected). A phone that never connects can bind its data to a Google account (its stable id, no token stored); another account cannot restore into it. Not a lock: SQLCipher protects the data either way |
 
-Threats not covered in phase 1: a rooted or unlocked phone in an attacker's hands while the app is open, and a weak backup password chosen by the owner (minimum length 8 is enforced).
+Threats not covered in phase 1: a rooted or unlocked phone in an attacker's hands while the app is open, and a weak account password chosen by the owner, which now also guards the backups (minimum length 8 is enforced).
 
 ## 7. Deployment
 

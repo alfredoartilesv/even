@@ -65,7 +65,7 @@ Every grant and removal is a row in the owner's (synced) audit log, as `consents
 
 - **Revoke a device** from any other device (Settings > Sync and devices > Devices, with last seen). Its token stops at once. For a lost or stolen device, also **rotate the ADK** (re-seal everything, re-wrap for every device, new passphrase wrap): slow, offered, not automatic.
 - **Change passphrase:** re-wrap ADK only.
-- **Lost every device:** sign in + passphrase. Lost the passphrase too: the server copy is unreadable by design; a backup file is the only way back.
+- **Lost every device:** sign in + passphrase. Lost the passphrase too: the server copy is unreadable by design, and since 29 Dec 2026 so are the backups, which are sealed with the account's key (architecture.md 6g).
 - **Delete account:** from any device; server deletes every row of the account (rows, devices, shares to and from it, invites, wraps) in one transaction; local data stays on devices until the owner deletes it.
 
 ### 2.6 Operator and admins

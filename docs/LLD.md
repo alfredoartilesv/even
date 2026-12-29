@@ -42,7 +42,7 @@ src/
     nativeFetch.ts                 fetch look-alike over CapacitorHttp (request injected)
     device.ts                      isNative, nativeRequest, deviceFetch, shareText
     notifications.ts               Notifier on @capacitor/local-notifications (no-op in the browser)
-    files.ts                       backup file to the share sheet / download
+    files.ts                       a text file to the share sheet / download (the logs report)
     webDatabase.ts, idb.ts         the web app's database: sql.js in memory, sealed in IndexedDB with this browser's key (or kept in the tab only, keepNothing)
     tabLock.ts                     one tab owns the web database (Web Locks); "Use Even here" takes it over from a frozen background tab
     googleSignIn.ts                Google sign-in on the phone (the owner, and linking Google to the sync account)
@@ -648,7 +648,7 @@ Backups made before the app was renamed to Even (27 Oct 2026) say `health-app-ba
 - Password at least 8 characters, otherwise `BackupError`.
 - On a connected device the payload carries `syncAccountId`, the account that owns the backup (one identity, [users.md section 6](users.md#6-decided-28-oct-2026)).
 - For each table in `BACKUP_TABLES` that exists in this schema: columns from `PRAGMA table_info`, rows read in pages of 2000 ordered by `rowid`, stored as arrays in column order.
-- Returns the file text and row counts per table. `src/platform/files.ts` writes it to the app cache and opens the share sheet (or downloads it in the browser). The file name is `even-backup-YYYY-MM-DD.json`.
+- Returns the file text and row counts per table. Since 29 Dec 2026 it only goes to the Even account (`domain/backup/accountBackups.ts`), sealed with `accountBackupSecret` (an HMAC under the account data key) as the password; nothing writes it to a file. (Before: `src/platform/files.ts` wrote it to the app cache and opened the share sheet, or downloaded it in the browser). The file name is `even-backup-YYYY-MM-DD.json`.
 
 ### 9.3 Restore (`restoreBackup(db, text, password, { syncAccountId })`)
 
