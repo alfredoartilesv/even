@@ -314,6 +314,10 @@
   --v-danger: #c92a2a;
   --v-on-danger: #ffffff;
   --v-warn: #b45309;
+  /* The computer layouts: a day over its target, on target, sleep. */
+  --v-over: #a3360b;
+  --v-good: #2f7d4f;
+  --v-sleep: #6b4fd8;
   --v-scrim: rgba(20, 24, 31, 0.45);
   --v-frozen: #1c5fd4;
   --v-meal-breakfast: #fbd9c3;
@@ -354,6 +358,9 @@
     --v-band: #4a5563;
     --v-danger: #ff7b7b;
     --v-warn: #f5a524;
+    --v-over: #ff8a5c;
+    --v-good: #5cc98a;
+    --v-sleep: #a593f0;
     --v-scrim: rgba(0, 0, 0, 0.6);
     --v-frozen: #6a9df7;
     --v-meal-breakfast: #5a3a26;
@@ -379,6 +386,9 @@
   --v-band: #4a5563;
   --v-danger: #ff7b7b;
   --v-warn: #f5a524;
+  --v-over: #ff8a5c;
+  --v-good: #5cc98a;
+  --v-sleep: #a593f0;
   --v-scrim: rgba(0, 0, 0, 0.6);
   --v-frozen: #6a9df7;
 }
@@ -436,6 +446,10 @@ code { font-size: 0.9em; }
   <div class="shot"><img class="light" src="img/light-activities.webp" alt="Today: Activities (light)" loading="lazy"><img class="dark" src="img/dark-activities.webp" alt="Today: Activities (dark)" loading="lazy"></div>
   <figcaption><strong>Activities</strong><span class="muted">7 days, 4 weeks or the year: each run as pace against distance, and every workout; a tap opens what the watch measured.</span></figcaption>
 </figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-feel.webp" alt="Today: How I feel (light)" loading="lazy"><img class="dark" src="img/dark-feel.webp" alt="Today: How I feel (dark)" loading="lazy"></div>
+  <figcaption><strong>How I feel</strong><span class="muted">Beside Activities and Weight, from the picture on Today: a month at a time, mood over energy for each day; tap a day to change it.</span></figcaption>
+</figure>
 </div>
 <h2 id="food">Food</h2>
 <div class="grid">
@@ -475,15 +489,15 @@ code { font-size: 0.9em; }
 <div class="grid">
 <figure>
   <div class="shot"><img class="light" src="img/light-settings-menu.webp" alt="Settings: Settings (light)" loading="lazy"><img class="dark" src="img/dark-settings-menu.webp" alt="Settings: Settings (dark)" loading="lazy"></div>
-  <figcaption><strong>Settings</strong><span class="muted">From the gear on Today: Profile, Targets, How I feel and Friends, then Connections, Sync and devices, Privacy and data, and About, each saying where it stands. A banner asks for a backup when one is due.</span></figcaption>
+  <figcaption><strong>Settings</strong><span class="muted">From the gear on Today: Profile, Targets and Friends, then Connections, Sync and devices, Privacy and data, and About, each saying where it stands. A banner asks for a backup when one is due.</span></figcaption>
+</figure>
+<figure>
+  <div class="shot"><img class="light" src="img/light-settings-profile.webp" alt="Settings: Profile (light)" loading="lazy"><img class="dark" src="img/dark-settings-profile.webp" alt="Settings: Profile (dark)" loading="lazy"></div>
+  <figcaption><strong>Profile</strong><span class="muted">Cards for About you (picture, name, birth date, sex, activity and weight goal), Height and weight with each unit beside its name, the account, and the estimates.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-settings-targets.webp" alt="Settings: Targets (light)" loading="lazy"><img class="dark" src="img/dark-settings-targets.webp" alt="Settings: Targets (dark)" loading="lazy"></div>
   <figcaption><strong>Targets</strong><span class="muted">Calories, macros, steps and drinks with minus and plus, saved by themselves; then goals to choose from, sleep, runs and km a week, groceries a month among them.</span></figcaption>
-</figure>
-<figure>
-  <div class="shot"><img class="light" src="img/light-settings-feel.webp" alt="Settings: How I feel (light)" loading="lazy"><img class="dark" src="img/dark-settings-feel.webp" alt="Settings: How I feel (dark)" loading="lazy"></div>
-  <figcaption><strong>How I feel</strong><span class="muted">A month at a time, mood over energy for each day; tap a day to change it.</span></figcaption>
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-settings-privacy.webp" alt="Settings: Privacy and data (light)" loading="lazy"><img class="dark" src="img/dark-settings-privacy.webp" alt="Settings: Privacy and data (dark)" loading="lazy"></div>
@@ -530,7 +544,7 @@ code { font-size: 0.9em; }
 </figure>
 <figure>
   <div class="shot"><img class="light" src="img/light-wide-settings.webp" alt="Web app: Settings on a computer (light)" loading="lazy"><img class="dark" src="img/dark-wide-settings.webp" alt="Web app: Settings on a computer (dark)" loading="lazy"></div>
-  <figcaption><strong>Settings on a computer</strong><span class="muted">The menu on the left, Targets and the overview beside it until a page is picked.</span></figcaption>
+  <figcaption><strong>Settings on a computer</strong><span class="muted">The menu on the left, Targets beside it until a page is picked.</span></figcaption>
 </figure>
 </div>
 <h2 id="components">Components</h2>
@@ -538,21 +552,16 @@ code { font-size: 0.9em; }
 <table><thead><tr><th>Component</th><th>File</th><th>Used for</th></tr></thead><tbody>
 <tr><td><code>PageHeader</code></td><td><code>src/ui/layout.tsx</code></td><td>The sticky title row of every tab: back button or profile picture, title and subtitle, actions (sync, History, New).</td></tr>
 <tr><td><code>SectionHeader</code></td><td><code>src/ui/layout.tsx</code></td><td>Section headings with a link (Workouts › Your activity, Meal prep › Open).</td></tr>
-<tr><td><code>QuickActions</code></td><td><code>src/ui/layout.tsx</code></td><td>Log food, Log a drink, Ask Claude, Check-in on the Dashboard.</td></tr>
 <tr><td><code>ScaleRating</code></td><td><code>src/ui/controls.tsx</code></td><td>Mood and energy, 1 to 5 in words, on the check-in.</td></tr>
 <tr><td><code>Switch</code></td><td><code>src/ui/controls.tsx</code></td><td>On/off settings as rows: what Claude may see, the sync reminder.</td></tr>
-<tr><td><code>MenuList</code></td><td><code>src/ui/layout.tsx</code></td><td>The Settings menu.</td></tr>
-<tr><td><code>SubTabs</code></td><td><code>src/ui/layout.tsx</code></td><td>The views inside a Meal prep group.</td></tr>
 <tr><td><code>Segmented</code></td><td><code>src/ui/layout.tsx</code></td><td>Day / Week / Month on the Dashboard; Food log / Meal prep.</td></tr>
 <tr><td><code>Ring</code></td><td><code>src/ui/charts/figures.tsx</code></td><td>Calories eaten against the target and steps against the goal.</td></tr>
-<tr><td><code>ChipGroup, RangePicker</code></td><td><code>src/ui/controls.tsx</code></td><td>Periods and filters: Alcohol periods, profile activity ranges, chart ranges.</td></tr>
-<tr><td><code>Icon</code></td><td><code>src/ui/icons.tsx</code></td><td>Tab bar and side menu icons, the chat's attach, microphone and send buttons.</td></tr>
+<tr><td><code>ChipGroup</code></td><td><code>src/ui/controls.tsx</code></td><td>Periods and filters: Alcohol periods, profile activity ranges, chart ranges.</td></tr>
+<tr><td><code>Icon</code></td><td><code>src/ui/icons.tsx</code></td><td>Tab bar and side menu icons.</td></tr>
 <tr><td><code>TabBar</code></td><td><code>src/apps/android/TabBar.tsx</code></td><td>Android: the five tabs at the bottom.</td></tr>
 <tr><td><code>SideNav</code></td><td><code>src/apps/web/SideNav.tsx</code></td><td>Web app: the five sections in a side menu, a drawer on a phone held upright, docked on the left on a wider screen.</td></tr>
-<tr><td><code>StatTile, Meter, BarChart, LineChart, CalendarHeatmap</code></td><td><code>src/ui/charts/</code></td><td>Numbers and charts: Dashboard tiles and charts, goals, supermarket spending.</td></tr>
+<tr><td><code>StatTile, Meter, BarChart</code></td><td><code>src/ui/charts/</code></td><td>Numbers and charts: Dashboard tiles and charts, goals, supermarket spending.</td></tr>
 <tr><td><code>StatusBadge, Stepper</code></td><td><code>src/ui/controls.tsx</code></td><td>States as icon and words; portion counts.</td></tr>
-<tr><td><code>CalorieMeter, MacroSplit</code></td><td><code>src/ui/nutrition.tsx</code></td><td>Calories against the target, macro shares (Log food).</td></tr>
-<tr><td><code>StockSummary, PlanDays, PlanStrip, StockAlerts, BatchBar</code></td><td><code>src/ui/mealprep/</code></td><td>Meal prep stock and the tupper plan.</td></tr>
 </tbody></table>
 </main>
 <script>
