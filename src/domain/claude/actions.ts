@@ -965,7 +965,7 @@ export async function logAgentAction(
   return id;
 }
 
-export interface AgentAction {
+interface AgentAction {
   id: string;
   conversationId: string | null;
   tool: string;

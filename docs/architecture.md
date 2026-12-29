@@ -269,6 +269,6 @@ The owner picked a new design on the design canvas (23 Dec 2026), then the web's
 The larger steps per target (Android, the web app) are in [phases.md](phases.md).
 
 1. **Run on the real S23**: USB debugging on, then `npm run test:device -- --install android/app/build/outputs/apk/debug/app-debug.apk --fresh` (the same 11 checks as on the emulator), and backup export/share/restore by hand.
-2. Try the health connector from Claude on the phone (consent, confirmations, undo in Even).
+2. Try the health connector from Claude on the phone (consent, approvals, the entries in Food).
 3. Remind the owner before the Garmin key expires (risk 6): ask for the expiry date with the key.
 4. Read the Garmin data the sync does not map yet: VO2 max and fitness age, nutrition and hydration logs, floors, respiration.

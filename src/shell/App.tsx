@@ -396,8 +396,8 @@ export function App({ target }: { target: Target }) {
                     db={ready}
                     version={version}
                     sync={
+                      // The bell, then sync, then Settings (TodayScreen's gear): the owner's order, 29 Dec 2026.
                       <>
-                        {syncButton}
                         <NotificationBell
                           db={ready}
                           status={status}
@@ -407,6 +407,7 @@ export function App({ target }: { target: Target }) {
                           onSync={() => void sync()}
                           onPrep={() => openPrep("plan")}
                         />
+                        {syncButton}
                       </>
                     }
                     accountName={accountName}

@@ -69,7 +69,7 @@ flowchart TB
     repo[Data access<br/>samples, catalog, settings, queries]
     migrate[Migration runner]
     secretsApi[Secrets API<br/>SecretStore]
-    chat[Claude tools<br/>consent, undoable writes]
+    chat[Claude tools<br/>consent, logged writes]
   end
   subgraph platform[Platform adapters - Capacitor]
     driver[SqlDriver on<br/>capacitor-community/sqlite]
@@ -93,7 +93,7 @@ flowchart TB
   mcp[Health connector<br/>server/healthMcp.ts] -- "Claude's apps" --> chat
 ```
 
-The Claude tools run on the sync server, for a live grant of the health connector, on an in-memory copy of the owner's rows (architecture.md section 5); the app holds the consents, the disclosure log and undo. Since 2.0 there is no chat inside the app.
+The Claude tools run on the sync server, for a live grant of the health connector, on an in-memory copy of the owner's rows (architecture.md section 5); the app holds the consents and the disclosure log. Since 2.0 there is no chat inside the app.
 
 | Component | Responsibility | Main files |
 |---|---|---|
@@ -211,12 +211,12 @@ sequenceDiagram
   M->>C: the owner approves the call in Claude
   M->>DB: logFood (same as the Food screen), mark created_by assistant, log the action
   M-->>C: saved, with the entry ids
-  DB-->>DB: synced to the phone, where Assistant activity can undo it
+  DB-->>DB: synced to the phone, where the entries show in Food like any other
 ```
 
 Reads work the same way without the confirmation: each read tool needs the consent for its data class (summaries, detailed records, notes), and every result sent is logged in `ai_disclosures`. A tool without consent is not run, and Claude is told to answer without it. Only tool results leave the owner's data, never the database.
 
-The agent writes through the same functions as the Food and Meal prep screens, so its entries, recipes, batches and shopping lines behave like the owner's. What it can change is limited in code: adding by default, changing or deleting only with its own permission, hard input limits, the owner's approval in Claude, a log of every change, and an undo for each one. See [architecture.md section 5](architecture.md#5-claude-integration-phase-1) and [LLD.md section 9b.7](LLD.md#9b3-write-tools-security-model-undo).
+The agent writes through the same functions as the Food and Meal prep screens, so its entries, recipes, batches and shopping lines behave like the owner's. What it can change is limited in code: adding by default, changing or deleting only with its own permission, hard input limits, the owner's approval in Claude, a log of every change, and entries the owner edits or deletes in Food like their own (the in-app list with Undo went on 29 Dec 2026). See [architecture.md section 5](architecture.md#5-claude-integration-phase-1) and [LLD.md section 9b.7](LLD.md#9b3-write-tools-security-model-undo).
 
 ## 5. Data
 
@@ -244,7 +244,7 @@ Full columns and constraints: [LLD.md section 4](LLD.md#4-schema).
 | OS backups | Android auto-backup, adb backup and device-to-device transfer disabled |
 | Logs and errors | Network errors never include the URL, key or token. Scripts print counts and field names, not health values |
 | Data sent to Claude | Explicit consent per data class (summaries, detailed records, notes) with a policy version; tools without consent are not run; every result sent logged in `ai_disclosures` |
-| Changes made by Claude | Through the app's own functions; validated; approved by the owner in Claude; logged in `agent_actions`; undo per action in Even. Adding is allowed with the connector on; changing or deleting an entry needs its own permission (Settings > Connections). Injected instructions (in photos or notes) can at most ask for a change the owner sees |
+| Changes made by Claude | Through the app's own functions; validated; approved by the owner in Claude; logged in `agent_actions`; what it logs is edited or deleted in Food (the list with Undo went on 29 Dec 2026). Adding is allowed with the connector on; changing or deleting an entry needs its own permission (Settings > Connections). Injected instructions (in photos or notes) can at most ask for a change the owner sees |
 | Who owns the data | One identity: on a connected device the sync account is the user, its backups name it and only restore on a device of the same account (or one never connected). A phone that never connects can bind its data to a Google account (its stable id, no token stored); another account cannot restore into it. Not a lock: SQLCipher protects the data either way |
 
 Threats not covered in phase 1: a rooted or unlocked phone in an attacker's hands while the app is open, and a weak backup password chosen by the owner (minimum length 8 is enforced).

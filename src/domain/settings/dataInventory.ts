@@ -13,7 +13,8 @@ export interface InventoryRow {
   to: string | null;
 }
 
-const ITEMS: { label: string; table: string; live: boolean; day?: string }[] = [
+/** past: nothing writes it any more, so it is listed only while old rows remain. */
+const ITEMS: { label: string; table: string; live: boolean; day?: string; past?: true }[] = [
   { label: "Health readings (synced and imported)", table: "health_samples", live: false, day: "local_day" },
   { label: "Food log entries", table: "food_entries", live: true, day: "local_day" },
   { label: "Meal photos", table: "food_photos", live: true },
@@ -26,7 +27,7 @@ const ITEMS: { label: string; table: string; live: boolean; day?: string }[] = [
   { label: "Meals you planned by hand", table: "meal_plan_slots", live: true, day: "local_day" },
   { label: "Weigh-ins you corrected", table: "weight_corrections", live: true, day: "local_day" },
   { label: "Calories burned at each sync", table: "energy_snapshots", live: false, day: "local_day" },
-  { label: "Claude chats", table: "chat_conversations", live: true },
+  { label: "Coach chats from before 2.0", table: "chat_conversations", live: true, past: true },
   { label: "Data sent to Claude (records)", table: "ai_disclosures", live: true },
 ];
 
@@ -37,11 +38,11 @@ export async function dataInventory(db: SqlDriver): Promise<InventoryRow[]> {
     const range = it.day ? `, MIN(${it.day}) AS f, MAX(${it.day}) AS t` : ", NULL AS f, NULL AS t";
     try {
       const [r] = await db.all<{ n: number; f: string | null; t: string | null }>(`SELECT COUNT(*) AS n${range} FROM ${it.table} ${where}`);
-      out.push({ label: it.label, count: r.n, from: r.f, to: r.t });
+      if (r.n > 0 || !it.past) out.push({ label: it.label, count: r.n, from: r.f, to: r.t });
     } catch (err) {
       // A table not in this schema version yet: nothing stored. Anything else is a bug.
       if (!/no such table/i.test(String((err as Error)?.message))) throw err;
-      out.push({ label: it.label, count: 0, from: null, to: null });
+      if (!it.past) out.push({ label: it.label, count: 0, from: null, to: null });
     }
   }
   return out;

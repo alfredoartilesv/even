@@ -1367,14 +1367,11 @@ dl.facts dd {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
-ul.flows li {
-  display: flex;
-  flex-direction: column;
-  padding: 0.45rem 0;
+/* Backup: the password on a row of its own, its state under the name and its button beside them. */
+.backup-pw {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-}
-ul.flows li:last-child {
-  border-bottom: none;
 }
 dl.inventory {
   display: grid;
