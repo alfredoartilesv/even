@@ -175,3 +175,17 @@ test("Admin: Invite someone is a row that opens its form, and Close folds it aga
   assert.doesNotMatch(m.text(), /Claude admin connector|Audit log/, "one connector, set up in Connections");
   await m.unmount();
 });
+
+test("Admin: Debug logs and Invite someone are dark buttons with their words centred and no arrow", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "admin", session));
+  await settle(10);
+  for (const label of ["Debug logs", "Invite someone"]) {
+    const b = [...m.el.querySelectorAll<HTMLElement>("button")].find((x) => x.textContent?.trim() === label)!;
+    assert.ok(b, label);
+    assert.equal(b.className, "v-btn v-wide", `${label} is the dark button`);
+    assert.ok(!b.querySelector("svg"), `${label} has no arrow`);
+  }
+  await m.unmount();
+});
