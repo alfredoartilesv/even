@@ -845,6 +845,10 @@ input.switch:disabled {
   font-size: 1.05rem;
 }
 /* A one-line card (Last sync, On this phone): the title sits level with its value. */
+/* Title and value on one line, never wrapped under each other (Last sync, 29 Dec 2026). */
+.card.row {
+  flex-wrap: nowrap;
+}
 .card.row > h2 {
   margin: 0;
   font-size: 1.05rem;
