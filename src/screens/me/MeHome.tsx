@@ -124,7 +124,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const [list, setList] = useState<Workout[] | null>(null);
   const [open, setOpen] = useState<Workout | null>(null);
   const runsRef = useRef<HTMLElement>(null);
-  useEffect(() => runsRef.current?.querySelector(".v-run-card")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), [open]); // under the chart
+  useEffect(() => void runsRef.current?.querySelector(".v-run-card")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), [open]); // void: a Promise in the WebView
   // Year: a month picked in the legend shows its runs alone, the rest faded.
   const [month, setMonth] = useState<string | null>(null);
   const now = today();

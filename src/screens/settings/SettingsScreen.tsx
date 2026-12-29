@@ -95,6 +95,8 @@ const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "feel";
  */
 export function SettingsScreen({ db, secrets, isNative, version, page, onPage, onChanged, onSync, session, onSession, onLink, targets, onBack }: Props) {
   const summary = useSettingsSummary(db, secrets, version);
+  // Debug logs puts its Clear here, beside the title.
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null);
   const [admin, setAdmin] = useState(false);
 
   // Whether to offer Admin: asked of the server once per connection and remembered, so offline the
@@ -236,6 +238,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
                 {Svg.back}
               </button>
               <Title>{page === "admin" ? "Admin" : page === "logs" ? "Debug logs" : LABEL[page]}</Title>
+              {page === "logs" && <span ref={setHeadSlot} className="v-head-actions" />}
             </div>
             <h2 className="settings-page-title wide-only">{LABEL[page]}</h2>
             {page === "admin" && admin && (
@@ -275,7 +278,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
     ) : page === "privacy" ? (
       <PrivacySettings db={db} secrets={secrets} onChanged={onChanged} session={session} onSync={onSync} />
     ) : page === "logs" ? (
-      admin && <LogsScreen db={db} />
+      admin && <LogsScreen db={db} headSlot={headSlot} />
     ) : page === "admin" ? (
       admin && session && <AdminSettings session={session} />
     ) : (

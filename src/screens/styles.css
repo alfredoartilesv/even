@@ -1406,27 +1406,72 @@ dl.facts dd {
 
 /* Debug logs (logs/LogsScreen.tsx): by day, one row per record that opens to its fields. */
 /* Debug logs: the count, what is recorded and Clear, one row each (29 Dec 2026). */
-.log-summary {
+.card.log-summary {
   display: flex;
   flex-direction: column;
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
+  padding-block: 0.25rem;
+  margin: 0;
 }
 .log-summary-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 52px;
+  min-height: 48px;
+}
+/* The filters on one line that slides, so the list starts higher. */
+.log-list .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.log-list .chips > * {
+  flex: none;
 }
 .log-summary-row + .log-summary-row {
   border-top: 1px solid var(--line);
 }
-.log-summary select {
+/* The level menu with the app's own arrow, clear of the edge, not the system's. */
+.log-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.log-select select {
+  appearance: none;
+  -webkit-appearance: none;
   width: auto;
   min-width: 7rem;
+  padding-right: 2.4rem;
+}
+.log-select .icon {
+  position: absolute;
+  right: 0.75rem;
+  transform: rotate(90deg);
+  pointer-events: none;
+  color: var(--muted);
 }
 button.link.danger {
   color: var(--error);
+}
+.log-clear {
+  display: inline-flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+button.log-clear,
+.log-clear button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+/* Debug logs: room between the title row (with Clear) and the first card. */
+.v-head:has(.v-head-actions) {
+  margin-bottom: 0.75rem;
 }
 .log-list {
   display: flex;

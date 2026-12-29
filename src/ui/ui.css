@@ -311,6 +311,19 @@ g[role="button"]:focus-visible .viz-hit {
   font-size: 0.8rem;
   border: 1px solid currentColor;
   white-space: nowrap;
+  /* Every badge the same height: ✕, ! and ✓ come from fonts of different sizes (the owner, 30 Dec 2026). */
+  height: 1.7rem;
+  box-sizing: border-box;
+  line-height: 1;
+}
+.status > span[aria-hidden] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.9em;
+  height: 0.9em;
+  font-size: 0.85em;
+  line-height: 1;
 }
 .status.good {
   color: var(--good);
