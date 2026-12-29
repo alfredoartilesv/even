@@ -28,15 +28,13 @@ interface Props {
   onSync: () => Promise<void>;
   /** You > Sync & devices, for the connector, which needs an account. */
   onOpenSync: () => void;
-  /** The Coach switch changed, so the shell shows or hides Coach. */
-  onCoach: () => void;
   version: number;
 }
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 
 /** Where the data comes from (Apple Health on the iPhone, the Garmin sync, the Garmin export) and where questions go (Claude: API key or connector). */
-export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, onCoach, version }: Props) {
+export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, version }: Props) {
   return (
     <div className="settings-cards">
       {appleHealthSupported && <AppleHealthCard db={db} onChanged={onChanged} />}
@@ -48,7 +46,6 @@ export function ConnectionSettings({ db, secrets, isNative, session, onChanged, 
         onChanged={onChanged}
         onSync={onSync}
         onOpenSync={onOpenSync}
-        onCoach={onCoach}
         version={version}
       />
       <section className="card">
@@ -198,7 +195,7 @@ const GARMIN_STEPS = [
   "Copy it and paste it here. The app checks it with Garmin before saving it in this device's secure storage.",
 ] as const;
 
-export function GarminSync({ db, secrets, isNative, session, onChanged, onConnected }: Omit<Props, "onSync" | "onOpenSync" | "onCoach" | "version">) {
+export function GarminSync({ db, secrets, isNative, session, onChanged, onConnected }: Omit<Props, "onSync" | "onOpenSync" | "version">) {
   const [conn, setConn] = useState<GarminConnection | null>(null);
   const [key, setKey] = useState("");
   const [remind, setRemind] = useState(true);
@@ -303,9 +300,8 @@ export function GarminSync({ db, secrets, isNative, session, onChanged, onConnec
 }
 
 /**
- * Claude, two ways that can both be on (domain/chat/mode.ts): the Chat tab on this device's own API
- * key, and the health connector for Claude's own apps on the owner's Claude plan (docs/users.md
- * section 10). Each has its own switch: the key shows the Chat tab, the connector its own consents.
+ * Claude, through the health connector for Claude's own apps on the owner's Claude plan (docs/users.md
+ * section 10). A key from the Coach chat before 2.0 may still be in the Keystore: the card offers to forget it.
  */
 function ClaudeCard({
   db,
@@ -322,7 +318,6 @@ function ClaudeCard({
   onChanged: () => void;
   onSync: () => Promise<void>;
   onOpenSync: () => void;
-  onCoach: () => void;
   version: number;
 }) {
   const [claude, setClaude] = useState<ClaudeConnection | null>(null);

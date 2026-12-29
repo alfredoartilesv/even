@@ -1,4 +1,3 @@
-import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { SqlDriver } from "../../db/driver.js";
 import { dayFood, listSavedMeals } from "../food/food.js";
@@ -15,7 +14,13 @@ import { fmtPace, fmtSpeed, listWorkouts, sportTotals, weeklyVolume } from "../m
 import { spending } from "../mealprep/spending.js";
 import type { DataClass } from "./consent.js";
 
-type BetaTool = Anthropic.Beta.Messages.BetaTool;
+/** A tool as Claude's API and the MCP server describe it: a name, what it does, and a strict JSON schema of its input. */
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  input_schema: { type: "object"; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
+  strict: true;
+}
 
 /**
  * Tools Claude can call. They run locally as SQL against the phone's database; only their
@@ -23,7 +28,7 @@ type BetaTool = Anthropic.Beta.Messages.BetaTool;
  * the consent it needs and how it is logged in ai_disclosures.
  */
 interface ChatTool {
-  definition: BetaTool;
+  definition: ToolDefinition;
   dataClass: DataClass;
   run(db: SqlDriver, input: unknown): Promise<ToolOutput>;
 }
@@ -59,11 +64,11 @@ export function errorText(err: unknown): string {
 
 export const DATE_DESC = "Local calendar day, YYYY-MM-DD";
 
-function schema(properties: Record<string, unknown>): BetaTool["input_schema"] {
+function schema(properties: Record<string, unknown>): ToolDefinition["input_schema"] {
   return { type: "object", properties, required: Object.keys(properties), additionalProperties: false };
 }
 
-export function tool(name: string, description: string, properties: Record<string, unknown>): BetaTool {
+export function tool(name: string, description: string, properties: Record<string, unknown>): ToolDefinition {
   return { name, description, input_schema: schema(properties), strict: true };
 }
 

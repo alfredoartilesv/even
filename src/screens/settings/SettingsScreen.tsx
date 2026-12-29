@@ -51,8 +51,6 @@ interface Props {
   onBack?: () => void;
   /** The goals as You > Targets (MeScreen with only its goals). */
   targets: ReactNode;
-  /** You > Connections' Coach switch changed: the shell shows or hides Coach. */
-  onCoach: () => void;
 }
 
 export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouLink>[] }[] = [
@@ -115,7 +113,6 @@ export function SettingsScreen({
   onSession,
   onLink,
   targets,
-  onCoach,
   onBack,
 }: Props) {
   const summary = useSettingsSummary(db, secrets, version);
@@ -295,7 +292,6 @@ export function SettingsScreen({
         onConnected={() => void onSync()}
         onSync={onSync}
         onOpenSync={() => onPage("sync")}
-        onCoach={onCoach}
         version={version}
       />
     ) : page === "privacy" ? (

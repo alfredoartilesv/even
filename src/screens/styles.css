@@ -2055,16 +2055,6 @@ button:active:not(:disabled) {
 .quick-num {
   font-weight: 600;
 }
-.quick-unknown {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background: var(--area-wash, var(--bg));
-}
 .quick-total {
   display: flex;
   justify-content: space-between;

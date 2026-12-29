@@ -1,127 +1,7 @@
-import type Anthropic from "@anthropic-ai/sdk";
 import type { SqlDriver } from "../../db/driver.js";
 import { uuidv7 } from "../../core/uuidv7.js";
-import { createLogger } from "../../core/log.js";
 import type { DataClass } from "./consent.js";
 
-const log = createLogger("chat.store");
-
-type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
-type Content = Anthropic.Beta.Messages.BetaMessageContentParam;
-
-/**
- * Conversations are append-only. Messages are stored exactly as sent or received
- * (content_json = the Anthropic content blocks, thinking and fallback blocks included) and
- * replayed in seq order. Editing or dropping earlier turns would invalidate the model's
- * thinking blocks ("preserved thinking") and the prompt cache, so nothing here rewrites a
- * message; deleting a conversation is a soft delete of the whole thing.
- */
-
-interface StoredMessage {
-  id: string;
-  seq: number;
-  role: "user" | "assistant";
-  content: Content;
-  model: string | null;
-  stopReason: string | null;
-  createdAt: number;
-}
-
-export async function createConversation(
-  db: SqlDriver,
-  deviceId: string,
-  opts: { title?: string | null; model?: string | null; now?: number } = {},
-): Promise<string> {
-  const now = opts.now ?? Date.now();
-  const id = uuidv7(now);
-  await db.run(`INSERT INTO chat_conversations (id, title, model, created_at, updated_at, origin_device_id) VALUES (?, ?, ?, ?, ?, ?)`, [
-    id,
-    opts.title ?? null,
-    opts.model ?? null,
-    now,
-    now,
-    deviceId,
-  ]);
-  log.debug("conversation created", { id });
-  return id;
-}
-
-export async function appendMessage(
-  db: SqlDriver,
-  deviceId: string,
-  m: {
-    conversationId: string;
-    role: "user" | "assistant";
-    content: Content;
-    model?: string | null;
-    stopReason?: string | null;
-    inputTokens?: number | null;
-    outputTokens?: number | null;
-    now?: number;
-  },
-): Promise<string> {
-  const now = m.now ?? Date.now();
-  const id = uuidv7(now);
-  const [{ next }] = await db.all<{ next: number }>("SELECT COALESCE(MAX(seq), -1) + 1 AS next FROM chat_messages WHERE conversation_id = ?", [
-    m.conversationId,
-  ]);
-  await db.run(
-    `INSERT INTO chat_messages
-       (id, conversation_id, seq, role, content_json, model, stop_reason, input_tokens, output_tokens,
-        created_at, updated_at, origin_device_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      id,
-      m.conversationId,
-      next,
-      m.role,
-      JSON.stringify(m.content),
-      m.model ?? null,
-      m.stopReason ?? null,
-      m.inputTokens ?? null,
-      m.outputTokens ?? null,
-      now,
-      now,
-      deviceId,
-    ],
-  );
-  await db.run("UPDATE chat_conversations SET updated_at = ? WHERE id = ?", [now, m.conversationId]);
-  return id;
-}
-
-export async function loadMessages(db: SqlDriver, conversationId: string): Promise<StoredMessage[]> {
-  const rows = await db.all<{
-    id: string;
-    seq: number;
-    role: "user" | "assistant";
-    content_json: string;
-    model: string | null;
-    stop_reason: string | null;
-    created_at: number;
-  }>(
-    `SELECT id, seq, role, content_json, model, stop_reason, created_at FROM chat_messages
-     WHERE conversation_id = ? AND deleted_at IS NULL ORDER BY seq`,
-    [conversationId],
-  );
-  return rows.map((r) => ({
-    id: r.id,
-    seq: r.seq,
-    role: r.role,
-    content: JSON.parse(r.content_json) as Content,
-    model: r.model,
-    stopReason: r.stop_reason,
-    createdAt: r.created_at,
-  }));
-}
-
-/** The history in API shape. */
-export async function loadApiMessages(db: SqlDriver, conversationId: string): Promise<MessageParam[]> {
-  return (await loadMessages(db, conversationId)).map((m) => ({ role: m.role, content: m.content }) as MessageParam);
-}
-
-export async function renameConversation(db: SqlDriver, id: string, title: string, now: number = Date.now()): Promise<void> {
-  await db.run("UPDATE chat_conversations SET title = ?, updated_at = ? WHERE id = ?", [title.trim() || null, now, id]);
-}
 
 export interface Disclosure {
   id: string;
@@ -135,8 +15,8 @@ export interface Disclosure {
 }
 
 /**
- * One thing sent to Claude, for the "what was sent" panel: by the chat (engine.ts) or the health
- * connector (server/healthMcp.ts). `bytes` is the payload's size unless given (a photo's own size).
+ * One thing sent to Claude, for the "what was sent" panel: by the health connector
+ * (server/healthMcp.ts), or by the Coach chat before 2.0. `bytes` is the payload's size unless given (a photo's own size).
  */
 export async function recordDisclosure(
   db: SqlDriver,

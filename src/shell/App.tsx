@@ -463,7 +463,6 @@ export function App({ target }: { target: Target }) {
                     session={session ?? null}
                     onSession={connect}
                     onLink={(to) => go(to)}
-                    onCoach={changed}
                     targets={
                       <TargetsPage
                         db={ready}

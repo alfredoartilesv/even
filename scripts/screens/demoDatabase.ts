@@ -21,10 +21,8 @@ import { insertGoal } from "../../src/domain/journal/journal";
 import { setTarget } from "../../src/domain/me/targets";
 import { addMeasurement, saveDayNote } from "../../src/domain/journal/entries";
 import { saveProfile } from "../../src/domain/settings/profile";
-import { appendMessage, createConversation } from "../../src/domain/chat/store";
 import { recordConsent } from "../../src/domain/chat/consent";
 import { deviceId } from "../../src/db/settings";
-import { secretStore } from "../../src/platform/secureStore";
 
 export const DB_NAME = "health";
 
@@ -373,28 +371,6 @@ async function seed(db: SqlDriver) {
   // 2.0: lists have names.
   await renameList(db, null, "Weekly shop", now);
 
-  // Claude: a dummy key (in the browser's memory store, never sent: the capture sends no message) and one conversation.
-  // ?coach=off removes the key (the browser may keep one from an earlier load), to see the app with
-  // Coach off: greyed out in the menus.
-  if (new URLSearchParams(globalThis.location?.search ?? "").get("coach") === "off") await secretStore.remove("anthropic.api_key");
-  else await secretStore.set("anthropic.api_key", "sk-ant-demo-screens-not-a-real-key");
+  // Claude: the connector may see the daily summaries.
   await recordConsent(db, "claude.aggregates", true, dev, now);
-  const conv = await createConversation(db, dev, { title: "How did I sleep this week?", now: now - H });
-  await appendMessage(db, dev, {
-    conversationId: conv,
-    role: "user",
-    content: [{ type: "text", text: "How did I sleep this week compared with last week?" }],
-    now: now - H,
-  });
-  await appendMessage(db, dev, {
-    conversationId: conv,
-    role: "assistant",
-    content: [
-      {
-        type: "text",
-        text: "You averaged 7 h 12 min a night this week, 18 minutes more than last week. Your shortest night was Tuesday (6 h 25 min), after the evening run.\n\nResting heart rate held steady at 51 bpm, so the extra sleep looks like recovery rather than catching up.",
-      },
-    ],
-    now: now - H + 20_000,
-  });
 }

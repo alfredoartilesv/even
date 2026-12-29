@@ -19,8 +19,6 @@ const SLOTS: { id: Meal; label: string }[] = [
 
 interface Props {
   db: SqlDriver;
-  /** Coach, with what it could not work out, while Coach is on. */
-  onCoach?: (text: string) => void;
   /** Bumped after a change elsewhere, so the examples and the known foods follow. */
   version: number;
   onChanged: () => void;
@@ -33,10 +31,9 @@ interface Props {
 /**
  * Quick add (handoff 0.7): type what you ate or drank, or pick an example from your own
  * data; "Here is what I understood" lists each part with its numbers (a drink's price can change,
- * food gets a meal), then Log it, with Undo. Parts it does not know go to Coach, or are added by
- * hand. Nothing leaves the device (domain/food/quickAdd.ts).
+ * food gets a meal), then Log it, with Undo. Parts it does not know are added by hand. Nothing leaves the device (domain/food/quickAdd.ts).
  */
-export function QuickAdd({ db, onCoach, version, onChanged, onDone: done_, compact = false }: Props) {
+export function QuickAdd({ db, version, onChanged, onDone: done_, compact = false }: Props) {
   const sheetClose = useContext(SheetClose);
   const onDone = done_ ?? sheetClose ?? undefined;
   const [text, setText] = useState("");
@@ -203,13 +200,6 @@ export function QuickAdd({ db, onCoach, version, onChanged, onDone: done_, compa
               />
             </div>
           ))}
-          {unknown.length > 0 && onCoach && (
-            <div className="quick-unknown">
-              <button type="button" className="link accent small" onClick={() => onCoach(unknown.map((u) => u.part).join(", "))}>
-                Or ask Coach to estimate it ›
-              </button>
-            </div>
-          )}
           {(known.length > 0 || unknown.length > 0) && (
             <>
               <div className="quick-total">

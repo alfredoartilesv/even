@@ -36,7 +36,6 @@
     "android:sync": "npm run build && npx cap sync android && node scripts/android-harden.mjs",
     "ios:sync": "npm run build && npx cap sync ios && node scripts/ios-harden.mjs",
     "ios:icons": "node scripts/ios-icons.mjs",
-    "chat": "node --env-file=.env --import tsx scripts/claude-chat.ts",
     "import:garmin": "tsx scripts/garmin-import.ts",
     "sync:garmin": "node --env-file=.env --import tsx scripts/garmin-sync.ts",
     "docs:screens": "tsx scripts/screens/capture.ts",
@@ -47,7 +46,6 @@
     "sync:admin": "node --env-file-if-exists=.env --import tsx server/cli.ts admin"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.3.0",
     "@aparajita/capacitor-secure-storage": "^8.0.1",
     "@capacitor-community/sqlite": "^8.1.1",
     "@capacitor/android": "^8.5.3",
