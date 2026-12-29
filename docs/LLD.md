@@ -712,7 +712,7 @@ A day's value always follows `metric_catalog.daily_agg` (`dailySeries` in `src/d
 ### 9b.2 Consent and disclosures
 
 - Scopes: `claude.aggregates` (questions, summaries, goals, meal prep, saved meals, shopping list; needed for any answer), `claude.raw_series` (day-by-day values and individual food entries), `claude.notes`. UI wording in `CONSENT_TEXT`. `claude.photos` and `claude.files` were for the Coach chat's attachments and went with the engine on 29 Dec 2026; their rows stay in `consents`, and the disclosure log still shows the photos and files sent before 2.0.
-- `CONSENT_POLICY_VERSION[scope]` (`2026-10-25`, `claude.files` `2026-10-28`): a consent recorded under another version of that scope's text does not count, so changing one wording asks again for that scope only.
+- `CONSENT_POLICY_VERSION[scope]` (`claude.raw_series`, `claude.notes` `2026-10-25`, `claude.connector` `2026-10-31`; `claude.aggregates`, `claude.connector_changes` and `claude.connector_edits` `2026-12-29`, when their texts named the connector instead of the Claude API and Food instead of an Undo list): a consent recorded under another version of that scope's text does not count, so changing one wording asks again for that scope only.
 - In force = newest row per scope (`decided_at_ms`, then insertion order). Refusals are recorded too.
 - `ai_disclosures`: one row per tool result the connector sends (class, summary, exact payload, size). `get_context` logs its snapshot as one `aggregate` row. Rows from the Coach chat before 2.0 (photos, files, its opening snapshot) stay and are listed the same way.
 
