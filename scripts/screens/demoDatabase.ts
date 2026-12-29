@@ -21,7 +21,7 @@ import { insertGoal } from "../../src/domain/journal/journal";
 import { setTarget } from "../../src/domain/me/targets";
 import { addMeasurement, saveDayNote } from "../../src/domain/journal/entries";
 import { saveProfile } from "../../src/domain/settings/profile";
-import { recordConsent } from "../../src/domain/chat/consent";
+import { recordConsent } from "../../src/domain/claude/consent";
 import { deviceId } from "../../src/db/settings";
 
 export const DB_NAME = "health";

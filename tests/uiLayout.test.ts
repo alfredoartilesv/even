@@ -6,7 +6,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TabBar } from "../src/apps/android/TabBar";
 import { SideNav, type SideNavState } from "../src/apps/web/SideNav";
-import { TABS, visibleTabs } from "../src/shell/tabs";
+import { TABS } from "../src/shell/tabs";
 import { connectGate } from "../src/apps/web/connectGate";
 import type { SyncSession } from "../src/domain/cloudsync/session";
 import { MEAL_PREP_VIEWS } from "../src/screens/mealprep/MealPrepScreen";
@@ -60,7 +60,6 @@ test("Android tab bar (2.0): Today, Food and Meal prep as words, no Add, the ope
   assert.doesNotMatch(html, /<svg|Add|Coach|Journal|Activity/);
   assert.match(html, /<button type="button" aria-current="page">Food<\/button>/);
   assert.match(html, />Today<[^]*>Food<[^]*>Meal prep</);
-  assert.deepEqual(visibleTabs(), TABS);
 });
 
 test("web side menu: every section but You in the list, each with a tile in its area, You at the foot, the open one aria-current", () => {
@@ -220,10 +219,10 @@ test("web app: waits for the sync session, asks to connect without one, and lets
   assert.equal(connectGate({ session: {} as SyncSession, connect: noop }), null);
 });
 
-test("each target brings its navigation: Android the tab bar without a gate, the web app the side menu behind its gate, listing every section", () => {
+test("each target brings its navigation: Android the tab bar without a gate, the web app the side menu behind its gate", () => {
   const entry = (t: string) => readFileSync(resolve(import.meta.dirname, "../src/apps", t, "main.tsx"), "utf8");
-  assert.match(entry("web"), /startApp\(\{ gate: \(state\) => connectGate\(state, notice\), Frame: SideNavFrame, navListsAll: true \}\)/);
-  assert.match(entry("android"), /startApp\(\{ Frame: TabBarFrame, tabBar: true \}\);/);
+  assert.match(entry("web"), /startApp\(\{ gate: \(state\) => connectGate\(state, notice\), Frame: SideNavFrame \}\)/);
+  assert.match(entry("android"), /startApp\(\{ Frame: TabBarFrame \}\);/);
   // The other target's navigation (and its styles) never reach a build.
   assert.doesNotMatch(entry("android"), /SideNav|web\.css/);
   assert.doesNotMatch(entry("web"), /TabBar|android\.css/);

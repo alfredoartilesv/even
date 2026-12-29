@@ -15,7 +15,6 @@ export interface TabItem {
   icon: IconName;
   /** In the phone's tab bar. */
   phone: boolean;
-  disabled?: boolean;
 }
 
 /** Every section, in the side menu's order. You sits apart, at the menu's foot (apps/web/SideNav.tsx). */
@@ -27,8 +26,3 @@ export const TABS: TabItem[] = [
   { id: "feel", label: "How I feel", short: "Feel", icon: "note", phone: false },
   { id: "you", label: "Settings", short: "Settings", icon: "settings", phone: false },
 ];
-
-/** The sections to show: all of them (kept as a function for the targets that take a list). */
-export const visibleTabs = (): TabItem[] => TABS;
-
-export const DISABLED_HINT = "";

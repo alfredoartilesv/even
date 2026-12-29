@@ -2,6 +2,7 @@ import { createLogger } from "../../core/log";
 import type { SqlDriver } from "../../db/driver";
 import { getSetting, setSetting } from "../../db/settings";
 import { clearClaudeKey, loadClaudeKey, type SecretStore } from "../settings/secrets";
+import type { ConnectionStatus } from "../sync/garminConnect";
 
 /**
  * Connecting the app to Claude.
@@ -17,11 +18,9 @@ import { clearClaudeKey, loadClaudeKey, type SecretStore } from "../settings/sec
  * message when a request was rejected later (revoked or expired key).
  */
 
-const log = createLogger("chat.connect");
+const log = createLogger("claude.connect");
 
 const KEYS = { verifiedAt: "claude.verified_at", keyHint: "claude.key_hint", problem: "claude.problem" } as const;
-
-export type ConnectionStatus = "not_connected" | "connected" | "needs_attention";
 
 export interface ClaudeConnection {
   status: ConnectionStatus;

@@ -18,8 +18,8 @@ import {
   updateDrink,
   weightWithoutAlcohol,
 } from "../src/domain/alcohol/alcohol";
-import { undoAgentAction, listAgentActions, type ActionContext } from "../src/domain/chat/actions";
-import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
+import { undoAgentAction, listAgentActions, type ActionContext } from "../src/domain/claude/actions";
+import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import type { SqlDriver } from "../src/db/driver";
 import { applyTool, memoryDriver, migratedDb, realMigrations } from "./helpers";
 

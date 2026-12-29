@@ -12,7 +12,7 @@ import { uuidv7 } from "../../core/uuidv7.js";
 import { DATE_DESC, day, round, tool, type ToolDefinition } from "./tools.js";
 import { createLogger } from "../../core/log.js";
 
-const log = createLogger("chat.actions");
+const log = createLogger("claude.actions");
 
 /**
  * Tools that change the owner's data. Security model, enforced here rather than in the prompt:

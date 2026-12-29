@@ -163,7 +163,7 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
   );
 }
 
-const FILTERS: LogFilter[] = ["all", "sync", "coach", "data", "app", "problems"];
+const FILTERS: LogFilter[] = ["all", "sync", "claude", "data", "app", "problems"];
 const FILTER_LABEL: Record<LogFilter, string> = { all: "All", ...LOG_KIND_LABEL, problems: "Problems" };
 const clock = (ts: number) => new Date(ts).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 

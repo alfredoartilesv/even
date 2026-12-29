@@ -119,7 +119,7 @@ flowchart TB
 | Cloud sync (phase 2) | Push the outbox and pull newer rows, sealed with the account's key; sign-up, sign-in, pairing, friends; one sync at a time | `src/domain/cloudsync/`, `src/screens/cloudsync/` |
 | Sync server (phase 2) | Hono app on Postgres: accounts, devices, sealed rows, friends, admin, the admin MCP server behind OAuth 2.1. Runs in the `sync` container and as the Vercel function `api/index.ts` | `server/`, `api/` |
 | Web app (phase 2) | The shared shell behind a connect gate and a side menu; sql.js in memory, sealed in IndexedDB, kept 30 days without use or only for the tab on a shared computer | `src/apps/web/`, `src/platform/webDatabase.ts`, `src/platform/idb.ts` |
-| Claude tools | What the health connector runs: read tools with consent per data class, write and edit tools (through `food.ts`, `mealPrep.ts`, `shopping.ts`, `alcohol.ts`) with undo, the disclosure log and the action log | `src/domain/chat/` |
+| Claude tools | What the health connector runs: read tools with consent per data class, write and edit tools (through `food.ts`, `mealPrep.ts`, `shopping.ts`, `alcohol.ts`) with undo, the disclosure log and the action log | `src/domain/claude/` |
 
 **Code layout:** `apps/<target>/` (one entry per target: Android, web), `shell/` (the app frame they share for now), `screens/<name>/` (shared screens), `domain/<name>/` (logic and data access per feature, shared by every target), `ui/`, `platform/` (every Capacitor adapter), `db/`, `core/` (pure helpers). See [LLD section 1](LLD.md#1-repository-layout) and the rules in [architecture.md section 3](architecture.md#3-rules-the-code-must-keep).
 

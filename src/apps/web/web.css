@@ -545,18 +545,6 @@ body:has(.app-frame) {
   vertical-align: middle;
 }
 
-/* Coach while it is off: in its place, grey and not clickable (shell/tabs.ts visibleTabs). */
-.app-frame .sidenav-item:disabled,
-.sidenav-item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  background: transparent;
-}
-.app-frame .sidenav-item:disabled .sidenav-tile,
-.sidenav-item:disabled .sidenav-tile {
-  filter: grayscale(1);
-}
-
 /* About, wide: where the data goes as four short columns across the full width. */
 @media (min-width: 64rem) {
   .app-frame .about-flows ul.flows {

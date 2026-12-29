@@ -1,7 +1,7 @@
 import { diskMigrations, nodeDb } from "../scripts/lib/nodeDb";
 import { migrate, type Migration } from "../src/db/migrate";
-import { logAgentAction, WRITE_TOOLS_BY_NAME, type ActionContext, type PreparedAction } from "../src/domain/chat/actions";
-import { EDIT_TOOLS_BY_NAME } from "../src/domain/chat/editActions";
+import { logAgentAction, WRITE_TOOLS_BY_NAME, type ActionContext, type PreparedAction } from "../src/domain/claude/actions";
+import { EDIT_TOOLS_BY_NAME } from "../src/domain/claude/editActions";
 
 /** In-memory SQLite behind the same SqlDriver interface the app uses. */
 export function memoryDriver() {

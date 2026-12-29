@@ -2,7 +2,7 @@ import type { SqlDriver } from "../../db/driver.js";
 import { uuidv7 } from "../../core/uuidv7.js";
 import { createLogger } from "../../core/log.js";
 
-const log = createLogger("chat.consent");
+const log = createLogger("claude.consent");
 
 /**
  * GDPR: health data is special-category data, so each kind of data sent to Claude needs
