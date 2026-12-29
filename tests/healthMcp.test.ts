@@ -326,3 +326,36 @@ test("removing the connector's device, or suspending the account, stops it; dele
     assert.equal((await server.pg.query(`SELECT 1 FROM ${t} WHERE ${col} = $1`, [phone.session.accountId])).length, 0, t);
   }
 });
+
+test("one connector: an admin's health connector also has the admin tools, a normal account's has not, and they go with the admin role", async () => {
+  const toolNames = async (token: string) =>
+    ((await client.rpc(HEALTH, token, "tools/list")).body!.result as { tools: { name: string }[] }).tools.map((t) => t.name);
+  const plain = await owner();
+  const { tokens: plainTokens } = await connect(plain.email);
+  const plainTools = await toolNames(plainTokens!.access_token);
+  assert.ok(plainTools.includes("log_food") && !plainTools.includes("list_accounts"), "a normal account gets only its own data's tools");
+  const sneak = await call(plainTokens!.access_token, "list_accounts");
+  assert.equal(sneak.isError, true, "and cannot call an admin tool by name");
+  assert.doesNotMatch(sneak.text, /@example\.com/);
+
+  const boss = await owner();
+  await server.stores.admin.setAdmin(boss.email, true);
+  const { tokens } = await connect(boss.email);
+  const tools = await toolNames(tokens!.access_token);
+  for (const n of ["log_food", "list_accounts", "create_invite", "suspend_account", "audit_log"]) assert.ok(tools.includes(n), n);
+  // An admin tool runs without the owner's data or its consents, and is logged as done through Claude.
+  const accounts = await call(tokens!.access_token, "list_accounts");
+  assert.equal(accounts.isError, false);
+  assert.match(accounts.text, new RegExp(plain.email));
+  const invited = newEmail();
+  assert.equal((await call(tokens!.access_token, "create_invite", { email: invited })).isError, false);
+  const [entry] = await server.pg.query<{ via: string; actor: string }>("SELECT via, actor FROM admin_audit ORDER BY at DESC LIMIT 1");
+  assert.deepEqual(entry, { via: "mcp", actor: boss.phone.session.accountId });
+  assert.equal((await call(tokens!.access_token, "set_quota", { account_id: "x", megabytes: "lots" })).isError, true, "bad arguments are a tool error");
+
+  await server.stores.admin.setAdmin(boss.email, false);
+  assert.ok(!(await toolNames(tokens!.access_token)).includes("list_accounts"), "losing the admin role takes the tools away at once");
+  const gone = await call(tokens!.access_token, "list_accounts");
+  assert.equal(gone.isError, true);
+  assert.doesNotMatch(gone.text, /@example\.com/);
+});
