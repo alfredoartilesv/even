@@ -133,3 +133,10 @@ export async function demoDb() {
 }
 
 export const h = createElement;
+
+/** Waits until the text shows (slow work such as a backup's key derivation), up to a limit. */
+export async function waitForText(m: Mounted, re: RegExp, ms = 20_000) {
+  const end = Date.now() + ms;
+  while (!re.test(m.text()) && Date.now() < end) await settle(2);
+  return re.test(m.text());
+}

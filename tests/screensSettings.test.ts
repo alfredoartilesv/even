@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround, settle } from "./dom";
+import { layout, mount, demoDb, h, clickAround, settle, waitForText } from "./dom";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { SettingsScreen, type SettingsPage } from "../src/screens/settings/SettingsScreen";
@@ -233,11 +233,10 @@ test("Privacy and data with an account: Back up now keeps a copy in the account,
   };
   assert.doesNotMatch(m.text(), /password|as a file/i);
   await press("Back up now");
-  assert.match(m.text(), /Backed up to your Even account/);
+  assert.ok(await waitForText(m, /Backed up to your Even account/), m.text());
   await press("Restore a backup");
   const copy = m.el.querySelector<HTMLElement>(".v-list-btn")!;
   copy.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  await settle(12);
-  assert.match(m.text(), /Restored [\d,]+ rows/);
+  assert.ok(await waitForText(m, /Restored [\d,]+ rows/), m.text());
   await m.unmount();
 });
