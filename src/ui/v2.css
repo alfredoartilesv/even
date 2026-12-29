@@ -273,10 +273,6 @@ a {
   font-weight: 600;
   cursor: pointer;
 }
-.v-btn-2.v-danger {
-  color: var(--v-danger);
-  border-color: var(--v-danger);
-}
 .v-link {
   min-height: 44px;
   padding: 0;
@@ -506,9 +502,6 @@ a {
 .v-bar > div {
   height: 5px;
   background: var(--v-ink);
-}
-.v-bar > div.v-over {
-  background: var(--v-food);
 }
 .v-legend {
   display: flex;

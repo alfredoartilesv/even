@@ -1,6 +1,6 @@
 # Even: phases and targets
 
-Agreed 28 Oct 2026. Even ships to more than one target: the **Android app** (now), the **web app** (phase 2, shipped in 0.4, now 2.10.3: [users.md](users.md), [architecture.md section 6](architecture.md)) and once was to add an **iPhone app** (removed 29 Dec 2026, never started). Their UIs will grow apart, so the code splits at the top and shares everything below.
+Agreed 28 Oct 2026. Even ships to more than one target: the **Android app** (now), the **web app** (phase 2, shipped in 0.4, now 2.11.0: [users.md](users.md), [architecture.md section 6](architecture.md)) and once was to add an **iPhone app** (removed 29 Dec 2026, never started). Their UIs will grow apart, so the code splits at the top and shares everything below.
 
 ## How the code is split
 

@@ -15,14 +15,14 @@ Even is a personal health app for Android, with a web app: Garmin data straight 
 
 New to the repo: read this page, then the HLD, then the parts of the LLD you need. Before changing a decision, read architecture.md.
 
-## Status (29 Dec 2026, version 2.10.3)
+## Status (29 Dec 2026, version 2.11.0)
 
 | Area | State |
 |---|---|
 | Encrypted local database (SQLCipher), migrations at startup (0001 to 0020) | Built, tested in Node |
 | Garmin Personal API sync in the app (personal API key in the Keystore, sync on launch, on resume and on demand, native HTTP) | Built, tested; real sync verified from a PC |
 | Garmin history import (export ZIP, on the phone in Settings > Connections or on a PC as an encrypted backup) | Built and tested (`domain/import`, `npm run import:garmin`) |
-| Encrypted backup export and restore; Android auto-backup off | Built, tested |
+| Encrypted backups in the Even account, sealed with the account's key (no password, no file, since 2.11.0); Android auto-backup off | Built, tested |
 | App 2.0: Today, Food and Meal prep as the phone's tabs; Activities, weight and How I feel (one page, from the photo) and Settings opened from Today; the web app's side menu and its computer layouts (2.2 to 2.5) | Built and tested; screens in `docs/screens/` |
 | Today (day, 7 days, 4 weeks, year: balance ring, macros, drinks, tonight's portion, meals, how you feel, shopping, the watch's lines with a finger to pick a point) | Built and tested |
 | Food (Eat again with starred meals, drinks with the weekly limit, year view) and Meal prep (plan, stock and thaw times, recipes, shopping lists, spending) | Built and tested |

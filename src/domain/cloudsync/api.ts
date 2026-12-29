@@ -92,12 +92,12 @@ export function syncApi(baseUrl: string, fetchFn: typeof fetch = (...a) => fetch
     pairingStatus: (id: string, pairingToken: string) =>
       call<PairingStatus>("GET", `/v1/pairings/${encodeURIComponent(id)}`, undefined, { "x-pairing-token": pairingToken }),
 
+    linkGoogle: (idToken: string) => call<{ ok: true }>("POST", "/v1/me/google", { idToken }),
     me: () => call<Me>("GET", "/v1/me"),
     setDisplayName: (displayName: string) => call<{ ok: true }>("PUT", "/v1/me", { displayName }),
     deleteAccount: () => call<{ ok: true }>("DELETE", "/v1/me"),
     updateRecovery: (b: RecoveryUpdateBody) => call<{ ok: true }>("PUT", "/v1/me/recovery", b),
     changeEmail: (email: string, verifier: string) => call<{ ok: true }>("PUT", "/v1/me/email", { email, verifier }),
-    linkGoogle: (idToken: string) => call<{ ok: true }>("POST", "/v1/me/google", { idToken }),
     revokeDevice: (id: string) => call<{ ok: true }>("DELETE", `/v1/devices/${encodeURIComponent(id)}`),
     pairingInfo: (id: string) =>
       call<{ ephemeralPublic: string; deviceName: string; deviceKind: string }>("GET", `/v1/pairings/${encodeURIComponent(id)}/info`),
@@ -112,7 +112,6 @@ export function syncApi(baseUrl: string, fetchFn: typeof fetch = (...a) => fetch
     backups: () => call<BackupInfo[]>("GET", "/v1/backups"),
     putBackup: (blob: string) => call<BackupInfo>("POST", "/v1/backups", { blob }),
     getBackup: (id: string) => call<{ blob: string }>("GET", `/v1/backups/${encodeURIComponent(id)}`),
-    removeBackup: (id: string) => call<{ ok: true }>("DELETE", `/v1/backups/${encodeURIComponent(id)}`),
 
     friends: () => call<Friend[]>("GET", "/v1/friends"),
     friendInvite: () => call<{ code: string; expiresAt: number }>("POST", "/v1/friends/invites"),
@@ -140,11 +139,11 @@ export function syncApi(baseUrl: string, fetchFn: typeof fetch = (...a) => fetch
       setSuspended: (accountId: string, suspended: boolean) =>
         call<{ ok: true }>("PUT", `/v1/admin/accounts/${encodeURIComponent(accountId)}/suspended`, { suspended }),
       devices: (accountId: string) => call<AdminDevice[]>("GET", `/v1/admin/accounts/${encodeURIComponent(accountId)}/devices`),
-      revokeDevice: (accountId: string, deviceId: string) =>
-        call<{ ok: true }>("DELETE", `/v1/admin/accounts/${encodeURIComponent(accountId)}/devices/${encodeURIComponent(deviceId)}`),
       audit: () => call<AuditEntry[]>("GET", "/v1/admin/audit"),
       mcpGrants: () => call<McpGrant[]>("GET", "/v1/admin/mcp-grants"),
       revokeMcpGrant: (id: string) => call<{ ok: true }>("DELETE", `/v1/admin/mcp-grants/${encodeURIComponent(id)}`),
+      revokeDevice: (accountId: string, deviceId: string) =>
+        call<{ ok: true }>("DELETE", `/v1/admin/accounts/${encodeURIComponent(accountId)}/devices/${encodeURIComponent(deviceId)}`),
     },
   };
 }
