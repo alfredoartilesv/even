@@ -253,7 +253,7 @@ Trade-off, accepted by the owner: the account's password is now the only way bac
 
 ### 6h. Decision 29 Dec 2026: the account's email and password live in Profile
 
-Change email and Change password are Profile's Account rows; Sync and devices keeps the sync status, the devices, pairing, and Log out or Delete account (Delete asks for the email first). Changing the email needs the current password, proved as a sign-in (`PUT /v1/me/email`, rate limited the same way); the keys are not tied to the email, so nothing is sealed again. The admin tools come with the health connector for an admin account (users.md section 9), so Claude needs one connector.
+Change email and Change password are Profile's Account rows; Log out and Delete account sit side by side under them (Delete asks for the email first). Sync and devices keeps the sync status, an Add a device button above the devices, and the devices. Changing the email needs the current password, proved as a sign-in (`PUT /v1/me/email`, rate limited the same way); the keys are not tied to the email, so nothing is sealed again. The admin tools come with the health connector for an admin account (users.md section 9), so Claude needs one connector.
 
 ## 7. Rejected options and why
 

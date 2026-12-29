@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { SecretStore } from "../../core/secretStore";
-import { changeEmail, changePassphrase, type SyncSession } from "../../domain/cloudsync/session";
-import { deviceFetch } from "../../platform/device";
+import { changeEmail, changePassphrase, deleteAccount, disconnect, type SyncSession } from "../../domain/cloudsync/session";
+import { deviceFetch, isNative } from "../../platform/device";
 import { failed, MsgLine, type Msg } from "../../ui/common";
 import { SecretInput } from "../../ui/controls";
 
@@ -104,5 +104,58 @@ export function AccountSignIn({ secrets, session, onSession }: { secrets: Secret
       </ul>
       <MsgLine msg={msg} />
     </>
+  );
+}
+
+/**
+ * Log out and Delete account, side by side under the account in Profile (the owner's ask, 29 Dec
+ * 2026); Delete asks to type the email first. On the web leaving also forgets the browser's copy.
+ */
+export function AccountLeave({ secrets, session, onSession }: { secrets: SecretStore; session: SyncSession; onSession: (s: SyncSession | null) => void }) {
+  const fetchFn = deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 30_000 });
+  const [confirming, setConfirming] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  async function leave(fn: () => Promise<void>) {
+    setBusy(true);
+    try {
+      await fn();
+      if (!isNative) await (await import("../../platform/webDatabase")).forgetWebData();
+      else onSession(null);
+    } catch (err) {
+      setMsg(failed(err, "cloudsync"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="stack tight">
+      <div className="actions two">
+        <button type="button" className="secondary" disabled={busy} onClick={() => void leave(() => disconnect(secrets, session, { fetchFn }))}>
+          Log out
+        </button>
+        <button type="button" className="secondary danger" aria-expanded={confirming} onClick={() => setConfirming(!confirming)}>
+          Delete account
+        </button>
+      </div>
+      {confirming && (
+        <div className="stack tight fade-in">
+          <label>
+            Type {session.email} to confirm
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          </label>
+          <button
+            type="button"
+            className="danger"
+            disabled={busy || typed.trim().toLowerCase() !== session.email}
+            onClick={() => void leave(() => deleteAccount(secrets, session, { fetchFn }))}
+          >
+            Delete everything on the server
+          </button>
+        </div>
+      )}
+      <MsgLine msg={msg} />
+    </div>
   );
 }
