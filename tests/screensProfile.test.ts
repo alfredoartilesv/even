@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, click, find } from "./dom";
+import { layout, mount, demoDb, h, click, find, type } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ProfileSettings } from "../src/screens/settings/ProfileSettings";
@@ -7,31 +7,51 @@ import { localDay } from "../src/core/tz";
 
 const noop = () => {};
 const profile = (db: Awaited<ReturnType<typeof demoDb>>) => h(ProfileSettings, { db, onChanged: noop, connected: true, onOpenSync: noop });
+const day = () => localDay(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
-test("Profile: each part is a card, the texts say where the data is kept, and nothing speaks of a chat", async () => {
+test("Profile reads like Targets: titled groups of rows, no cards or Save button, and nothing speaks of a chat", async () => {
   layout("phone");
   const db = await demoDb();
   const m = await mount(profile(db));
-  const titles = [...m.el.querySelectorAll("section.card h2")].map((x) => x.textContent);
-  assert.deepEqual(titles, ["About you", "Height and weight", "Account", "Your estimates"]);
+  const groups = [...m.el.querySelectorAll(".v-targets-head")].map((x) => x.textContent?.trim());
+  assert.deepEqual(groups, ["About you", "Height and weight", "Your estimates", "Account"]);
+  assert.ok(!m.el.querySelector(".card, fieldset, button[type=submit]"), "rows only, saved as they change");
   assert.doesNotMatch(m.text(), /chat/i);
   assert.match(m.text(), /in your Even account/);
   assert.match(m.text(), /Settings > Targets/);
-  assert.ok(!m.el.querySelector("fieldset"), "sex is a labelled group of chips, without a frame");
-  for (const head of m.el.querySelectorAll(".body-head")) assert.ok(head.querySelector(".segmented"), "each unit choice sits beside its name");
+  await m.unmount();
+});
+
+test("Profile saves each choice as it is made", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(profile(db));
+  await click(find(m.el, "Female"));
+  assert.equal((await loadProfile(db)).sex, "female");
+  await type(m.el.querySelector("#profile-goal")!, "0");
+  assert.equal((await loadProfile(db)).kgPerWeek, 0);
+  const name = m.el.querySelector<HTMLInputElement>("#profile-name")!;
+  await type(name, "Sam");
+  name.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 20));
+  await click(find(m.el, "Male"));
+  assert.equal((await loadProfile(db)).name, "Sam");
   await m.unmount();
 });
 
 test("Profile: the weight goal and weights read in pounds for an owner who weighs in pounds, and Save weigh-in shows once the weight moves", async () => {
   layout("phone");
   const db = await demoDb();
-  const day = localDay(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
-  await saveProfile(db, { ...(await loadProfile(db)), weightUnit: "lb" }, day);
+  await saveProfile(db, { ...(await loadProfile(db)), weightUnit: "lb" }, day());
   const m = await mount(profile(db));
   assert.match(m.text(), /Lose 1\.1 lb a week/);
   assert.doesNotMatch(m.text(), /kg a week/);
   assert.ok(!/Save weigh-in/.test(m.text()), "nothing to save at the last weigh-in");
-  await click(find(m.el, "More: Weight"));
+  await click(find(m.el, "Weight, more"));
   assert.match(m.text(), /Save weigh-in/);
+  await click(find(m.el, "Save weigh-in"));
+  assert.match(m.text(), /Weigh-in saved/);
+  await click(find(m.el, "kg"));
+  assert.equal((await loadProfile(db)).weightUnit, "kg");
   await m.unmount();
 });

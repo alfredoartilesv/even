@@ -1887,37 +1887,6 @@ body[data-area="journal"] .screen > section > .segmented {
 }
 
 /* You > Profile, Height and weight (settings/BodyUnits.tsx). */
-.body-units {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.body-units h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.body-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.body-row .segmented {
-  margin: 0;
-}
-/* The name on the left and its unit choice on the right, on one line even on a phone. */
-.body-head {
-  flex-wrap: nowrap;
-}
-.body-head > .grow {
-  flex-basis: 0;
-  min-width: 0;
-}
-.body-head .segmented {
-  flex: none;
-  width: 9.5rem;
-}
-
 /* Privacy and data: what was sent, in the board's tinted box. */
 .sent-box {
   list-style: none;
@@ -2077,7 +2046,7 @@ select optgroup {
  * of room wraps (the date under a workout's name, a unit toggle under its label) instead of
  * squeezing the label to a word a line.
  */
-:is(.row, .body-row) > .grow {
+.row > .grow {
   flex-basis: 8rem;
 }
 /* Three tiles two to a row leave one alone: on a phone it takes the whole row. */
