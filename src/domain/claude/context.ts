@@ -12,7 +12,7 @@ import { TOOLS_BY_NAME } from "./tools.js";
  * Sent once per conversation (the history is append-only): a long chat keeps its first snapshot,
  * and the tools give fresh numbers.
  */
-export const CONTEXT_TOOLS = ["list_metrics", "get_profile", "list_goals", "nutrition_summary", "workout_summary", "meal_prep_stock"] as const;
+const CONTEXT_TOOLS = ["list_metrics", "get_profile", "list_goals", "nutrition_summary", "workout_summary", "meal_prep_stock"] as const;
 
 interface ContextSnapshot {
   /** The [App] text block for the first message. */

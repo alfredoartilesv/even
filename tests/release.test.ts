@@ -81,8 +81,15 @@ test("the Docker release stage gets the keystore only as BuildKit secrets and ch
   assert.equal(JSON.parse(read("package.json")).scripts["docker:release"], "node scripts/docker-release.mjs");
 });
 
-test("two workflows: releases, and the public-repo leak check, which reads only and uses no secret", () => {
-  assert.deepEqual(readdirSync(join(root, ".github/workflows")).sort(), ["release.yml", "secrets.yml"]);
+test("three workflows: releases, the health checks and the public-repo leak check; the last two read only and use no secret", () => {
+  assert.deepEqual(readdirSync(join(root, ".github/workflows")).sort(), ["checks.yml", "release.yml", "secrets.yml"]);
+  const checks = read(".github/workflows/checks.yml");
+  assert.match(checks, /on:\n\s+pull_request:\n/, "every PR");
+  assert.match(checks, /permissions:\n\s+contents: read\n/);
+  assert.doesNotMatch(checks, /secrets\.|contents: write|pull_request_target/, "a fork's PR must not reach a secret or write");
+  assert.match(checks, /fetch-depth: 0/, "the PR's base is there for the coverage of its changed lines");
+  assert.match(checks, /COVERAGE_BASE: \$\{\{ github\.event\.pull_request\.base\.sha/);
+  assert.match(checks, /run: npm run health\n/);
   const sec = read(".github/workflows/secrets.yml");
   assert.match(sec, /permissions:\n\s+contents: read\n/);
   assert.doesNotMatch(sec, /secrets\.|contents: write|pull_request_target/, "a fork's PR must not reach a secret or write");

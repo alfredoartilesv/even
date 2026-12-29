@@ -10,7 +10,8 @@ Read first when the task needs it: `docs/architecture.md` (decisions and **secti
 
 | Command | What |
 |---|---|
-| `npm run health` | format check, lint (0 warnings), typecheck (app + tests + scripts), duplicates (max 0.5%), tests. **Must pass before every commit that goes in a PR.** CI runs it in Docker. |
+| `npm run health` | format check, lint (0 warnings), typecheck (app + tests + scripts), duplicates (max 0.5%), tests with coverage (80% overall and of the PR's changed lines), start-up budget. **Must pass before every commit that goes in a PR.** CI runs it on every PR (`Checks`, required to merge) and in Docker. |
+| `npm run coverage -- --report` | the tests with coverage, and the least covered files |
 | `npm run format` | Prettier, print width 160, LF |
 | `npm test` | Node tests only |
 | `npm run docs:screens` | regenerates `docs/screens/` from the real app with demo data; look at the captures after UI changes |
@@ -32,11 +33,12 @@ Read first when the task needs it: `docs/architecture.md` (decisions and **secti
 - **Server imports**: in everything the Vercel function loads (`api/index.ts` and what it reaches in `server/` and `src/core/`), relative imports name the `.js` file and there are no TypeScript parameter properties, or the Vercel function fails to load (`tests/vercelFunction.test.ts`).
 - **Start-up path** stays small: every screen but the Dashboard is lazy (`src/shell/screens.tsx`), and modules on the Dashboard's path use `zod/mini`. Check the bundle when adding imports there.
 - **No duplicated blocks**: shared UI goes in `src/ui/`, shared Node helpers for scripts and tests in `scripts/lib/`.
+- **Quality gates** (`docs/architecture.md` section 3): new code comes with its tests (80% of a PR's changed lines run in a test; a screen test mounts it with `tests/dom.ts`), no import cycles, no unused export, no `any`, files at most 500 lines (the longer ones only shrink), and the start-up bundle within its budget.
 - Comments say why, in plain words; tests describe behaviour in their names. Match the surrounding style.
 
 ## Workflow
 
-- Branch from `develop` (`feat/…`, `fix/…`, `chore/…`, `perf/…`), PR into `develop`. `master` is for releases only: merging `develop` into `master` runs `.github/workflows/release.yml` (build, tag `v<version>`, GitHub release), and every PR runs only the leak check (`.github/workflows/secrets.yml`). Bump `package.json` on `develop` first: an already tagged version stops the release.
+- Branch from `develop` (`feat/…`, `fix/…`, `chore/…`, `perf/…`), PR into `develop`. `master` is for releases only: merging `develop` into `master` runs `.github/workflows/release.yml` (build, tag `v<version>`, GitHub release), and every PR runs the leak check (`.github/workflows/secrets.yml`) and the health checks with coverage (`.github/workflows/checks.yml`), both required to merge. Bump `package.json` on `develop` first: an already tagged version stops the release.
 - Commit messages end with the `Co-Authored-By` line from the session's instructions; PR bodies end with the Claude Code line.
 - Another Claude session may be working in this folder. Do work in a worktree under `.worktrees/` (git-ignored), run `npm ci` in it (real `node_modules`, **never** a junction into the main folder: removing the worktree would delete the real one), and never commit someone else's uncommitted changes.
 - Once a PR is merged (`gh pr view <n> --json state` says `MERGED`), clear its worktree: `git worktree remove .worktrees/<name>`, `git branch -D <branch>`, `git worktree prune`. Only a worktree you made, never one with uncommitted changes or one another session is still using.
