@@ -160,8 +160,8 @@ test("Profile has the account: Change email, then Change password; Sync and devi
 });
 
 test("changing the email needs the password, takes a free email, and this device's session keeps the new one", async () => {
-  const email = `${crypto.randomUUID()}@example.com`;
-  const phone = await firstPhone(server, await server.stores.accounts.createInvite(email), email, "b");
+  const other = `${crypto.randomUUID()}@example.com`;
+  const phone = await firstPhone(server, await server.stores.accounts.createInvite(other), other, "b");
   const s = { ...phone.session, serverUrl: server.base };
   const store = memorySecretStore();
   await assert.rejects(changeEmail(store, s, `${crypto.randomUUID()}@example.com`, "not the password", { fetchFn: server.fetchFn }), /do not match/);
