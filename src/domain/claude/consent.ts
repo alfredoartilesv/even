@@ -30,7 +30,7 @@ export const SCOPE_FOR: Record<DataClass, ConsentScope> = {
 /** Text the UI shows when asking. Change a text -> bump its version: older consents to it stop counting. */
 export const CONSENT_TEXT: Record<ConsentScope, string> = {
   "claude.aggregates":
-    "Send your questions, and summaries of your health data (averages, ranges, trends, counts), your goals and meal plans, to Anthropic's Claude API to answer them.",
+    "Let Claude, through the Even connector, get summaries of your health data (averages, ranges, trends, counts), your goals and meal plans to answer your questions.",
   "claude.raw_series": "Also send detailed records when Claude asks for them: day-by-day values of a metric and individual food log entries.",
   "claude.notes": "Also send the notes you wrote (day notes, mood and energy) when Claude asks for them.",
 };
@@ -46,18 +46,19 @@ export const CONNECTOR_TEXT: Record<ConnectorScope, string> = {
   "claude.connector":
     "Let Claude's own apps (claude.ai, the Claude app), signed in to your Claude account, ask Even about your data through the Even connector. While a connection is live, Even's server opens your synced data to answer each request and keeps nothing readable afterwards. What Claude receives then falls under your Claude plan's terms. The choices above still decide what kinds of data it may get.",
   "claude.connector_changes":
-    "Also let Claude add entries through the connector: food, drinks, meal prep, shopping, measurements, notes and goals. Claude asks you before each one, and you can undo any of them here.",
+    "Also let Claude add entries through the connector: food, drinks, meal prep, shopping, measurements, notes and goals. Claude asks you before each one, and you can edit or delete any of them in Food like your own.",
   "claude.connector_edits":
-    "Also let Claude change or delete entries already in your food and drink logs, and your saved drink types. Claude asks you before each change, and you can undo any of them here.",
+    "Also let Claude change or delete entries already in your food and drink logs, and your saved drink types. Claude asks you before each change, and you can fix any of them in Food like your own.",
 };
 
 const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, string> = {
-  "claude.aggregates": "2026-10-25",
+  // 2026-12-29: the connector instead of the Claude API, and no Undo list (the owner's ask).
+  "claude.aggregates": "2026-12-29",
   "claude.raw_series": "2026-10-25",
   "claude.notes": "2026-10-25",
   "claude.connector": "2026-10-31",
-  "claude.connector_changes": "2026-10-31",
-  "claude.connector_edits": "2026-11-22",
+  "claude.connector_changes": "2026-12-29",
+  "claude.connector_edits": "2026-12-29",
 };
 
 export const ALL_SCOPES = Object.keys(CONSENT_TEXT) as ConsentScope[];
