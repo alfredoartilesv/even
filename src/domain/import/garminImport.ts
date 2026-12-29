@@ -64,18 +64,3 @@ export async function importGarminZip(
   const written = await storeGarminImport(db, parsed, opts.nowMs);
   return { written, parsed };
 }
-
-interface ExportCoverage {
-  readings: number;
-  from: string | null;
-  to: string | null;
-}
-
-/** What the Garmin export import has stored so far: readings, first and last day. */
-export async function garminExportCoverage(db: SqlDriver): Promise<ExportCoverage> {
-  const [r] = await db.all<{ n: number; f: string | null; t: string | null }>(
-    "SELECT COUNT(*) AS n, MIN(local_day) AS f, MAX(local_day) AS t FROM health_samples WHERE source = ?",
-    [GARMIN_EXPORT_SOURCE],
-  );
-  return { readings: r.n, from: r.f, to: r.t };
-}

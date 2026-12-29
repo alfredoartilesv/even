@@ -17,14 +17,6 @@ type Content = Anthropic.Beta.Messages.BetaMessageContentParam;
  * message; deleting a conversation is a soft delete of the whole thing.
  */
 
-interface Conversation {
-  id: string;
-  title: string | null;
-  model: string | null;
-  createdAt: number;
-  updatedAt: number;
-}
-
 interface StoredMessage {
   id: string;
   seq: number;
@@ -127,22 +119,8 @@ export async function loadApiMessages(db: SqlDriver, conversationId: string): Pr
   return (await loadMessages(db, conversationId)).map((m) => ({ role: m.role, content: m.content }) as MessageParam);
 }
 
-export async function listConversations(db: SqlDriver): Promise<Conversation[]> {
-  const rows = await db.all<{ id: string; title: string | null; model: string | null; created_at: number; updated_at: number }>(
-    `SELECT id, title, model, created_at, updated_at FROM chat_conversations
-     WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC`,
-  );
-  return rows.map((r) => ({ id: r.id, title: r.title, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at }));
-}
-
 export async function renameConversation(db: SqlDriver, id: string, title: string, now: number = Date.now()): Promise<void> {
   await db.run("UPDATE chat_conversations SET title = ?, updated_at = ? WHERE id = ?", [title.trim() || null, now, id]);
-}
-
-/** Soft delete of the conversation; its messages stay attached but are no longer listed. */
-export async function deleteConversation(db: SqlDriver, id: string, now: number = Date.now()): Promise<void> {
-  await db.run("UPDATE chat_conversations SET deleted_at = ?, updated_at = ? WHERE id = ?", [now, now, id]);
-  log.info("conversation deleted", { id });
 }
 
 export interface Disclosure {

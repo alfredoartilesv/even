@@ -73,11 +73,6 @@ export async function saveBackupPassword(store: SecretStore, password: string): 
   log.info("backup password saved");
 }
 
-export async function clearBackupPassword(store: SecretStore): Promise<void> {
-  await store.remove(SECRET_KEYS.backupPassword);
-  log.info("backup password removed");
-}
-
 /** Where the earlier freddy sync kept its MCP URL and key. Only read to delete them. */
 const LEGACY_FREDDY_KEYS = ["freddy.mcp_url", "freddy.mcp_key"];
 

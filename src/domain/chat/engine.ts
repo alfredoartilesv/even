@@ -247,17 +247,6 @@ export async function askClaude(deps: ChatDeps, conversationId: string, text: st
   return runLoop(deps, conversationId);
 }
 
-/**
- * Resume after a ChatApiError: the stored history already ends with the owner's question
- * (or tool results), so this only re-runs the loop.
- */
-export async function continueConversation(deps: ChatDeps, conversationId: string): Promise<ChatTurnResult> {
-  await requireConsents(deps, {});
-  const history = await loadMessages(deps.db, conversationId);
-  if (history.at(-1)?.role !== "user") throw new Error("Nothing to continue: the last message is already an answer");
-  return runLoop(deps, conversationId);
-}
-
 async function requireConsents(deps: ChatDeps, opts: AskOptions): Promise<void> {
   if (!(await consentFor(deps, "claude.aggregates"))) throw new ConsentRequiredError("claude.aggregates");
   if ((opts.images?.length ?? 0) > 0 && !(await consentFor(deps, "claude.photos"))) throw new ConsentRequiredError("claude.photos");

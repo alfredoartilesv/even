@@ -137,6 +137,3 @@ function climb([m0, k0]: [number, number], [m1, k1]: [number, number], rate: num
   out.push([m1, k1]);
   return out;
 }
-
-/** "09:00" for a point's minute after midnight. */
-export const clockOf = (minute: number) => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;

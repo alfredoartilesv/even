@@ -106,19 +106,6 @@ a {
   height: 100%;
   object-fit: cover;
 }
-.v-spin {
-  animation: v-spin 1s linear infinite;
-}
-@keyframes v-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .v-spin {
-    animation: none;
-  }
-}
 
 /* ---- Segmented switch (Today / 7 days / 4 weeks / Year) ---- */
 .v-seg {
@@ -330,11 +317,7 @@ a {
   font: inherit;
   font-size: 16px;
 }
-.v-grid2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
-}
+
 .v-switch-row {
   display: flex;
   align-items: center;
@@ -455,23 +438,6 @@ a {
 }
 .v-cal button.v-today {
   box-shadow: inset 0 0 0 1px var(--v-border);
-}
-.v-clock {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
-}
-.v-clock .v-unit {
-  display: grid;
-  justify-items: center;
-}
-.v-clock .v-unit b {
-  font-size: 34px;
-  font-variant-numeric: tabular-nums;
-  min-width: 56px;
-  text-align: center;
 }
 
 /* ---- Ring and bars ---- */
@@ -644,9 +610,7 @@ a {
   text-align: left;
   cursor: pointer;
 }
-.v-list-btn.v-two {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
+
 .v-list-btn b {
   font-weight: 600;
   white-space: nowrap;
@@ -733,34 +697,7 @@ a {
 .v-rows button b {
   text-align: right;
 }
-.v-meter {
-  position: relative;
-  display: block;
-  height: 14px;
-  border-radius: 4px;
-  background: var(--v-track);
-  overflow: hidden;
-}
-.v-meter > i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  background: var(--v-food);
-}
-.v-meter > em {
-  position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: 2px;
-  background: var(--v-blue);
-}
-.v-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding-top: 14px;
-}
+
 .v-tile {
   display: grid;
   gap: 4px;
@@ -842,17 +779,6 @@ a {
 .v-meal.v-free {
   border-style: dashed;
   color: var(--v-muted);
-}
-
-/* Fridge or freezer after a cook: one slider, the frozen side marked with the snowflake. */
-.v-split input[type="range"] {
-  width: 100%;
-  accent-color: var(--v-ink);
-  min-height: 44px;
-}
-.portion-legend svg,
-.v-split svg {
-  vertical-align: -2px;
 }
 
 /* First use (2.0, boards Start1 to Start4): bars, a big title, the step, and the buttons at the foot. */
@@ -1002,9 +928,6 @@ body {
     margin: 0;
     flex: 1 0 13rem;
     max-width: 18rem;
-  }
-  .v-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   }
 }
 

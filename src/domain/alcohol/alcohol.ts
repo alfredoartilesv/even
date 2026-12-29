@@ -228,16 +228,6 @@ export async function updateDrink(db: SqlDriver, id: string, d: DrinkUpdate, now
   log.info("drink updated", { id, hasCalories: t.calories !== null, hasPrice: t.price !== null });
 }
 
-/** How many drinks of each type were logged from a local day on, by type id. */
-export async function typeUsesSince(db: SqlDriver, from: string): Promise<Map<string, number>> {
-  const rows = await db.all<{ id: string; n: number }>(
-    `SELECT drink_type_id AS id, COUNT(*) AS n FROM drink_entries
-     WHERE deleted_at IS NULL AND drink_type_id IS NOT NULL AND local_day >= ? GROUP BY drink_type_id`,
-    [from],
-  );
-  return new Map(rows.map((r) => [r.id, r.n]));
-}
-
 export interface DrinkEntry {
   id: string;
   drunkAtMs: number;

@@ -130,20 +130,6 @@ export function spanRange(span: LoadSpan, anchor: string): { from: string; to: s
   return { from: addDays(anchor, 1 - SPAN_DAYS[span]), to: anchor };
 }
 
-/**
- * The day to pin the Dashboard to, or null when that day's span is the current one: null follows
- * today, so the screen moves on by itself after midnight; a past span stays where the owner put it.
- */
-export function pinnedAnchor(span: Span, day: string, today: string): string | null {
-  const r = spanRange(span, day);
-  return r.from <= today && today <= r.to ? null : day;
-}
-
-/** The anchor of the previous (-1) or next (+1) span. */
-export function shiftSpan(span: Span, anchor: string, dir: 1 | -1): string {
-  return addDays(anchor, (span === "day" ? 1 : SPAN_DAYS[span]) * dir);
-}
-
 /** Total and per-day average of the non-null values. */
 export function figure(values: (number | null)[]): Figure {
   const have = values.filter((v): v is number => v !== null);

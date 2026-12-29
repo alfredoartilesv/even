@@ -5,7 +5,7 @@ import type { Pg } from "./pg";
 
 const log = createLogger("server.migrate");
 
-export interface ServerMigration {
+interface ServerMigration {
   version: number;
   name: string;
   sql: string;

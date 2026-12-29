@@ -58,8 +58,7 @@
 body[data-area] {
   background: var(--area-wash);
 }
-[data-area] .topbar h1,
-.start-page h1 {
+[data-area] .topbar h1 {
   color: var(--area-deep);
 }
 [data-area] .card {

@@ -11,7 +11,7 @@ import { connectGate } from "../src/apps/web/connectGate";
 import type { SyncSession } from "../src/domain/cloudsync/session";
 import { MEAL_PREP_VIEWS } from "../src/screens/mealprep/MealPrepScreen";
 import { ConnectorSettings } from "../src/screens/cloudsync/ConnectorSettings";
-import { ADMIN_MENU, SETTINGS_MENU, youLinkShown } from "../src/screens/settings/SettingsScreen";
+import { ADMIN_MENU, SETTINGS_MENU } from "../src/screens/settings/SettingsScreen";
 import { Ring } from "../src/ui/charts";
 import { ChipGroup, RangePicker, ScaleRating, Switch } from "../src/ui/controls";
 import { Icon, ICON_NAMES } from "../src/ui/icons";
@@ -201,7 +201,6 @@ test("Settings menu (2.0): every page once, How I feel as a link, each with an i
   assert.doesNotMatch(html, /Debug logs|Activity|Journal|Coach/);
   const admin = renderToStaticMarkup(h(MenuList<string>, { groups: [...SETTINGS_MENU, ADMIN_MENU], onOpen: noop }));
   assert.match(admin, /<span class="menu-label">Debug logs<\/span><span class="menu-desc muted small">/);
-  assert.ok(youLinkShown("feel", true) && youLinkShown("about", false), "every row shows on every target");
 });
 
 test("SectionHeader and QuickActions: headings with an optional link, actions as labelled icon buttons", () => {

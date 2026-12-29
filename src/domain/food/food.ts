@@ -1,10 +1,10 @@
 import { withTransaction } from "../../db/tx.js";
-import { addDays, localDateTimeToMs, localDay, tzOffsetMinutes } from "../../core/tz.js";
+import { addDays, localDay, tzOffsetMinutes } from "../../core/tz.js";
 import { uuidv7 } from "../../core/uuidv7.js";
 import { mealForHour, rankSuggestions, type Candidate, type Meal } from "./suggest.js";
 import type { SqlDriver, SqlValue } from "../../db/driver.js";
 import { undoMove } from "../mealprep/mealPrep.js";
-import { deviceId, getSetting, setSetting } from "../../db/settings.js";
+import { deviceId, getSetting } from "../../db/settings.js";
 import { createLogger } from "../../core/log.js";
 
 const log = createLogger("food");
@@ -181,20 +181,6 @@ export async function updateFood(
   log.info("food updated", { id });
 }
 
-/** The usual clock time of a meal slot, for logging on a past day when the time is not asked. */
-const MEAL_TIME: Record<Meal, string> = { breakfast: "08:30", lunch: "13:30", snack: "17:00", dinner: "20:30", prep: "13:30" };
-
-/**
- * When to log something on a day: now for today, otherwise the slot's usual time on that day
- * (noon without a slot). A day after today is refused.
- */
-export function logTimeFor(day: string, meal: Meal | null, timeZone: string, nowMs: number = Date.now()): number {
-  const today = localDay(nowMs, timeZone);
-  if (day > today) throw new Error("That day has not happened yet");
-  if (day === today) return nowMs;
-  return localDateTimeToMs(day, meal ? MEAL_TIME[meal] : "12:00", timeZone).ms;
-}
-
 /** Delete an entry. One made by eating a meal prep portion undoes that move, so the portion is back in stock. */
 export async function deleteFood(db: SqlDriver, id: string, nowMs: number = Date.now()): Promise<void> {
   const [move] = await db.all<{ id: string }>("SELECT id FROM meal_prep_moves WHERE food_entry_id = ? AND deleted_at IS NULL", [id]);
@@ -278,15 +264,6 @@ export async function nutritionRange(db: SqlDriver, from: string, to: string): P
   return out;
 }
 
-/** The newest days that have food logged, before (not including) a day. For paging the history. */
-export async function loggedDaysBefore(db: SqlDriver, before: string, limit = 30): Promise<string[]> {
-  const rows = await db.all<{ local_day: string }>("SELECT local_day FROM daily_nutrition WHERE local_day < ? ORDER BY local_day DESC LIMIT ?", [
-    before,
-    limit,
-  ]);
-  return rows.map((r) => r.local_day);
-}
-
 // ---- Nutrition targets: one live row each in goals (target_kind food, period day). ----
 
 /** The four numbers a meal carries, each of which can have a daily target. */
@@ -317,8 +294,6 @@ async function nutrientGoal(db: SqlDriver, n: Nutrient): Promise<CalorieGoal | n
   return g ? { id: g.id, target: g.target_num, startDay: g.start_day } : null;
 }
 
-export const getCalorieGoal = (db: SqlDriver) => nutrientGoal(db, "calories");
-
 export type NutritionTargets = Record<Nutrient, number | null>;
 
 /** The live daily targets for kcal, protein, carbs and fat, in one query; null where none is set. */
@@ -332,14 +307,6 @@ export async function getNutritionTargets(db: SqlDriver): Promise<NutritionTarge
   // Newest first: the first row of each metric is the live one.
   for (const r of rows) if (!by.has(r.metric)) by.set(r.metric, r.target_num);
   return Object.fromEntries(NUTRIENTS.map((n) => [n, by.get(NUTRIENT_GOAL[n].metric) ?? null])) as NutritionTargets;
-}
-
-/**
- * Macro targets from a calorie target and how its calories split between protein, carbs and fat
- * (default 30/40/30), in whole grams at 4/4/9 kcal per gram.
- */
-export function macrosFromCalories(kcal: number, split: [number, number, number] = [0.3, 0.4, 0.3]): Omit<NutritionTargets, "calories"> {
-  return { proteinG: Math.round((kcal * split[0]) / 4), carbsG: Math.round((kcal * split[1]) / 4), fatG: Math.round((kcal * split[2]) / 9) };
 }
 
 /** Set (or with null, remove) the daily calorie target. */
@@ -558,39 +525,6 @@ export async function logSavedMeal(
   });
 }
 
-/** A photo as a data: URL for an <img>, or null if it is gone. */
-export async function photoDataUrl(db: SqlDriver, id: string): Promise<string | null> {
-  const [p] = await db.all<{ mime: string; data_b64: string }>("SELECT mime, data_b64 FROM food_photos WHERE id = ? AND deleted_at IS NULL", [id]);
-  return p ? `data:${p.mime};base64,${p.data_b64}` : null;
-}
-
-/** What editing a suggestion starts from: the saved meal, or the newest entry of a meal not saved. */
-export async function suggestionMeal(db: SqlDriver, c: Pick<Candidate, "savedMealId" | "lastEntryId">): Promise<SavedMealInput> {
-  if (c.savedMealId) {
-    const m = await getSavedMeal(db, c.savedMealId);
-    if (!m) throw new Error("That saved meal no longer exists");
-    return { name: m.name, meal: m.meal, calories: m.calories, proteinG: m.proteinG, carbsG: m.carbsG, fatG: m.fatG, notes: m.notes };
-  }
-  const [e] = await db.all<EntryRow>(`SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.id = ? AND e.deleted_at IS NULL`, [c.lastEntryId]);
-  if (!e) throw new Error("That entry no longer exists");
-  return { name: e.name, meal: e.meal, calories: e.calories, proteinG: e.protein_g, carbsG: e.carbs_g, fatG: e.fat_g, notes: e.notes };
-}
-
-/**
- * Save an edited suggestion for next time. A meal not saved yet becomes a saved meal (with its
- * earlier entries linked, as ☆ Save does), so the edit sticks. Entries already logged stay as they were.
- */
-export async function saveSuggestion(
-  db: SqlDriver,
-  c: Pick<Candidate, "savedMealId" | "lastEntryId">,
-  m: Omit<SavedMealInput, "id" | "photo">,
-  nowMs: number = Date.now(),
-): Promise<string> {
-  const id = c.savedMealId ?? (c.lastEntryId ? await saveEntryAsMeal(db, c.lastEntryId, undefined, nowMs) : null);
-  if (!id) throw new Error("Nothing to save");
-  return saveMeal(db, { ...m, id }, nowMs);
-}
-
 // ---- Suggestions: what you eat again and again ----
 
 const LOOKBACK_DAYS = 30;
@@ -604,20 +538,6 @@ async function hiddenNames(db: SqlDriver): Promise<Set<string>> {
   } catch {
     return new Set();
   }
-}
-
-/**
- * Delete from Eat again (the owner's ask, 15 Nov 2026): unstars it if starred and hides its name,
- * so logging it twice more does not bring it back. Starring it again does. Entries stay.
- */
-export async function hideSuggestion(db: SqlDriver, c: Pick<Candidate, "savedMealId" | "name">, nowMs: number = Date.now()): Promise<void> {
-  await withTransaction(db, async () => {
-    if (c.savedMealId) await deleteSavedMeal(db, c.savedMealId, nowMs);
-    const hidden = await hiddenNames(db);
-    hidden.add(c.name.trim().toLowerCase());
-    await setSetting(db, HIDDEN_KEY, JSON.stringify([...hidden]), nowMs);
-  });
-  log.info("suggestion hidden", { wasSaved: Boolean(c.savedMealId) });
 }
 
 /**

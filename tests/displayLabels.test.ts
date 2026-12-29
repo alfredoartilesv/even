@@ -4,8 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { fmtPace } from "../src/domain/me/workouts";
 import { ChatApiError, startConversation, toChatError } from "../src/domain/chat/engine";
 import { recordConsent } from "../src/domain/chat/consent";
-import { listConversations } from "../src/domain/chat/store";
-import { migratedDb } from "./helpers";
+import { migratedDb, conversations } from "./helpers";
 
 test("a failed first question carries its conversation, so a new chat can Try again", async () => {
   const { db } = await migratedDb();
@@ -20,7 +19,7 @@ test("a failed first question carries its conversation, so a new chat can Try ag
   assert.ok(err instanceof ChatApiError);
   assert.equal(err.kind, "billing");
   assert.ok(err.conversationId, "the screen gets the id to retry with");
-  const [conv] = await listConversations(db);
+  const [conv] = await conversations(db);
   assert.equal(err.conversationId, conv.id);
 });
 

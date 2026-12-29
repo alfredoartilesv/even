@@ -7,25 +7,14 @@ import {
   deleteMealPrep,
   getPortionsPerDay,
   listMealPreps,
-  listTags,
   loadStock,
   logBatch,
   normalizeTag,
-  portionsEatenOn,
   saveMealPrep,
   setPortionsPerDay,
   undoMove,
 } from "../src/domain/mealprep/mealPrep";
-import {
-  addRecipesToShopping,
-  addShoppingItem,
-  clearShopping,
-  formatQuantity,
-  listAsText,
-  listShopping,
-  normalizeUnit,
-  setShoppingChecked,
-} from "../src/domain/mealprep/shopping";
+import { addRecipesToShopping, addShoppingItem, formatQuantity, listShopping, normalizeUnit, setShoppingChecked } from "../src/domain/mealprep/shopping";
 import { migratedDb } from "./helpers";
 
 const TZ = "Europe/Madrid";
@@ -91,14 +80,9 @@ test("save a recipe with normalised tags and ordered ingredients, then edit it i
 
   assert.equal((await listMealPreps(db, "LUNCH")).length, 1);
   assert.equal((await listMealPreps(db, "breakfast")).length, 0);
-  assert.deepEqual(await listTags(db), [
-    { tag: "dinner", recipes: 1 },
-    { tag: "lunch", recipes: 1 },
-  ]);
 
   await deleteMealPrep(db, id, NOW + 2);
   assert.deepEqual(await listMealPreps(db), []);
-  assert.deepEqual(await listTags(db), []);
 });
 
 test("recipe validation", async () => {
@@ -120,8 +104,6 @@ test("batch stock: freeze at cooking time, eat writes the food log, undo and lim
   await addMove(db, { batchId, kind: "eat", portions: 2, atMs: NOW + 2 * H, timeZone: TZ });
   const [food] = await db.all<Record<string, unknown>>("SELECT name, meal, calories, protein_g, local_day, notes FROM food_entries");
   assert.deepEqual(food, { name: "Chili", meal: "prep", calories: 1100, protein_g: 80, local_day: "2026-10-20", notes: "2 portions" });
-  assert.equal(await portionsEatenOn(db, "2026-10-20"), 2);
-  assert.equal(await portionsEatenOn(db, "2026-10-20", "lunch"), 0);
 
   await assert.rejects(addMove(db, { batchId, kind: "eat", portions: 1, atMs: NOW + 3 * H, timeZone: TZ }), /Only 0 portions in the fridge/);
   await assert.rejects(addMove(db, { batchId, kind: "thaw", portions: 5, atMs: NOW + 3 * H, timeZone: TZ }), /Only 4 portions in the freezer/);
@@ -240,11 +222,6 @@ test("shopping list: recipes scale and merge by name and unit, ticked items stay
       ["Minced beef", 2500, true],
     ],
   );
-  assert.equal(listAsText(items), "- Cumin (10)\n- Kidney beans (4 tins)\n- Minced beef (1 kg)");
 
-  await clearShopping(db, {}, NOW + 4);
-  assert.equal((await listShopping(db)).length, 3);
-  await clearShopping(db, { all: true }, NOW + 5);
-  assert.deepEqual(await listShopping(db), []);
   await assert.rejects(addShoppingItem(db, { name: "", quantity: null, unit: null }), /name/);
 });

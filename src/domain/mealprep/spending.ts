@@ -165,15 +165,3 @@ export function monthRange(month: string): { from: string; to: string } {
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
 }
-
-/** Total paid per month, oldest first, for the n months ending with the given one. */
-export async function monthlySpending(db: SqlDriver, lastMonth: string, n: number): Promise<{ month: string; total: number }[]> {
-  const first = addMonths(lastMonth, -(n - 1));
-  const rows = await db.all<{ month: string; total: number }>(
-    `SELECT substr(local_day, 1, 7) AS month, SUM(amount) AS total FROM shopping_trips
-     WHERE deleted_at IS NULL AND local_day BETWEEN ? AND ? GROUP BY month`,
-    [monthRange(first).from, monthRange(lastMonth).to],
-  );
-  const by = new Map(rows.map((r) => [r.month, Math.round(r.total * 100) / 100]));
-  return Array.from({ length: n }, (_, i) => addMonths(first, i)).map((month) => ({ month, total: by.get(month) ?? 0 }));
-}

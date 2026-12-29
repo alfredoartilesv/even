@@ -89,12 +89,6 @@ export async function dailySeries(db: SqlDriver, metric: string, from: string, t
   return [...bySeries.values()];
 }
 
-/** Most recent local day that has any sample, or null on an empty database. */
-export async function latestSampleDay(db: SqlDriver): Promise<string | null> {
-  const rows = await db.all<{ d: string | null }>("SELECT MAX(local_day) AS d FROM health_samples");
-  return rows[0]?.d ?? null;
-}
-
 export async function dayValues(db: SqlDriver, day: string): Promise<DayValue[]> {
   const rows = await db.all<{
     metric: string;

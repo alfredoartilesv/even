@@ -107,12 +107,6 @@ export function calorieTarget(p: Person, activity: ActivityLevel, kgPerWeek: num
   return { kcal: round(Math.max(raw, floor) / 10) * 10, floored: raw < floor };
 }
 
-/**
- * Weight change a sustained daily balance implies, kg/week.
- * balance = intake - expenditure (negative = deficit).
- */
-export const kgPerWeekFromBalance = (balanceKcalPerDay: number) => (balanceKcalPerDay * 7) / KCAL_PER_KG_BODY;
-
 // ---- Nutrition ----
 
 interface MacroGrams {
@@ -133,19 +127,6 @@ export function kcalFromMacros(m: MacroGrams): number | null {
   const known = parts.filter(([g]) => g != null && Number.isFinite(g));
   if (!known.length) return null;
   return known.reduce((s, [g, k]) => s + (g as number) * k, 0);
-}
-
-/** Share of energy from each macro, percent (adds up to 100 over the known ones). */
-export function macroSplit(m: MacroGrams): { protein: number; carbs: number; fat: number; alcohol: number } | null {
-  const total = kcalFromMacros(m);
-  if (!total) return null;
-  const pct = (g: number | null | undefined, k: number) => round((((g ?? 0) * k) / total) * 100, 1);
-  return {
-    protein: pct(m.proteinG, KCAL_PER_G.protein),
-    carbs: pct(m.carbsG, KCAL_PER_G.carbs),
-    fat: pct(m.fatG, KCAL_PER_G.fat),
-    alcohol: pct(m.alcoholG, KCAL_PER_G.alcohol),
-  };
 }
 
 /** Daily protein in grams at g/kg body weight. 0.8 is the adult minimum, 1.6 a common training figure. */
@@ -193,24 +174,6 @@ export function maxHeartRate(ageYears: number): number {
   return round(208 - 0.7 * positive(ageYears, "Age"));
 }
 
-interface HrZone {
-  zone: 1 | 2 | 3 | 4 | 5;
-  minBpm: number;
-  maxBpm: number;
-}
-
-/**
- * Five training zones at 50-60-70-80-90-100 % of intensity. With a resting rate they use the
- * heart rate reserve (Karvonen), otherwise a share of the maximum.
- */
-export function heartRateZones(maxBpm: number, restingBpm?: number): HrZone[] {
-  positive(maxBpm, "Max heart rate");
-  const rest = restingBpm ?? 0;
-  if (rest < 0 || rest >= maxBpm) throw new RangeError("Resting heart rate must be below the maximum");
-  const at = (f: number) => round(rest + (maxBpm - rest) * f);
-  return ([1, 2, 3, 4, 5] as const).map((zone) => ({ zone, minBpm: at(0.4 + zone * 0.1), maxBpm: at(0.5 + zone * 0.1) }));
-}
-
 // ---- Series ----
 
 interface DayPoint {
@@ -238,20 +201,6 @@ export function slopePerDay(points: DayPoint[]): number {
     den += (xs[i] - mx) ** 2;
   });
   return den === 0 ? 0 : num / den;
-}
-
-/**
- * Trailing average over the last `days` calendar days (including the point's own day), one
- * output per input point. Gaps count as missing, not zero. Points must be sorted by day.
- */
-export function rollingAverage(points: DayPoint[], days = 7): DayPoint[] {
-  positive(days, "Window");
-  return points.map((p, i) => {
-    const start = dayNumber(p.day) - days + 1;
-    const window: number[] = [];
-    for (let j = i; j >= 0 && dayNumber(points[j].day) >= start; j--) window.push(points[j].value);
-    return { day: p.day, value: mean(window)! };
-  });
 }
 
 /**

@@ -235,37 +235,7 @@ ul.plain {
 .ingredient input {
   min-width: 0;
 }
-.checklist {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0;
-}
-.checklist li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--line);
-}
-.checklist label {
-  flex: 1;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.35rem 0;
-  font-size: 1rem;
-}
-.checklist label span:first-of-type {
-  flex: 1;
-}
-.checklist input[type="checkbox"] {
-  min-height: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.checklist li.done span {
-  text-decoration: line-through;
-  color: var(--muted);
-}
+
 .block {
   display: block;
 }
@@ -325,47 +295,7 @@ input.qty.wide {
 .suggestion.dim {
   opacity: 0.7;
 }
-/* Saved drinks as tiles to log one with a tap: name first, size and strength under it. */
-.drink-picks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-  gap: 0.5rem;
-}
-.drink-pick {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 64px;
-  padding: 0.6rem 0.75rem;
-  text-align: left;
-  background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-.drink-pick .quick-icon {
-  flex: none;
-}
-.drink-pick-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.drink-pick-text strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.drink-pick.other {
-  border-style: dashed;
-  background: transparent;
-  box-shadow: none;
-}
-.photo-picker {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
+
 .file-button {
   display: inline-flex;
   flex-direction: row;
@@ -398,12 +328,6 @@ ul.entries li > .status {
   align-self: flex-start;
   flex-shrink: 0;
 }
-.entry-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
 
 .sync-button {
   display: inline-flex;
@@ -429,103 +353,7 @@ ul.entries li > .status {
     animation: none;
   }
 }
-/* Today's bell: the symbol alone like the sync button, a dot in the accent color for a notice not yet seen. */
-.bell-wrap {
-  position: relative;
-  display: inline-flex;
-}
-.bell-button.icon-button {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  color: var(--accent);
-  border-radius: 50%;
-  -webkit-tap-highlight-color: transparent;
-}
-.bell-button.icon-button:active:not(:disabled),
-.bell-button.icon-button.open {
-  background: var(--accent-soft);
-}
-.bell-button.icon-button:focus:not(:focus-visible) {
-  outline: none;
-}
-.bell-button.icon-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.bell-dot {
-  position: absolute;
-  top: 11px;
-  right: 12px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px var(--bg);
-}
-/* The list drops under the bell, right-aligned with it (top and right set from the bell), never wider than the screen. */
-.bell-panel {
-  position: fixed;
-  z-index: 24;
-  box-sizing: border-box;
-  width: min(18rem, calc(100vw - 2 * 16px));
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem 0.85rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-pop);
-  text-align: left;
-  animation: bell-in var(--fast) var(--ease);
-}
-@keyframes bell-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.4rem);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bell-panel {
-    animation: none;
-  }
-}
-.bell-title {
-  font-weight: 600;
-}
-.bell-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.6rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-.bell-item-icon {
-  display: flex;
-  padding-top: 0.1rem;
-  color: var(--warning);
-}
-.bell-item-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.bell-item-text strong {
-  font-weight: 600;
-}
-.bell-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  white-space: nowrap;
-}
-.bell-empty {
-  margin: 0;
-}
+
 a.file-button {
   color: var(--fg);
   text-decoration: none;
@@ -574,9 +402,7 @@ fieldset .chips {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.viz-tiles.pairs {
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-}
+
 /* System bars. Android 15+ draws the app edge to edge. With WebView 140+ (current phones) Capacitor
    leaves the status and navigation bars over the page and reports their size as env(safe-area-inset-*)
    and --safe-area-inset-*; older WebViews (the API 36 emulator image has 133) get native padding and
@@ -610,19 +436,6 @@ body::before {
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 1.5rem);
 }
 
-/* Top of a tab */
-.profile-button {
-  padding: 0;
-  min-height: 0;
-  border: none;
-  background: none;
-  border-radius: 50%;
-  flex: none;
-}
-.profile-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 button.small-button {
   min-height: 36px;
   padding: 0.25rem 0.7rem;
@@ -663,12 +476,7 @@ button.link.accent {
   color: var(--on-accent);
   font-weight: 600;
 }
-.period-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
+
 details.card > summary {
   cursor: pointer;
   min-height: 32px;
@@ -676,76 +484,12 @@ details.card > summary {
   align-items: center;
 }
 
-/* Chat */
-.chat-list li {
-  align-items: center;
-}
-.chat-title {
-  margin-bottom: 0.5rem;
-}
 .chat {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--tabbar-h) - var(--safe-bottom) - 2.5rem);
 }
-.chat-log {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  flex: 1;
-}
-.bubble {
-  max-width: 85%;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-.bubble p {
-  margin: 0.2rem 0;
-  white-space: pre-wrap;
-}
-.bubble.user {
-  align-self: flex-end;
-  background: var(--accent-soft);
-  border-color: transparent;
-  border-bottom-right-radius: 4px;
-  color: var(--fg);
-}
-.bubble.assistant {
-  align-self: flex-start;
-  border-bottom-left-radius: 4px;
-}
-.bubble-photos {
-  display: flex;
-  gap: 0.3rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.25rem;
-}
-.prompt-card {
-  border-color: var(--accent);
-}
-.composer {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom));
-  background: var(--bg);
-  padding: 0.5rem 0;
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--line);
-}
-.composer-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.4rem;
-}
-.composer textarea {
-  flex: 1;
-  resize: none;
-  min-height: 44px;
-  max-height: 8rem;
-  field-sizing: content;
-}
+
 .icon-button {
   width: 44px;
   height: 44px;
@@ -785,85 +529,6 @@ details.card > summary {
 .sync-button .spin,
 .sync-button span {
   display: inline-flex;
-}
-.composer-photos {
-  display: flex;
-  gap: 0.4rem;
-  margin-bottom: 0.4rem;
-  overflow-x: auto;
-}
-.composer-photo {
-  position: relative;
-  flex: none;
-}
-.composer-photo .remove {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 0.9rem;
-  line-height: 1;
-}
-.pick-menu {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 0.4rem;
-}
-.pick-menu button {
-  flex: 1 1 8rem;
-}
-/* An attached file: its name in a pill, in the composer and in sent bubbles. */
-.file-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  margin-bottom: 0.3rem;
-}
-.file-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  max-width: 100%;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  background: var(--bg);
-}
-.file-chip span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.file-chip .remove {
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  line-height: 1;
-  flex: none;
-}
-/* Dictation running: the mic button turns into a stop button and pulses. */
-.icon-button.listening {
-  background: var(--accent);
-  color: var(--bg);
-  animation: listening 1.2s ease-in-out infinite;
-}
-@keyframes listening {
-  50% {
-    opacity: 0.65;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .icon-button.listening {
-    animation: none;
-  }
 }
 
 /* Settings > About */
@@ -1027,10 +692,6 @@ button:active:not(:disabled) {
   color: var(--accent);
 }
 
-/* Hero card: rings for eaten and steps, then three figures */
-.hero-card {
-  padding: 1rem 0.75rem 0.75rem;
-}
 .rings {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1086,24 +747,6 @@ button:active:not(:disabled) {
 }
 .ring-label {
   font-weight: 600;
-}
-.hero-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin: 0.9rem 0 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-  text-align: center;
-}
-.hero-stats dd {
-  margin: 0.1rem 0 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.hero-note {
-  margin: 0.6rem 0 0;
-  text-align: center;
 }
 
 /* Settings menu: grouped rows that open a page */
@@ -1222,28 +865,6 @@ details.more > summary::after {
 details.more[open] > summary::after {
   transform: rotate(90deg);
 }
-/* Actions on a list entry: light text buttons, delete as a quiet icon at the end */
-.entry-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.15rem 0.25rem;
-  margin: 0.15rem 0 0 -0.55rem;
-}
-.entry-actions button.secondary {
-  background: transparent;
-  border-color: transparent;
-  color: var(--accent);
-  min-height: 36px;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-.entry-actions .icon-button {
-  width: 36px;
-  height: 36px;
-  margin-left: auto;
-}
 
 /* Journal: 1-5 ratings, the Dashboard's check-in card, measurement cards */
 .scale-head {
@@ -1276,83 +897,6 @@ details.more[open] > summary::after {
 .scale-steps button[aria-checked="true"] {
   background: var(--accent);
   color: var(--on-accent);
-}
-.clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.checkin-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.checkin-main {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  width: 100%;
-}
-.checkin-prompt {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  color: var(--accent);
-  border-style: dashed;
-}
-.checkin-weight {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--line);
-  width: 100%;
-}
-.checkin-weight > .icon {
-  color: var(--muted);
-}
-.note-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  width: 100%;
-}
-.note-row[aria-current="true"] strong {
-  color: var(--accent);
-}
-.kind-card {
-  padding: 0.6rem 0.75rem;
-}
-.kind-head {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-}
-.kind-head > .icon {
-  color: var(--muted);
-  transition: transform var(--fast) var(--ease);
-  flex: none;
-}
-.kind-head[aria-expanded="true"] > .icon {
-  transform: rotate(90deg);
-}
-.kind-value {
-  font-size: 1.3rem;
-  font-variant-numeric: tabular-nums;
-}
-.kind-card figure.viz {
-  margin-top: 0.6rem;
-  box-shadow: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .kind-head > .icon {
-    transition: none;
-  }
 }
 
 /* Switch rows (settings) and the settings cards they sit in */
@@ -1607,33 +1151,7 @@ button.link-card {
   color: var(--fg);
   font: inherit;
 }
-/* Recipe cards: the everyday actions on the left, the batches to shop for on the right. */
-.recipe-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-.recipe-actions .actions {
-  margin: 0;
-}
-.cook-form {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--line);
-}
-/* The one button a list leads to, kept above the tab bar while the list scrolls. */
-.sticky-action {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom, 0px) + 0.5rem);
-  z-index: 3;
-  margin-top: 0.75rem;
-}
-.sticky-action .wide-button {
-  box-shadow: var(--shadow);
-}
+
 /* Long names wrap instead of pushing the page wider than the screen. */
 .values td:first-child {
   overflow-wrap: anywhere;
@@ -1642,29 +1160,8 @@ button.link-card {
 .synced summary {
   cursor: pointer;
   gap: 0.35rem;
-} /* flex drops the space before "· N from ..." */
-.synced-head {
-  margin: 0.9rem 0 0.1rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
 }
-.card.chat-error {
-  border-color: color-mix(in srgb, var(--error) 55%, var(--line));
-}
-.card.chat-error strong {
-  color: var(--error);
-}
-.card.chat-error p {
-  margin: 0.35rem 0 0.6rem;
-}
-.card.chat-error .mono {
-  font-family: ui-monospace, monospace;
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-  margin: 0.3rem 0 0;
-}
+
 a.button {
   display: inline-flex;
   align-items: center;
@@ -1741,85 +1238,10 @@ a.button {
   }
 }
 
-/* The watch's numbers for a day, two to a row. */
-.synced-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem 0.5rem;
-  margin: 0.25rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-/* Each number is a button that opens its page: a full-width target of at least 48px, the name over the value. */
-.synced-cell {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  width: 100%;
-  min-height: 48px;
-  padding: 0.375rem 0.5rem;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.synced-cell:hover,
-.synced-cell.open {
-  background: var(--accent-soft);
-}
-.synced-cell .muted {
-  overflow-wrap: anywhere;
-}
-.synced-cell strong {
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-}
-.synced-chevron {
-  display: inline-flex;
-  color: var(--muted);
-  transform: rotate(90deg);
-  transition: transform var(--normal) var(--ease);
-}
-.synced-cell.open .synced-chevron {
-  transform: rotate(-90deg);
-}
-/* An open number's page: its sentence and close button, then 30 days of bars. */
-.metric-detail {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-.metric-detail-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-.metric-detail-head p {
-  margin: 0;
-}
-/* The chart sits in the numbers' card already: no second frame around it. */
-.metric-detail figure.viz {
-  margin: 0.5rem 0 0;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-}
 .synced .viz-stack-wrap {
   margin-bottom: 0.75rem;
 }
-/* A one-tap action that is done: filled like a primary button, tapped again it undoes. */
-button.pressed {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
-}
-button.pressed .muted {
-  color: var(--accent);
-}
+
 /* Pull to refresh: the gap the page is pulled down by, with the sync symbol and what letting go does. */
 .ptr {
   display: flex;
@@ -1848,9 +1270,6 @@ html {
   min-width: 0;
   padding-left: 0.4rem;
   padding-right: 0.2rem;
-}
-.cook-card .row .chips {
-  margin: 0;
 }
 
 /* Sync and friends (src/screens/cloudsync) */
@@ -2058,143 +1477,6 @@ ol.steps li::marker {
   font-weight: 500;
 }
 
-/* Alcohol: favourites with their +1, the fields of a drink, and a drink being edited in the list. */
-.eyebrow {
-  margin: 0.25rem 0 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.drink-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.drink-when-fields {
-  display: grid;
-  grid-template-columns: 6rem repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.drink-when-fields input.qty {
-  width: 100%;
-}
-.edit-panel {
-  flex-basis: 100%;
-  margin: 0.25rem 0 0;
-  padding: 0.75rem;
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-}
-ol.drink-days {
-  list-style: none;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  height: 7rem;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-ol.drink-days li {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 2px;
-  min-height: 0;
-}
-.drink-day-bar {
-  width: 70%;
-  max-height: 4.5rem;
-  min-height: 2px;
-  border-radius: 4px 4px 0 0;
-  background: var(--accent);
-}
-
-/* On a phone the weight estimate takes its own row under the three counts. */
-/* Drinks: the period in one card, the drinks against the weekly limit, then two tiles (15 Nov 2026). */
-.drink-limit-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-}
-.drink-limit-figure {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
-  min-width: 0;
-}
-.drink-limit-figure.end {
-  text-align: right;
-  align-items: flex-end;
-}
-.drink-limit-figure strong {
-  font-size: 1.45rem;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.drink-limit-figure strong .muted {
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-.drink-limit-bar {
-  display: block;
-  height: 12px;
-  margin: 0.75rem 0 0.3rem;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--fg) 10%, var(--surface));
-  overflow: hidden;
-}
-.drink-limit-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--area-food);
-}
-.drink-limit-bar > span.over {
-  background: var(--warning);
-}
-.drink-limit-note {
-  display: block;
-}
-.drink-limit-note.over {
-  color: var(--warning);
-}
-.drink-limit-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem;
-  margin-top: 0.9rem;
-}
-.drink-limit-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
-  min-width: 0;
-  padding: 0.7rem 0.85rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--fg) 5%, var(--surface));
-}
-.drink-limit-tile strong {
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.drink-sum-weight {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  margin: 0.9rem 0 0;
-  padding-top: 0.8rem;
-  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-.drink-sum-weight strong {
-  font-size: 1.3rem;
-}
-
 /* Settings: where each page stands under its row, the backup nudge, and the facts of About. */
 .menu-hint {
   display: block;
@@ -2203,19 +1485,7 @@ ol.drink-days li {
 .menu-row.active {
   background: var(--accent-soft);
 }
-.backup-nudge {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  margin-bottom: 1rem;
-  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--warning) 10%, transparent);
-}
-.backup-nudge > span {
-  flex: 1;
-}
+
 dl.facts {
   display: grid;
   /* Two side by side while each has room; one a row with a large phone font, instead of breaking words. */
@@ -2261,57 +1531,10 @@ dl.inventory dd {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-dl.overview-lines {
-  margin: 0;
-}
-dl.overview-lines > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--line);
-}
-dl.overview-lines > div:last-child {
-  border-bottom: none;
-}
-dl.overview-lines dd {
-  margin: 0;
-  text-align: right;
-}
+
 .settings-page-title {
   margin: 0.4rem 0 1rem;
   font-size: 1.4rem;
-}
-
-/* Chat: today's numbers before a new chat, the starters two to a row, and what Claude may see. */
-.today-in-even dl {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0.4rem 0 0;
-}
-.today-in-even dd {
-  margin: 0;
-  font-weight: 600;
-}
-.chat-prompts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.chat-prompts button {
-  min-height: 44px;
-  padding: 0.4rem 0.6rem;
-  font-size: 0.9rem;
-  text-align: left;
-}
-.consent-line .link {
-  min-height: 0;
-  padding: 0;
-}
-.chat-list .link.current {
-  color: var(--accent);
-  font-weight: 600;
 }
 
 /* Start-up error (shell/App.tsx): the data could not be opened. No loading screen (15 Nov 2026). */
@@ -2321,189 +1544,15 @@ dl.overview-lines dd {
   padding: 0 1rem;
 }
 
-.start-page {
-  max-width: 44rem;
-}
-.start-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.85rem;
-  margin: 0.5rem 0 1rem;
-}
-.start-head .topbar {
-  flex: 1 1 18rem;
-  position: static;
-  background: none;
-}
-.start-steps {
-  list-style: none;
-  display: flex;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.start-steps li {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.start-steps li span {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-}
-.start-steps li.on {
-  color: var(--accent);
-  font-weight: 700;
-}
-.start-steps li.on span {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-.start-bars {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.4rem;
-  margin-bottom: 1rem;
-}
-.start-bars span {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--line);
-}
-.start-bars span.on {
-  background: var(--accent);
-}
-.start-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.start-row .segmented {
-  margin: 0;
-}
-.start-rules ul,
-.start-done ul {
-  margin: 0;
-  padding-left: 1.2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.start-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1rem 0 2rem;
-}
-
-/* Today's pinned charts (dashboard/PinnedCharts.tsx): one column on a phone, two or three on a wide screen. */
-.pinned-charts {
-  margin-top: 1rem;
-}
-/* A day's eaten against burned, last on the day view, spaced like the charts above it. */
-/* The day so far, last on the day view under every chart (15 Nov 2026). */
-.so-far.card {
-  margin-top: 1rem;
-}
-.pinned-head {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-.pinned-head h2 {
-  margin: 0;
-  min-width: 0;
-  font-size: 1.1rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pinned-head h2 .muted {
-  margin-left: 0.35rem;
-  font-weight: 400;
-}
-/* One line with the title in every case (15 Nov 2026): a short label, never wrapping. */
-.pinned-toggle {
-  flex: none;
-  white-space: nowrap;
-  min-height: 36px;
-  padding: 0.3rem 0.9rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.9rem;
-}
-.pinned-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: 0.75rem;
-}
-/*
- * Charts side by side are one height (9 Nov 2026): each card fills its row, and the plot sits at
- * the foot, so a card with a legend and one without line up their axes.
- */
-.pinned-grid > * {
-  display: flex;
-  min-width: 0;
-}
-.pinned-grid > * > .viz {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.pinned-grid > * > .viz > :last-child {
-  margin-top: auto;
-}
-.pinned-empty {
-  padding: 1rem;
-  border: 1.5px dashed var(--line);
-  border-radius: var(--radius);
-}
-.pin-button {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  min-height: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--muted);
-}
-.pin-button.on {
-  background: var(--accent-soft);
-  border-color: var(--area-line, var(--line));
-  color: var(--accent);
-}
-.pin-button.on .icon {
-  fill: currentColor;
-}
 /* A chart's pin and Table share one height and line up on the title's first line (the owner's
    ask, 14 Nov 2026: the round pin stood taller than the Table pill beside it). */
-.viz-head .pin-button,
 .viz-head .viz-toggle {
   flex: none;
   box-sizing: border-box;
   height: 40px;
   min-height: 0;
 }
-.viz-head .pin-button {
-  width: 40px;
-}
+
 .viz-head .viz-toggle {
   display: inline-flex;
   align-items: center;
@@ -2658,125 +1707,7 @@ button {
 .segmented button {
   border-radius: var(--radius-pill);
 }
-.today-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0.25rem 0 1rem;
-}
-.today-title {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.today-title h1 {
-  margin: 0;
-  font-size: 1.35rem;
-  color: var(--area-deep, var(--fg));
-}
-.today-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1rem;
-}
-.today-controls .segmented {
-  flex: 1 1 16rem;
-  max-width: 24rem;
-  margin: 0;
-}
-.today-controls .period-nav {
-  flex: 1 1 14rem;
-  margin: 0;
-}
-.sync-pill {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 36px;
-  padding: 0.3rem 0.75rem;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-  box-shadow: var(--shadow);
-}
-.sync-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--good);
-}
-.sync-pill.stale .sync-dot {
-  background: var(--warning);
-}
-.sync-pill.off .sync-dot {
-  background: var(--line);
-}
-.quick-add {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-.quick-add-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.35rem 0.4rem 0.35rem 1rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1.5px var(--area-line, var(--line)),
-    var(--lift);
-}
-.quick-add-bar input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  outline: none;
-  color: var(--fg);
-}
-.quick-add-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.today-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.today-grid > * {
-  margin: 0;
-}
-.today-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.balance-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.9rem;
-}
-.balance-side {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.balance-line {
-  margin: 0;
-  font-weight: 500;
-  text-align: center;
-}
+
 .balance-ring circle {
   fill: none;
   stroke-width: 14;
@@ -2845,18 +1776,7 @@ button {
   font-size: 13px;
   fill: var(--muted);
 }
-.macro-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.macro-bar {
-  display: grid;
-  grid-template-columns: 4rem minmax(0, 1fr) 6rem;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.85rem;
-}
+
 .macro-track {
   display: block;
   height: 8px;
@@ -2869,72 +1789,7 @@ button {
   height: 100%;
   border-radius: var(--radius-pill);
 }
-.macro-num {
-  text-align: right;
-  font-weight: 600;
-}
-.today-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-.today-tiles.four {
-  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 45%), 1fr));
-}
-/* A week's or month's daily averages: one card, two by two, a barely visible line between the
-   cells, each with a thin bar toward its target (warning color past a calorie limit). */
-.averages-card h2 {
-  margin: 0 0 0.25rem;
-}
-.avg-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.avg-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-  padding: 0.75rem 1rem;
-}
-/* The outer edges line up with the card's own padding, as the check-ins card below does. */
-.avg-cell:nth-child(odd) {
-  padding-left: 0;
-}
-.avg-cell:nth-child(even) {
-  padding-right: 0;
-}
-.avg-cell:nth-child(n + 3) {
-  padding-bottom: 0;
-}
-.avg-cell:nth-child(even) {
-  border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-.avg-cell:nth-child(-n + 2) {
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-.avg-cell strong {
-  font-size: 1.45rem;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.avg-cell strong.over {
-  color: var(--warning);
-}
-/* The bars under each average: one a day, colored by what they count. */
-.avg-cell.kcal {
-  --cell: var(--area-food);
-}
-.avg-cell.protein {
-  --cell: var(--area-coach);
-}
-.avg-cell.steps {
-  --cell: var(--area-activity);
-}
-.avg-cell.sleep {
-  --cell: var(--area-today);
-}
+
 .mini-bars {
   margin-top: 0.5rem;
 }
@@ -2956,10 +1811,10 @@ button {
   text-align: center;
 }
 .mini-bar {
-  fill: color-mix(in srgb, var(--cell, var(--accent)) 72%, var(--surface));
+  fill: color-mix(in srgb, var(--accent) 72%, var(--surface));
 }
 .mini-bar.last {
-  fill: var(--cell, var(--accent));
+  fill: var(--accent);
 }
 .mini-bar.over {
   fill: var(--warning);
@@ -2970,43 +1825,7 @@ button {
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
 }
-.next-up {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.next-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-.next-pill {
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--area-deep, var(--accent));
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.next-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-.next-name {
-  font-size: 1.25rem;
-}
-.next-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 0.5rem;
-}
-.next-done {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-}
+
 .next-check {
   display: inline-grid;
   place-items: center;
@@ -3016,156 +1835,7 @@ button {
   background: var(--accent);
   color: var(--on-accent);
 }
-/* The check-in button on Today (day, week, month): a pill in the journal's colors, as tall as Coach's starter buttons (44px). */
-/* Check in and Activities (dashboard TodayActions): two big buttons side by side, no card around them. */
-.today-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-.big-action {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 76px;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius);
-  text-align: left;
-  font-weight: 400;
-}
-.big-action strong {
-  display: block;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-.big-action .small {
-  opacity: 0.85;
-}
-.big-action > span {
-  min-width: 0;
-}
-.big-action.checkin,
-.app-frame .big-action.checkin {
-  border: 1px solid transparent;
-  background: var(--area-journal-soft);
-  color: var(--area-journal-deep);
-}
-.big-action.activity,
-.app-frame .big-action.activity {
-  border: 1px solid transparent;
-  background: var(--area-activity-soft);
-  color: var(--area-activity-deep);
-}
-.so-far-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.25rem 0 0.35rem;
-}
-.so-far-head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-.so-far-row {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 56px;
-  padding: 0.35rem 0;
-  border: none;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  color: var(--fg);
-  text-align: left;
-  font-weight: 400;
-}
-.so-far-row .accent {
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 0.9rem;
-}
-.so-far-num {
-  font-weight: 600;
-}
-.noticed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.noticed h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
-}
-.noticed p {
-  margin: 0;
-}
-.period-pick {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.9rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.period-pick strong {
-  grid-column: 1 / -1;
-  color: var(--fg);
-}
-.period-pick b {
-  display: block;
-  color: var(--fg);
-  font-size: 1rem;
-}
-@media (min-width: 60rem) {
-  .today-grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .balance-card {
-    flex-direction: row;
-    gap: 1.5rem;
-  }
-  .balance-line {
-    text-align: left;
-  }
-}
 
-/* Food and drinks, the log (food/DayView.tsx): what is left, the meals, and beside them meal prep and Eat again. */
-.left-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-.left-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.left-big {
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-.left-big .muted {
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-.day-meals .group-head {
-  margin-top: 0;
-}
-.day-meals h2 {
-  font-size: 1.05rem;
-  margin: 0;
-}
 .suggest.column {
   flex-direction: column;
   align-items: stretch;
@@ -3175,399 +1845,12 @@ button {
   justify-content: flex-start;
   text-align: left;
 }
-/* Eat again and From your meal prep (food/EatAgain.tsx, FromMealPrep.tsx, ui/quickRows.tsx): one card of rows, a color and icon per meal, a round + that logs. */
-.eat-again,
-.from-prep,
-.meal-form {
-  --meal-breakfast: var(--area-coach);
-  /* Amber: the warning yellow alone reads olive on a dark card. */
-  --meal-lunch: color-mix(in srgb, var(--warning) 60%, var(--area-food));
-  --meal-dinner: var(--area-food);
-  --meal-snack: var(--area-activity);
-}
-.from-prep .prep {
-  --meal-color: var(--area-prep);
-}
-.eat-again-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-.eat-again-head h3 {
-  margin: 0;
-}
-.eat-again-chips {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  margin: 0.6rem 0 0.75rem;
-  scrollbar-width: none;
-}
-.eat-again-chips .chip {
-  flex: none;
-  padding: 0.25rem 0.75rem;
-  font-size: 0.85rem;
-}
-.eat-again-chips .chip.active {
-  border-color: transparent;
-  color: var(--fg);
-  background: color-mix(in srgb, var(--meal-color, var(--accent)) 22%, var(--surface));
-}
-.eat-again .breakfast {
-  --meal-color: var(--meal-breakfast);
-}
-.eat-again .lunch {
-  --meal-color: var(--meal-lunch);
-}
-.eat-again .dinner {
-  --meal-color: var(--meal-dinner);
-}
-.eat-again .snack {
-  --meal-color: var(--meal-snack);
-}
-/* A meal's form (food/components.tsx MealFields, the owner's design, 15 Nov 2026): the name beside
-   the meal's icon, the meals as icon buttons, calories and macros as steppers, Save across. */
-.meal-form .tap-icon {
-  --meal-color: var(--muted);
-}
-.meal-form .breakfast {
-  --meal-color: var(--meal-breakfast);
-}
-.meal-form .lunch {
-  --meal-color: var(--meal-lunch);
-}
-.meal-form .dinner {
-  --meal-color: var(--meal-dinner);
-}
-.meal-form .snack {
-  --meal-color: var(--meal-snack);
-}
-.meal-form .prep {
-  --meal-color: var(--area-prep);
-}
-.meal-form-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.meal-form input.meal-form-name {
-  flex: 1;
-  min-width: 0;
-  padding: 0.35rem 0;
-  border: none;
-  border-bottom: 1px dashed var(--line);
-  border-radius: 0;
-  background: none;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-.meal-form input.meal-form-name:focus {
-  border-bottom: 1px solid var(--accent);
-  outline: none;
-}
-.meal-form-meals {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--fg) 5%, var(--surface));
-}
-.meal-form-meals button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-  min-height: 52px;
-  padding: 0.35rem 0;
-  border: none;
-  border-radius: calc(var(--radius) - 2px);
-  background: none;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-.meal-form-meals button.on {
-  color: var(--meal-color);
-  background: color-mix(in srgb, var(--meal-color) 18%, var(--surface));
-  font-weight: 600;
-}
-.macro-steppers {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-.num-step {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.35rem 0.4rem 0.35rem 0.75rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--fg) 5%, var(--surface));
-}
-.num-step.big {
-  padding: 0.6rem 0.5rem 0.6rem 0.9rem;
-}
-.num-step-label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.num-step-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-.num-step-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.num-step-field {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: 0.2rem;
-}
-.meal-form .num-step input {
-  flex: none;
-  width: 3.6rem;
-  min-height: 40px;
-  padding: 0 0.25rem;
-  text-align: right;
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  border: none;
-  background: none;
-}
-.meal-form .num-step.big input {
-  width: 4.6rem;
-  font-size: 1.6rem;
-  font-weight: 700;
-}
-.num-step input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 0;
-  border-radius: 8px;
-}
-.num-step-unit {
-  flex: none;
-  min-width: 1.9rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.meal-form button.num-step-btn {
-  border: none;
-  background: color-mix(in srgb, var(--fg) 10%, var(--surface));
-  color: var(--fg);
-}
-.num-step-btn {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  flex: none;
-  font-size: 1.2rem;
-  line-height: 1;
-}
-.meal-form-line {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  min-height: 44px;
-  padding: 0.25rem 0;
-  border-top: 1px solid var(--line);
-  color: inherit;
-}
-button.link.meal-form-line {
-  color: var(--muted);
-}
-.form-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
-}
-.form-footer-save {
-  width: 100%;
-  min-height: 48px;
-}
-.form-footer-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.form-footer-row button.link {
-  min-height: 44px;
-  padding: 0 0.25rem;
-  color: var(--muted);
-}
-.form-footer-row button.link.danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--error);
-}
-.tap-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 0.9rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-.tap-row-main {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0;
-}
-.tap-row + .tap-row {
-  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-}
-.tap-row-main .thumb {
-  border-radius: 12px;
-  flex: none;
-}
-.tap-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  color: var(--meal-color);
-  background: color-mix(in srgb, var(--meal-color) 18%, var(--surface));
-}
-.tap-row-text {
-  flex: 1;
-  min-width: 0;
-}
-.tap-row-name {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.eat-again-star {
-  color: var(--meal-lunch);
-  font-size: 0.8em;
-}
-.tap-sub {
-  color: color-mix(in srgb, var(--muted) 75%, var(--surface));
-}
-.tap-had {
-  color: var(--good);
-}
-.tap-row-add {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-.tap-row-add.done {
-  background: color-mix(in srgb, var(--good) 20%, var(--surface));
-  border-color: transparent;
-  color: var(--good);
-}
-.tap-done {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.6rem;
-  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--fg) 8%, var(--surface));
-  font-size: 0.9rem;
-}
-.tap-row-edit {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  color: var(--muted);
-}
-.tap-row-edit[aria-expanded="true"] {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.tap-edit {
-  padding: 0 0 0.9rem;
-}
-.tap-done .link {
-  font-weight: 700;
-}
-.eat-again-empty {
-  margin: 0;
-}
 
-/* Activity's week (me/ActivityWeek.tsx): tiles, then steps and last night's sleep side by side on a wide screen. */
-.activity-week {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.activity-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-  gap: 1rem;
-  align-items: stretch;
-}
 /* Tiles share the row, however many there are. */
 .me-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(11rem, 45%), 1fr));
   gap: 0.75rem;
-}
-.activity-pair > * {
-  margin: 0;
-}
-.sleep-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  justify-content: flex-start;
-}
-.sleep-week {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-.sleep-week div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-.sleep-week dd {
-  margin: 0;
-  font-weight: 700;
-  font-size: 1.05rem;
-}
-.sleep-big {
-  font-size: 2rem;
-  font-weight: 700;
 }
 
 /* Today's header on a phone: the greeting wraps rather than being cut, and the sync pill stays compact. */
@@ -3576,11 +1859,6 @@ button.link.meal-form-line {
   overflow: visible;
   font-size: 1.3rem;
   color: var(--area-deep, var(--fg));
-}
-.today .topbar .sync-pill {
-  max-width: 9.5rem;
-  text-align: left;
-  line-height: 1.2;
 }
 
 /*
@@ -3647,33 +1925,22 @@ button:active:not(:disabled) {
   transform: scale(0.96);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .screen > section > *,
-  .today-grid > *,
-  .today-stack > *,
-  .pinned-grid > * {
+  .screen > section > * {
     animation: ev-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  .screen > section > *:nth-child(2),
-  .today-grid > *:nth-child(2),
-  .pinned-grid > *:nth-child(2) {
+  .screen > section > *:nth-child(2) {
     animation-delay: 0.08s;
   }
-  .screen > section > *:nth-child(3),
-  .today-grid > *:nth-child(3),
-  .pinned-grid > *:nth-child(3) {
+  .screen > section > *:nth-child(3) {
     animation-delay: 0.14s;
   }
-  .screen > section > *:nth-child(4),
-  .today-grid > *:nth-child(4),
-  .pinned-grid > *:nth-child(4) {
+  .screen > section > *:nth-child(4) {
     animation-delay: 0.2s;
   }
-  .screen > section > *:nth-child(5),
-  .today-grid > *:nth-child(5) {
+  .screen > section > *:nth-child(5) {
     animation-delay: 0.26s;
   }
-  .screen > section > *:nth-child(n + 6),
-  .today-grid > *:nth-child(n + 6) {
+  .screen > section > *:nth-child(n + 6) {
     animation-delay: 0.32s;
   }
   [role="status"] {
@@ -3722,146 +1989,10 @@ button:active:not(:disabled) {
   }
 }
 
-/* Drinks (alcohol/AlcoholView.tsx, AddDrink.tsx): the week, then favourites as full rows and the add panel. */
-.drinks-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.drinks-top > * {
-  margin: 0;
-}
-.drink-favs {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.drink-favs .section-head {
-  margin: 0;
-}
-.drink-favs h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-/* Drinks in the Eat again style (the owner's design, 15 Nov 2026): a colour and icon per kind. */
-.drink-kind {
-  --meal-color: var(--area-food);
-}
-.drink-kind.beer {
-  --meal-color: color-mix(in srgb, var(--warning) 70%, var(--area-food));
-}
-.drink-kind.wine {
-  --meal-color: var(--area-journal);
-}
-.drink-kind.cocktail {
-  --meal-color: var(--area-coach);
-}
-.drink-kind.mixed {
-  --meal-color: var(--area-prep);
-}
-button.link.tap-row-main.drink-another {
-  width: 100%;
-  min-height: 0;
-  /* The same height as a drink's row: button.link drops a button's padding, this row needs it back. */
-  padding: 0.75rem 0;
-  color: var(--accent);
-  font-weight: 600;
-}
-.drink-another-icon {
-  --meal-color: var(--accent);
-  background: none;
-  border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, var(--line));
-}
-.drink-price {
-  flex: none;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.drink-favs > p {
-  margin: -0.3rem 0 0;
-}
-.drink-when-fields.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.drink-day + .drink-day {
-  margin-top: 0.9rem;
-}
-.drink-day-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0 0.25rem 0.4rem;
-}
-.drinks-list > p.muted.small:last-child {
-  margin-top: 0.6rem;
-}
-/* A one-line confirmation with Undo (meal prep's plan uses it too). */
-.drink-added {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 0.85rem;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--good) 10%, var(--surface));
-}
-.add-drink {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  box-shadow:
-    0 0 0 1.5px var(--accent),
-    var(--lift);
-}
-.add-drink-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* The close button is a 44 px target; the title row gives back the room it adds (15 Nov 2026). */
-  margin: -0.4rem 0 -0.3rem;
-}
-.add-drink-head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-/* Price takes the row, How many keeps its size at the end, on a phone and a wide screen alike. */
-.add-drink-steppers {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0.75rem;
-}
-.add-drink-steppers .money-input {
-  display: flex;
-  width: 100%;
-  max-width: none;
-  box-sizing: border-box;
-}
 .stepper-field {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-}
-.add-drink-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 0.5rem;
-}
-.drinks-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-.drinks-col > * {
-  margin: 0;
-}
-@media (min-width: 60rem) {
-  .drinks-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    align-items: start;
-  }
 }
 
 /* Quick add (add/QuickAdd.tsx): the box, examples from your data, what it understood, and done with Undo. */
@@ -3948,10 +2079,7 @@ button.link.tap-row-main.drink-another {
   margin: 0;
   background: color-mix(in srgb, var(--good) 10%, var(--surface));
 }
-.add-more {
-  margin: 1.25rem 0 0.5rem;
-  font-size: 1rem;
-}
+
 /* Under Today's bar, the preview runs the bar's width (9 Nov 2026: at 44rem it left half the row
    empty); its button keeps a button's size at the right instead of a bar across the page. */
 .quick-foot {
@@ -3986,311 +2114,19 @@ button.link.tap-row-main.drink-another {
   min-width: 16rem;
 }
 
-/* Meal prep, Plan (mealprep/PlanView.tsx): Tonight, the day strip, the chosen day and Cook next. */
-.plan-status {
-  margin: 0 0 0.75rem;
-}
-.plan-board {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-.plan-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-.plan-col > * {
-  margin: 0;
-}
-.plan-tonight {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 1.5px var(--area-line, var(--line));
-}
-.plan-tonight.done {
-  background: color-mix(in srgb, var(--good) 10%, var(--surface));
-}
-.plan-tonight-icon {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.plan-days-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-.plan-days-head h2 {
-  margin: 0;
-  font-size: 1.05rem;
-}
-.plan-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-.plan-legend > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.day-strip {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.day-pick {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 96px;
-  padding: 0.6rem 0.2rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--fg);
-  font-weight: 500;
-}
-.day-pick strong {
-  font-size: 1.25rem;
-}
-.day-pick.on {
-  border: 2px solid var(--accent);
-  background: var(--accent-soft);
-}
-.day-dots {
-  display: flex;
-  gap: 3px;
-  min-height: 8px;
-}
-.day-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.day-dot.none {
-  border: 1.5px solid var(--line);
-  box-sizing: border-box;
-}
-/* Skipping a tupper (domain/mealprep/skips.ts): on Today's Next up and the plan's day. */
-.next-skip {
-  justify-self: center;
-  margin-top: 0.25rem;
-}
-.plan-skip {
-  color: var(--muted);
-}
-.plan-skip-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-/* The skip choice is a touch target on its own: 44 px tall, like the app's buttons. */
-.plan-skip-actions .chip {
-  min-height: 44px;
-}
-.plan-skip-actions .plan-skip {
-  flex-basis: 100%;
-}
-.plan-skip-actions .plan-skip:empty {
-  display: none;
-}
-.plan-days-card .plan-per-day.stacked {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-.plan-days-card .plan-per-day {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.85rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-.plan-days-card .plan-per-day .chips {
-  margin: 0;
-}
-.plan-selected {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  box-shadow:
-    0 0 0 1.5px var(--area-line, var(--line)),
-    var(--lift);
-}
-.plan-selected-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.plan-selected-meal {
-  display: flex;
-  flex-direction: column;
-}
-.plan-cook-card h2 {
-  margin: 0 0 0.35rem;
-  font-size: 1.05rem;
-}
-.plan-cook-card p {
-  margin: 0 0 0.75rem;
-}
-@media (min-width: 60rem) {
-  .plan-board {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-/* Meal prep, Stock and Shopping: a batch card with a dot per portion; the basket's progress. */
-.batch-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-.batch-name {
-  font-size: 1.1rem;
-}
-.batch-total {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-.portion-dots {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  margin: 0.6rem 0;
-}
-.portion-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-.portion-dot.fridge {
-  background: var(--accent);
-}
-.portion-dot.freezer {
-  border: 2.5px solid var(--area-activity);
-}
-.portion-dot.gone {
-  background: var(--viz-grid);
-}
-.portion-legend {
-  margin-left: 0.4rem;
-}
 .basket {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 0.75rem;
 }
-.basket-track {
-  display: block;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--viz-grid);
-  overflow: hidden;
-}
-.basket-track > span {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  transition: width 0.4s var(--ease);
-}
+
 /* In a column (Food's log beside the meals), each suggestion is a full-width row, no empty space beside it. */
 .suggest.column .suggestion {
   max-width: none;
   min-height: 56px;
 }
 
-/* Today, as the board (V2Today, V2MobToday): header, the Period pill, two columns of cards, Coach noticed, and Coach beside it. */
-.today.with-rail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-.today-main {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  min-width: 0;
-}
-.today-main > * {
-  margin: 0;
-}
-.today-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0;
-}
-.today-head > .narrow-only {
-  flex: none;
-}
-.today-title {
-  flex: 1 1 14rem;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.today-title h1 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--area-deep, var(--fg));
-}
-.today-date {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.9rem;
-}
-.date-step {
-  min-height: 28px;
-  width: 28px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-.date-step:disabled {
-  opacity: 0.3;
-}
-.today-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-}
 .today .segmented {
   display: inline-grid;
   margin: 0;
@@ -4302,226 +2138,7 @@ button.link.tap-row-main.drink-another {
   min-height: 40px;
   font-size: 0.9rem;
 }
-.today-period .segmented {
-  display: grid;
-  width: 100%;
-}
-.rail-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0 1rem;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--area-coach-line);
-  background: var(--surface);
-  color: var(--area-coach);
-  font-size: 0.9rem;
-}
-.rail-toggle.on {
-  background: var(--area-coach-soft);
-}
-/* One column on a phone, two from a wide screen: the board's pairs (balance with Next up, the day so far with steps) stay side by side, never three across with one left alone below. */
-.today-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 60rem) {
-  .today-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.today-grid .card,
-.today-grid figure.viz {
-  border-radius: 24px;
-  padding: 1.25rem 1.4rem;
-}
-.balance-card {
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1.5rem;
-}
-.balance-side {
-  flex: 1 1 200px;
-}
-.today-stack .next-up {
-  flex: 1;
-  justify-content: space-between;
-}
-.today-tiles .viz-tile {
-  border-radius: 18px;
-}
-.noticed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.9rem;
-  margin: 0;
-  padding: 1.1rem 1.4rem;
-  border-radius: 24px;
-  background: var(--area-coach-soft);
-  color: var(--area-coach-deep);
-}
-.noticed .grow {
-  flex: 1 1 22rem;
-}
-.noticed h2 {
-  margin: 0 0 0.25rem;
-  font-size: 0.9rem;
-  color: var(--area-coach-deep);
-}
-.noticed p {
-  margin: 0;
-  font-weight: 500;
-}
-.noticed-go {
-  min-height: 46px;
-  padding: 0 1.25rem;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--area-coach);
-}
-.coach-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding: 1.5rem 1.25rem;
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px var(--area-coach-line),
-    var(--lift);
-  position: sticky;
-  top: 1rem;
-  max-height: calc(100vh - 2rem);
-  box-sizing: border-box;
-}
-.coach-rail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.coach-rail-head h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.coach-bubble {
-  padding: 0.75rem 0.9rem;
-  border-radius: 18px 18px 18px 6px;
-  background: var(--bg);
-  font-size: 0.9rem;
-  text-wrap: pretty;
-}
-.coach-questions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.coach-question {
-  min-height: 44px;
-  justify-content: flex-start;
-  padding: 0 1rem;
-  border: 1px solid var(--area-coach-line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--area-coach);
-  text-align: left;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-.coach-ask {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.coach-ask input {
-  flex: 1;
-  min-width: 0;
-  height: 48px;
-  padding: 0 1rem;
-  border: 1.5px solid var(--line);
-  border-radius: var(--radius-pill);
-}
-.coach-ask button {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--area-today);
-  border-color: var(--area-today);
-}
-@media (min-width: 75rem) {
-  .today.with-rail {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
-  }
-  .app-frame .shell.wide:has(.today.with-rail) {
-    max-width: none;
-  }
-}
-@media (min-width: 64rem) {
-  .today-head {
-    flex-wrap: nowrap;
-  }
-  .today-title {
-    flex: 1 1 auto;
-  }
-  .coach-rail {
-    min-height: calc(100vh - 3rem);
-  }
-}
-.balance-card .balance-ring {
-  width: 168px;
-  height: 168px;
-}
-/* The macro rings add a band outside the calorie ring: the box grows so the calorie ring stays as big. */
-.balance-card .balance-ring.with-macros {
-  width: 210px;
-  height: 210px;
-}
-.balance-side {
-  flex: 1 1 180px;
-}
-.today-tiles .viz-tile-value strong {
-  font-size: 1.35rem;
-  white-space: nowrap;
-}
-.today-title h1 {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.today-sync {
-  margin-left: 0.5rem;
-}
-.today-sync .sync-pill {
-  min-height: 28px;
-  padding: 0.15rem 0.6rem;
-  box-shadow: none;
-  background: transparent;
-}
-.today-tools {
-  flex-wrap: nowrap;
-}
-@media (min-width: 64rem) {
-  .balance-card .balance-ring {
-    width: 150px;
-    height: 150px;
-  }
-  .balance-card .balance-ring.with-macros {
-    width: 184px;
-    height: 184px;
-  }
-  .balance-side {
-    flex-basis: 160px;
-  }
-}
-.rail-toggle {
-  white-space: nowrap;
-}
+
 /* Today's header is the shared PageHeader, laid out as the board's: title and date left, the period and Coach right. */
 .today .topbar {
   position: static;
@@ -4558,12 +2175,6 @@ button.link.tap-row-main.drink-another {
     font-size: 1.3rem;
     white-space: normal;
   }
-  .today .date-step {
-    display: none;
-  }
-  .today .today-date {
-    font-size: 0.8rem;
-  }
 }
 body:not(:has(.app-frame)) .today .topbar {
   flex-wrap: nowrap;
@@ -4572,175 +2183,9 @@ body:not(:has(.app-frame)) .today .topbar h1 {
   font-size: 1.3rem;
   white-space: normal;
 }
-body:not(:has(.app-frame)) .today .date-step {
-  display: none;
-}
 
-/* Coach (chat/ChatScreen.tsx), as the board: New chat over Recent, the open chat's title, a start card, and what Claude can see. */
-.chat-new {
-  width: 100%;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  border-radius: var(--radius-sm);
-}
-.chat-list li {
-  align-items: center;
-}
-.chat-list .link.current {
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-}
-.chat-delete {
-  opacity: 0.55;
-}
-.chat-delete:hover {
-  opacity: 1;
-  color: var(--error);
-}
-h2.chat-title {
-  margin: 0 0 0.75rem;
-  font-size: 1.5rem;
-  color: var(--area-deep, var(--fg));
-}
-.coach-start {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: 34rem;
-  margin: 2rem auto;
-  padding: 2rem 1.5rem;
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px var(--area-line, var(--line)),
-    var(--lift);
-  text-align: center;
-}
-.coach-start-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.coach-start h2 {
-  margin: 0;
-  font-size: 1.4rem;
-  color: var(--area-deep, var(--fg));
-}
-.coach-start p {
-  margin: 0;
-}
-.coach-start .chat-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-}
-.coach-start .chat-prompts button {
-  min-height: 44px;
-  border-radius: var(--radius-pill);
-  border-color: var(--area-line, var(--line));
-  color: var(--accent);
-}
-.share-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.share-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--accent);
-}
-.share-head h3 {
-  margin: 0;
-  color: var(--fg);
-}
-.chat-new {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-
-/* Journal's check-in (journal/JournalScreen.tsx), as the board: how the day is, and the note, side by side on a wide screen. */
-.checkin-board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-.checkin-board > .card {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.checkin-board h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.checkin-scale {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.checkin-scale .chips {
-  margin: 0;
-}
-.checkin-note textarea {
-  width: 100%;
-  box-sizing: border-box;
-}
 body[data-area="journal"] .screen > section > .segmented {
   max-width: 24rem;
-}
-
-/* You > Targets (me/TargetsPage.tsx): a row per target with − and +. */
-.targets-page {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.targets-page > * {
-  margin: 0;
-}
-.targets-card {
-  display: flex;
-  flex-direction: column;
-}
-.target-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 64px;
-  padding: 0.35rem 0;
-  border-top: 1px solid var(--line);
-}
-.target-row:first-child {
-  border-top: none;
-}
-.target-row .stepper output {
-  min-width: 5.5rem;
-  text-align: center;
-  font-weight: 700;
-}
-.targets-ask {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  background: var(--area-coach-soft);
-}
-.targets-more {
-  margin-top: 0.75rem;
 }
 
 /* You > Profile, Height and weight (settings/BodyUnits.tsx). */
@@ -4807,116 +2252,19 @@ button.link.accent {
   overflow: visible;
   text-wrap: balance;
 }
-.today .today-date {
-  gap: 0.15rem;
-  margin-top: 0.15rem;
-}
-.today .date-step,
-body:not(:has(.app-frame)) .today .date-step {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  min-height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--fg);
-}
-.today .date-step:disabled {
-  visibility: hidden;
-}
-.today-date-text {
-  padding: 0 0.35rem;
-  font-size: 0.9rem;
-}
+
 @media (max-width: 63.99rem) {
   .today .topbar h1 {
     font-size: 1.25rem;
   }
-  .today .date-step {
-    display: inline-flex;
-  }
-  .today-date-text {
-    font-size: 0.82rem;
-  }
 }
 
-/* ‹ date › stay on one row however narrow the header gets: the date gives way, not the arrows. */
-.date-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  min-width: 0;
-  max-width: 100%;
-}
-.date-nav .date-step {
-  flex: none;
-}
-.today-date-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
 .today .topbar-title {
   min-width: 0;
 }
 @media (max-width: 30rem) {
   .today .topbar h1 {
     font-size: 1.15rem;
-  }
-}
-
-/* Back to the current day or period: a small pill at the end of the date row, not a line of its own. */
-.date-today {
-  flex: none;
-  min-height: 32px;
-  margin-left: 0.35rem;
-  padding: 0 0.75rem;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--area-deep);
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Today's two columns: on a phone the wrappers vanish and the cards keep the board's order. */
-.today-col {
-  display: contents;
-}
-.today-col > * {
-  margin: 0;
-}
-@media (max-width: 59.99rem) {
-  .today-col.right > .today-stack {
-    order: 2;
-  }
-  .today-col.left > .balance-card {
-    order: 1;
-  }
-  .today-col.right > :not(.today-stack) {
-    order: 4;
-  }
-}
-@media (min-width: 60rem) {
-  .today-col {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-width: 0;
-  }
-  /* Both columns end together whatever is shown (the owner's ask, 15 Nov 2026): the shorter side's
-     card grows, its content centered: the balance card on the left, recovery on the right. */
-  .today-col.left > .balance-card,
-  .today-col.right > .today-stack,
-  .today-stack > .today-tiles.recovery {
-    flex: 1;
-  }
-  .today-stack > .today-tiles.recovery {
-    align-content: center;
   }
 }
 
@@ -4931,89 +2279,6 @@ body:not(:has(.app-frame)) .today .date-step {
   }
 }
 
-/* Drinks on a phone: one column, the period and what it adds up to, then adding and the favourites. */
-@media (max-width: 59.99rem) {
-  .drinks-col {
-    display: contents;
-  }
-  /* What the period adds up to comes before your drinks (15 Nov 2026). */
-  .drinks-col.main > .drinks-summary {
-    order: 3;
-  }
-  .drinks-col.side > * {
-    order: 4;
-  }
-}
-/*
- * Even spacing (the owner's ask, 15 Nov 2026): the period row runs across the page, so the two
- * cards under it start on one line, each as tall as its content. On a wide screen Week / Month /
- * Year and the ‹ date › share one row, and your drinks' title goes inside its card.
- */
-.drinks-period .today-datebar.page-datebar {
-  margin: 0 auto;
-}
-/* Week / Month / Year over the ‹ date › row on a phone, as on Today. */
-.drinks-period {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-@media (min-width: 60rem) {
-  .drinks-top {
-    align-items: start;
-  }
-  .drinks-period {
-    flex-direction: row;
-    align-items: center;
-    gap: 1.5rem;
-  }
-  .drinks-period > .segmented {
-    flex: 0 0 22rem;
-  }
-  .drinks-period .today-datebar.page-datebar {
-    flex: 0 1 26rem;
-    margin: 0;
-  }
-  .drinks-col.side > .drink-favs {
-    padding: 1rem 1.1rem 0.4rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-  .drinks-col.side > .drink-favs > .drink-tap-list {
-    padding: 0;
-    border: none;
-    background: none;
-  }
-}
-.drinks-period > * {
-  margin: 0;
-}
-.drinks-list {
-  margin-top: 0.5rem;
-}
-
-/* Journal's last 30 days: every card the same shape, rows as tall as their tallest card. */
-.note-row {
-  gap: 0.4rem;
-  height: 100%;
-  text-align: left;
-}
-.note-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-.note-chip {
-  padding: 0.1rem 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--area-deep, var(--fg));
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 /* The section's wash reaches the bottom of the window on a short page, not just the end of the content. */
 body {
   min-height: 100vh;
@@ -5024,415 +2289,9 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 
-/* Week and month: the chart with the chosen day in its card on the left; the averages two by two and the
-   Check in and Activities buttons on the right, ending with the left column. */
-.period-side {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-.period-side > * {
-  margin: 0;
-}
-.period-days {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.period-days > * {
-  margin: 0;
-}
-@media (min-width: 60rem) {
-  .today-grid.period {
-    align-items: stretch;
-  }
-  .period-side .today-tiles.four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .period-side .averages-card {
-    flex: 1;
-  }
-  /* Calories each day ends where Check in and Activities end (the owner's ask, 18 Nov 2026): the card
-     takes its column's height and the picked day's numbers sit at its foot. */
-  .period-days > figure.viz {
-    flex: 1;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .period-days .period-pick {
-    margin-top: auto;
-  }
-  .period-days figure.viz > :has(+ .period-pick) {
-    margin-bottom: 0.9rem;
-  }
-}
-
-/* The date row on a narrow header: the full date between its arrows, the Today pill below if need be. */
-.date-nav {
-  flex-wrap: wrap;
-  row-gap: 0.35rem;
-}
-.date-steps {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  flex: none;
-}
-.date-steps .today-date-text {
-  overflow: visible;
-  text-overflow: clip;
-}
-.date-nav .date-today {
-  margin-left: 0.25rem;
-}
-@media (max-width: 30rem) {
-  .today .date-step {
-    width: 32px;
-    min-height: 32px;
-  }
-  .today-date-text {
-    padding: 0 0.2rem;
-  }
-}
-
-/* The date row of its own on a phone: the full width, so ‹ date › and the way back share one line. */
-.today-datebar {
-  margin: 0.25rem 0 0.5rem;
-}
-.today-datebar .date-nav {
-  flex-wrap: nowrap;
-  width: 100%;
-}
-.today-datebar .date-today {
-  margin-left: auto;
-}
-
-/* Today's date row on a phone sits close under the greeting and the period close under it. */
-.today-datebar {
-  margin: -0.75rem 0 -0.5rem;
-}
-/* Food and drinks (day and week) use Today's phone date row on every screen, not too wide on a computer. */
-.today-datebar.page-datebar {
-  max-width: 26rem;
-  margin: 0 auto 0.75rem;
-}
-
-/* The shared date row (ui/layout PeriodNav) looks the same on every page as on Today. */
-.period-nav.date-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.5rem;
-  margin: 0 0 0.75rem;
-}
-.period-nav .date-step {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--fg);
-  font-size: 1rem;
-}
-/* No next period yet: the › is not drawn (the owner's ask, 15 Nov 2026), its place is kept so the
-   date stays where it is. */
-.period-nav .date-step:disabled {
-  visibility: hidden;
-}
-.period-nav .today-date-text {
-  color: var(--fg);
-  font-weight: 600;
-}
-.today .period-nav,
-.today-datebar .period-nav {
-  margin: 0;
-}
-/*
- * Today's ‹ date › keeps one width for a day, a week and a month (the owner's ask, 14 Nov 2026):
- * the date sits centered in a box wide enough for the longest day name, so the arrows never move
- * when the period changes. On a phone the row is centered, with the way back as a round button
- * at its end (a matching empty column on the left keeps ‹ date › centered).
- */
-.today .period-nav .today-date-text {
-  flex: none;
-  box-sizing: content-box;
-  width: 14em;
-  text-align: center;
-}
-/*
- * ‹ and › sit at the two ends of the middle column and the date fills the space between them, so
- * the arrows never move and always keep a gap to the round button, whatever the phone's text size
- * (a larger system font pushed › against it, 14 Nov 2026). A date too long for the row ends in "…".
- */
-.today-datebar .period-nav.icon-back {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
-  align-items: center;
-  column-gap: 0.75rem;
-}
-.today-datebar .period-nav.icon-back .date-steps {
-  grid-column: 2;
-  display: flex;
-  justify-self: stretch;
-  min-width: 0;
-}
-.today-datebar .period-nav .today-date-text {
-  flex: 1 1 auto;
-  width: auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.period-nav .date-back,
-.app-frame .period-nav .date-back {
-  grid-column: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--area-deep);
-  box-shadow: none;
-  -webkit-tap-highlight-color: transparent;
-}
-/* The pill keeps its fill and size inside any card or frame (generic button rules are more specific). */
-.period-nav .date-today,
-.app-frame .period-nav .date-today {
-  min-height: 32px;
-  width: auto;
-  padding: 0 0.75rem;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--area-deep);
-  font-size: 0.82rem;
-  font-weight: 600;
-  box-shadow: none;
-}
-
-/* The day's meals in the Food log: the day's title, then each meal's name close over its entries, an even rhythm down the card. */
-.day-meals > .group-head {
-  margin: 0 0 0.25rem;
-}
-.day-meals > .group-head h2 {
-  margin: 0;
-}
-.day-meals .group-head {
-  margin-top: 0.75rem;
-  align-items: baseline;
-}
-.day-meals .group-head h3 {
-  margin: 0;
-  font-size: 0.95rem;
-}
-.day-meals ul.entries li {
-  padding: 0.3rem 0 0.4rem;
-}
-.day-meals ul.entries li:last-child {
-  border-bottom: none;
-}
-.day-meals .entry-actions {
-  margin-top: 0;
-}
-.day-meals .entry-actions button.secondary,
-.day-meals .entry-actions .icon-button {
-  min-height: 32px;
-  height: 32px;
-}
-
-/* Activity's numbers from the watch: the title and its count on one line, the kinds and the card close under it. */
-.synced-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.synced-block > * {
-  margin: 0;
-}
-.synced-block .section-head {
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.15rem 0.75rem;
-}
-.synced-block .section-head h2 {
-  white-space: nowrap;
-}
-.synced-block .chip-group,
-.synced-block [role="radiogroup"],
-.synced-block [role="group"] {
-  margin: 0;
-}
-
-/* The forms the Add sheet's tiles open (screens/add/QuickLog.tsx). */
-.quick-log {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
-}
-.quick-log-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.quick-log-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.quick-log-row input {
-  flex: 1;
-  min-width: 0;
-}
-.quick-log-row input.quick-log-num {
-  flex: 0 0 5rem;
-}
-.quick-log-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
-}
-.quick-log-done {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm, 10px);
-  background: var(--accent-soft);
-}
-.quick-log-more {
-  justify-self: start;
-}
 .quick-line input.quick-kcal {
   flex: 0 0 5rem;
   width: 5rem;
-}
-
-/* Change targets: centred under the budget card, with room above and below (9 Nov 2026). */
-.targets-link {
-  display: block;
-  margin: 0.25rem auto 0.75rem;
-  padding: 0.5rem 1rem;
-  text-align: center;
-}
-.quick-log-row input,
-.quick-log-row input.quick-log-num {
-  width: auto;
-}
-.quick-log-row button {
-  flex: none;
-}
-.quick-log .chips {
-  flex-wrap: wrap;
-}
-
-/*
- * Sleep, Body Battery, resting HR (9 Nov 2026): three tiles of one height, the label on one line,
- * the figures and the line under them on the same baselines.
- */
-.today-tiles.recovery .viz-tile {
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  align-content: start;
-  gap: 0.15rem;
-  min-width: 0;
-}
-/* The label may take two lines ("Body Battery" on a phone) rather than lose its end. */
-.today-tiles.recovery .viz-tile > .muted.small:first-child {
-  line-height: 1.2;
-}
-.today-tiles.recovery .viz-tile-value {
-  white-space: nowrap;
-}
-/*
- * One bar, not three tiles (the owner's ask, 14 Nov 2026): the three figures share one card, each
- * column centered, with a barely visible line between them, so recovery reads as one thing.
- */
-.today-tiles.recovery {
-  gap: 0;
-  margin: 0;
-  padding: 0.8rem 0;
-}
-.today-tiles.recovery .viz-tile,
-.app-frame .today-tiles.recovery .viz-tile {
-  justify-items: center;
-  padding: 0 0.5rem;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  text-align: center;
-  transform: none;
-}
-.today-tiles.recovery .viz-tile + .viz-tile {
-  border-left: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-
-/*
- * Today before the first meal (6 Dec 2026): last night leads, with a sentence over the same three
- * figures, and the balance card follows it.
- */
-.recovery-lead {
-  display: grid;
-  gap: 0.6rem;
-}
-.recovery-lead h2 {
-  margin: 0;
-  font-size: 1.15rem;
-}
-.recovery-line {
-  margin: 0;
-  font-weight: 500;
-}
-.recovery-lead .today-tiles.recovery {
-  padding: 0.4rem 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-@media (max-width: 59.99rem) {
-  .today-col.left > .recovery-lead {
-    order: 0;
-  }
-}
-
-/* Eaten, burned and the deficit or excess, under the macros on Today's balance card. */
-.energy-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0.75rem 0 0;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--line);
-}
-/* Labels wrap rather than cut ("Deficit vs burned" at 390px), and the values stay on one line by keeping to the bottom. */
-.energy-row div {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.energy-row dt {
-  overflow-wrap: anywhere;
-}
-.energy-row dd {
-  margin: 0.1rem 0 0;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.energy-row .energy-deficit {
-  color: var(--good);
-}
-.energy-row .energy-excess {
-  color: var(--warning);
 }
 
 /*
@@ -5442,8 +2301,7 @@ body {
  * to the next line instead.
  */
 .theme-pick > .grow,
-.sent-box li > .grow,
-.target-row > .grow {
+.sent-box li > .grow {
   flex: 1 1 12rem;
 }
 .sent-box li > .muted {
@@ -5466,13 +2324,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-}
-/* The stepper and Remove stay on one line, beside the label or under it. */
-.target-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
 }
 
 /* Goals other than nutrition: an even grid of cards, one height a line. */
@@ -5516,9 +2367,6 @@ select optgroup {
   align-items: flex-start;
   gap: 0.3rem;
 }
-.spending-chart {
-  margin-top: 1rem;
-}
 
 /*
  * Audit, 9 Nov 2026 (320px phone, large font): a row's label starts at 8rem, so a row that runs out
@@ -5534,14 +2382,7 @@ select optgroup {
     grid-column: 1 / -1;
   }
 }
-/* Eaten, burned and the balance: three across while they fit, fewer with a large font. */
-.energy-row {
-  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
-}
-/* Eat 1 portion and Something else side by side while both fit, one under the other with a large font. */
-.next-actions {
-  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-}
+
 /* A sport's four figures: as many across as fit. */
 .stat-row {
   grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
@@ -5555,25 +2396,6 @@ dl.inventory {
   grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
 }
 
-/* Wide Today: the two columns stretch to the same height. */
-@media (min-width: 60rem) {
-  .today-grid {
-    align-items: stretch;
-  }
-}
-/* kcal, protein, carbs and fat: four across, or two by two, never three and one left alone. */
-.macro-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@container (min-width: 30rem) {
-  .macro-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-/* The watch's numbers: two across on a phone, as many as fit on a wide screen. */
-.synced-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(10rem, 45%), 1fr));
-}
 /* The unit picker keeps room for its word and its arrow: its column is sized for it, the name takes the rest. */
 .ingredient {
   grid-template-columns: minmax(0, 1fr) minmax(3.5rem, 4.5rem) 5rem auto;
@@ -5581,26 +2403,4 @@ dl.inventory {
 /* What quick add logged keeps a line of its own; Undo, Add another and Done wrap under it on a phone. */
 .quick-done > .grow {
   flex: 1 1 10rem;
-}
-/* Daily targets: labels like "Protein g (at least)" keep two lines at most, so one field a row on a narrow phone. */
-.targets-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
-}
-
-/*
- * Coach on a narrow phone (320px): beside attach, mic and send the message box was 137px and a
- * starter question ran to six lines. Under 24rem it takes the whole width, the buttons under it:
- * attach at the start, mic and send at the end.
- */
-@media (max-width: 24rem) {
-  .composer-row {
-    flex-wrap: wrap;
-  }
-  .composer-row > textarea {
-    order: -1;
-    flex: 1 1 100%;
-  }
-  .composer-row > button:first-of-type {
-    margin-right: auto;
-  }
 }

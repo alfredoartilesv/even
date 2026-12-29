@@ -1,7 +1,5 @@
 import type { SqlDriver } from "../../db/driver";
-import { deviceId, getSetting, setSetting } from "../../db/settings";
-import { setNutritionTarget } from "../food/food";
-import { insertGoal } from "../journal/journal";
+import { getSetting, setSetting } from "../../db/settings";
 import { loadProfile } from "./profile";
 import { loadClaudeKey, loadGarminKey, type SecretStore } from "./secrets";
 
@@ -20,36 +18,4 @@ export async function needsFirstRun(db: SqlDriver, secrets: SecretStore): Promis
 
 export async function finishFirstRun(db: SqlDriver, nowMs: number = Date.now()): Promise<void> {
   await setSetting(db, FIRST_RUN_KEY, String(nowMs), nowMs);
-}
-
-interface FirstTargets {
-  kcal: number;
-  proteinG: number;
-  /** Standard drinks a week, at most; 0 sets no limit. */
-  drinksPerWeek: number;
-}
-
-/**
- * The Targets step's three numbers as goals: the daily calorie and protein targets (as the food
- * log sets them) and a weekly limit of standard drinks. Each can be changed later in You > Targets.
- */
-export async function saveFirstTargets(db: SqlDriver, t: FirstTargets, today: string, nowMs: number = Date.now()): Promise<void> {
-  await setNutritionTarget(db, "calories", t.kcal, today, nowMs);
-  await setNutritionTarget(db, "proteinG", t.proteinG, today, nowMs);
-  if (t.drinksPerWeek > 0) {
-    await insertGoal(
-      db,
-      {
-        title: `At most ${t.drinksPerWeek} drinks a week`,
-        targetKind: "drink",
-        metric: "drinks",
-        comparator: "<=",
-        targetNum: t.drinksPerWeek,
-        unit: "drinks",
-        period: "week",
-        startDay: today,
-      },
-      { deviceId: await deviceId(db, nowMs), createdBy: "user", now: nowMs },
-    );
-  }
 }

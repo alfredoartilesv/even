@@ -10,7 +10,7 @@ import { sha256Hex } from "../src/core/hash.js";
  * the two accounts' devices can open.
  */
 const DAY = 86_400_000;
-export const FRIEND_INVITE_DAYS = 7;
+const FRIEND_INVITE_DAYS = 7;
 
 const pair = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
 

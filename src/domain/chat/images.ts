@@ -31,14 +31,6 @@ export function toAttachment(input: string, mediaType?: string): ImageAttachment
   return { mediaType: type as ImageAttachment["mediaType"], data };
 }
 
-/**
- * A photo from the app's own picker (src/screens/food/photo.ts downscalePhoto: JPEG, at most
- * 1024 px, EXIF dropped) as a chat attachment. The same photo can then be kept with a saved meal.
- */
-export function attachmentFromPhoto(p: { mime: "image/jpeg" | "image/webp"; dataB64: string }): ImageAttachment {
-  return toAttachment(p.dataB64, p.mime);
-}
-
 export function validateAttachments(images: ImageAttachment[]): ImageAttachment[] {
   if (images.length > MAX_IMAGES_PER_MESSAGE) throw new Error(`At most ${MAX_IMAGES_PER_MESSAGE} photos per message`);
   return images.map((i) => toAttachment(i.data, i.mediaType));
