@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { localDayStart } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import type { Dashboard } from "../../domain/dashboard/dashboard";
+import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
 import { burnedLine, intradayEnergy, type BurnSession } from "../../domain/dashboard/intraday";
 import type { FoodEntry } from "../../domain/food/food";
 import type { DrinkEntry } from "../../domain/alcohol/alcohol";
 import { saveDayNote, SCALE, type DayNote } from "../../domain/journal/entries";
+import { addMove, undoMove } from "../../domain/mealprep/mealPrep";
 import type { EnergySnapshot } from "../../domain/energy/snapshots";
 import { timeZone, today } from "../../ui/common";
-import { Chart, int, useSay } from "../../ui/kit";
+import type { CSSProperties } from "react";
+import { Chart, fmtTime, int, Svg, useSay } from "../../ui/kit";
+import type { ShoppingList } from "../../domain/mealprep/lists";
 import { Scrub } from "../../ui/scrub";
 
 /** The pieces Today shows on the phone and on a computer alike: the ring, the macros, How are you, eaten against burned and the four lines from the watch. */
@@ -316,3 +320,126 @@ export function Lines({ d, usual, avg = false }: { d: Dashboard; usual: Dashboar
 
 /** A balance with its sign, as the canvas writes it: −654, +458. */
 export const signed = (n: number) => `${n < 0 ? "−" : "+"}${int(Math.abs(n))}`;
+
+/** What a day takes, on the phone (DayView) and on a computer (DayDesk); each brings its own data shape. */
+export interface DayProps<D> {
+  db: SqlDriver;
+  day: string;
+  isToday: boolean;
+  data: D;
+  onFood: () => void;
+  onShopping: () => void;
+  onPrep: () => void;
+  onChanged: () => void;
+}
+
+/** The open shopping list as one row, opening it. */
+export function ShoppingRow({ list, onOpen }: { list: ShoppingList; onOpen: () => void }) {
+  return (
+    <button type="button" className="v-row-btn" onClick={onOpen}>
+      <span className="v-grow">
+        <b>Shopping</b> {list.name}
+      </span>
+      <span className="v-muted">{list.open} to buy</span>
+      <span className="v-chev">{Svg.chev}</span>
+    </button>
+  );
+}
+
+/** One food or drink of the day, for the day's list. */
+export interface DayEntry {
+  id: string;
+  at: number;
+  name: string;
+  k: number | null;
+  /** Its macros in words, or "" for a drink or a food without them. */
+  more: string;
+  note: string;
+}
+
+/** The day's food and drinks as one list in time order; `macros` words a food's grams. */
+export function dayEntries(
+  food: FoodEntry[],
+  drinks: DrinkEntry[],
+  macros: (p: number, c: number, f: number) => string,
+  order: "oldest" | "newest",
+): DayEntry[] {
+  const all: DayEntry[] = [
+    ...food.map((f) => ({
+      id: f.id,
+      at: f.eatenAtMs,
+      name: f.name,
+      k: f.calories,
+      more: [f.proteinG, f.carbsG, f.fatG].some((x) => x !== null) ? macros(f.proteinG ?? 0, f.carbsG ?? 0, f.fatG ?? 0) : "",
+      note: f.notes ?? "",
+    })),
+    ...drinks.map((x) => ({ id: x.id, at: x.drunkAtMs, name: x.name, k: x.kcal as number | null, more: "", note: x.notes ?? "" })),
+  ];
+  return all.sort((a, b) => (order === "oldest" ? a.at - b.at : b.at - a.at));
+}
+
+/** The day's entries; a tap opens one in place with its macros, note and the way to change it. */
+export function EntryList({
+  entries,
+  onFood,
+  openClass,
+  openStyle,
+  style,
+}: {
+  entries: DayEntry[];
+  onFood: () => void;
+  openClass: string;
+  openStyle?: CSSProperties;
+  style?: CSSProperties;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <ul className="v-list" style={style}>
+      {entries.map((e) => (
+        <li key={e.id}>
+          <button type="button" className="v-list-btn" aria-expanded={picked === e.id} onClick={() => setPicked(picked === e.id ? null : e.id)}>
+            <span className="v-muted v-small">{fmtTime(e.at)}</span>
+            <span>{e.name}</span>
+            <b>{e.k === null ? "–" : int(e.k)}</b>
+          </button>
+          {picked === e.id && (
+            <div className={openClass} style={openStyle}>
+              {e.more && <div>{e.more}</div>}
+              {e.note && <div>{e.note}</div>}
+              <button type="button" className="v-link" onClick={onFood}>
+                Change it in Food
+              </button>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Eats one portion of the next meal prep batch, with Undo. */
+export function useEatOne(db: SqlDriver, onChanged: () => void): (batchId: string) => Promise<void> {
+  const say = useSay();
+  return async (batchId) => {
+    const id = await addMove(db, { batchId, kind: "eat", portions: 1, timeZone: timeZone() });
+    onChanged();
+    say("Logged", async () => {
+      await undoMove(db, id);
+      onChanged();
+    });
+  };
+}
+
+/** The year's summary for Year, on the phone and on a computer: loaded from the days up to today. */
+export function useYearSummary(db: SqlDriver, d: Dashboard, from: string, to: string): YearSummary | null {
+  const [y, setY] = useState<YearSummary | null>(null);
+  useEffect(() => {
+    const end = to > today() ? today() : to;
+    void loadYearSummary(
+      db,
+      d.days.filter((x) => x.day >= from && x.day <= end),
+      { from, to: end, stepsGoal: d.targets.steps ?? 8000, kcalTarget: d.targets.kcal },
+    ).then(setY);
+  }, [db, d, from, to]);
+  return y;
+}

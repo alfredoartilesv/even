@@ -9,7 +9,7 @@ import { format, type Level, type LogRecord, type Threshold } from "../../core/l
  */
 
 interface ReportContext {
-  /** "android", "ios" or "web". */
+  /** "android" or "web". */
   platform: string;
   /** Version and kind, "0.1.0, production". */
   build: string;

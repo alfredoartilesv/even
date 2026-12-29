@@ -1,8 +1,7 @@
 import { withTransaction } from "../../db/tx.js";
-import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { SqlDriver } from "../../db/driver.js";
-import { deleteFood, deleteSavedMeal, getSavedMeal, logFood, logSavedMeal, MAX_PHOTO_BYTES, saveMeal, type PhotoInput } from "../food/food.js";
+import { deleteFood, deleteSavedMeal, getSavedMeal, logFood, logSavedMeal, saveMeal } from "../food/food.js";
 import { dayNoteExists, insertDayNote, insertGoal, insertMeasurement, type Stamp } from "../journal/journal.js";
 import { deleteDrinkType, findDrinkType, logDrink, saveDrinkType, servingKcal } from "../alcohol/alcohol.js";
 import { addMove, deleteBatch, deleteMealPrep, listMealPreps, loadStock, logBatch, prepFromColumns, saveMealPrep, undoMove } from "../mealprep/mealPrep.js";
@@ -10,13 +9,10 @@ import { addRecipesToShopping, addShoppingItem } from "../mealprep/shopping.js";
 import { alcoholGrams } from "../../core/health.js";
 import { addDays, localDateTimeToMs, localDay } from "../../core/tz.js";
 import { uuidv7 } from "../../core/uuidv7.js";
-import { loadMessages } from "./store.js";
-import { DATE_DESC, day, round, tool } from "./tools.js";
+import { DATE_DESC, day, round, tool, type ToolDefinition } from "./tools.js";
 import { createLogger } from "../../core/log.js";
 
-const log = createLogger("chat.actions");
-
-type BetaTool = Anthropic.Beta.Messages.BetaTool;
+const log = createLogger("claude.actions");
 
 /**
  * Tools that change the owner's data. Security model, enforced here rather than in the prompt:
@@ -104,7 +100,6 @@ export interface ActionContext {
   deviceId: string;
   now: number;
   timeZone: string;
-  conversationId: string;
 }
 
 /** What the owner is asked to confirm. `lines` is one readable line per thing to be saved. */
@@ -119,7 +114,7 @@ export interface PreparedAction extends ActionProposal {
 }
 
 export interface WriteTool {
-  definition: BetaTool;
+  definition: ToolDefinition;
   /** Validate and describe. Throws on invalid input; writes nothing. */
   prepare(ctx: ActionContext, input: unknown): Promise<PreparedAction>;
 }
@@ -297,36 +292,16 @@ const logSavedMealTool: WriteTool = {
   },
 };
 
-/** The most recent photo the owner attached in this conversation, if the food log can keep it (JPEG or WebP). */
-async function lastChatPhoto(ctx: ActionContext): Promise<PhotoInput | null> {
-  const messages = await loadMessages(ctx.db, ctx.conversationId);
-  for (const m of [...messages].reverse()) {
-    if (m.role !== "user" || !Array.isArray(m.content)) continue;
-    for (const b of [...m.content].reverse()) {
-      if (b.type !== "image" || b.source.type !== "base64") continue;
-      const mime = b.source.media_type;
-      if (mime !== "image/jpeg" && mime !== "image/webp") return null;
-      return { mime, dataB64: b.source.data, width: null, height: null };
-    }
-  }
-  return null;
-}
-
 const saveMealTool: WriteTool = {
-  definition: tool(
-    "save_meal",
-    "Save a meal as a favourite so the owner can log it again with one tap, optionally keeping the photo they sent in this chat. Values are per serving. The owner confirms first.",
-    {
-      name: { type: "string", description: "Meal name" },
-      meal: nullableMeal,
-      calories: nullableNumber("kcal per serving"),
-      protein_g: nullableNumber("grams per serving"),
-      carbs_g: nullableNumber("grams per serving"),
-      fat_g: nullableNumber("grams per serving"),
-      notes: nullableString("Portion or recipe notes"),
-      use_chat_photo: { type: "boolean", description: "Keep the last photo the owner sent in this chat with the saved meal" },
-    },
-  ),
+  definition: tool("save_meal", "Save a meal as a favourite so the owner can log it again with one tap. Values are per serving. The owner confirms first.", {
+    name: { type: "string", description: "Meal name" },
+    meal: nullableMeal,
+    calories: nullableNumber("kcal per serving"),
+    protein_g: nullableNumber("grams per serving"),
+    carbs_g: nullableNumber("grams per serving"),
+    fat_g: nullableNumber("grams per serving"),
+    notes: nullableString("Portion or recipe notes"),
+  }),
   async prepare(ctx, input) {
     const p = z
       .object({
@@ -337,26 +312,16 @@ const saveMealTool: WriteTool = {
         carbs_g: optNum(0, 1000),
         fat_g: optNum(0, 500),
         notes: optText(500),
-        use_chat_photo: z.boolean(),
       })
       .parse(input);
-    let photo: PhotoInput | null = null;
-    if (p.use_chat_photo) {
-      photo = await lastChatPhoto(ctx);
-      if (!photo) throw new Error("There is no JPEG or WebP photo in this chat to keep. Save it without a photo, or ask the owner to send one.");
-      const bytes = Math.floor((photo.dataB64.length * 3) / 4);
-      if (bytes > MAX_PHOTO_BYTES) throw new Error("The photo is too large to keep with a saved meal.");
-    }
     return {
       tool: "save_meal",
-      summary: `Save "${p.name}" as a favourite${photo ? " with the photo" : ""}`,
-      lines: [
-        `${p.name}${p.meal ? ` (${p.meal})` : ""}: ${kcal(p.calories)} per serving${macros(p.protein_g, p.carbs_g, p.fat_g)}${photo ? ", with photo" : ""}`,
-      ],
+      summary: `Save "${p.name}" as a favourite`,
+      lines: [`${p.name}${p.meal ? ` (${p.meal})` : ""}: ${kcal(p.calories)} per serving${macros(p.protein_g, p.carbs_g, p.fat_g)}`],
       async apply() {
         const id = await saveMeal(
           ctx.db,
-          { name: p.name, meal: p.meal, calories: p.calories, proteinG: p.protein_g, carbsG: p.carbs_g, fatG: p.fat_g, notes: p.notes, photo },
+          { name: p.name, meal: p.meal, calories: p.calories, proteinG: p.protein_g, carbsG: p.carbs_g, fatG: p.fat_g, notes: p.notes },
           ctx.now,
         );
         await markAssistant(ctx.db, "saved_meals", [id]);

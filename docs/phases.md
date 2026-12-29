@@ -1,6 +1,6 @@
 # Even: phases and targets
 
-Agreed 28 Oct 2026. Even ships to more than one target: the **Android app** (now), the **web app** (phase 2, shipped in 0.4, now 0.7.6: [users.md](users.md), [architecture.md section 6](architecture.md)) and the **iPhone app** (a later phase). Their UIs will grow apart, so the code splits at the top and shares everything below.
+Agreed 28 Oct 2026. Even ships to more than one target: the **Android app** (now), the **web app** (phase 2, shipped in 0.4, now 0.7.6: [users.md](users.md), [architecture.md section 6](architecture.md)) and once was to add an **iPhone app** (removed 29 Dec 2026, never started). Their UIs will grow apart, so the code splits at the top and shares everything below.
 
 ## How the code is split
 
@@ -50,15 +50,9 @@ Order of work as in [users.md section 5](users.md#5-order-of-work-for-04). For t
 3. **Before the first Vercel deploy** (done) ([dev-setup section 4b](dev-setup.md#4b-sync-environment-postgres-the-sync-server-the-web-app)): the Vercel project (Hobby) with the Neon integration, `SERVER_SECRET`, `PUBLIC_URL` (for the admin MCP) and the other server variables set in Vercel, never in the repo. Production branch `master`, so the web app and the APK release ship from the same merge. `vercel-build` already builds the web target.
 4. **Done when:** a phone and the web app sync through the deployed server (`npm run test:sync` against it), and a fresh browser connects with the passphrase.
 
-## iPhone app (later phase)
+## iPhone app (removed 29 Dec 2026)
 
-Starts once Android and the web app are stable. Needs an Apple Developer account first (signing, the HealthKit capability, TestFlight).
-
-1. `src/apps/ios/` and an `ios` Vite mode (`vite.config.ts` `targetOf`), with `ios:sync` building it. Then a guard like Android's in `ios-harden.mjs`.
-2. CI back: `scripts/ci/ios.yml` to `.github/workflows/` ([dev-setup section 7](dev-setup.md#7-ios)).
-3. Signed builds and TestFlight. Apple Health on a real iPhone.
-4. App Attest for Claude, an iOS Google OAuth client, the database excluded from iCloud backup.
-5. A backup and a sync from the Android phone arrive intact on the iPhone.
+Planned on 28 Oct 2026 for once Android and the web app were stable; it never started (no Apple Developer account, never on a device). Its scripts, workflow, `@capacitor/ios` and the Apple Health source were removed on 29 Dec 2026 ([dev-setup section 7](dev-setup.md#7-ios)); git history up to `v2.10.2` has them. Starting again would need: `src/apps/ios/` and an `ios` Vite mode, the iOS scripts and CI workflow back, signing and TestFlight, an iOS Google OAuth client, the database excluded from iCloud backup, and a check that an Android backup and sync arrive intact.
 
 ## Rules for every release
 

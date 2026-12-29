@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { lastBackupSaved } from "../../domain/backup/backup";
 import { backupIsDue, getBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
-import { chatAvailable } from "../../domain/chat/mode";
 import { loadTargets, type DailyTargets } from "../../domain/me/targets";
 import { loadIdentity, loadProfile } from "../../domain/settings/profile";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
@@ -10,7 +9,7 @@ import type { SecretStore } from "../../domain/settings/secrets";
 import { garminConnection } from "../../domain/sync/garminConnect";
 import { fmtDay, today } from "../../ui/common";
 
-export const PLATFORM: Record<string, string> = { android: "Android", ios: "iOS", web: "Browser" };
+export const PLATFORM: Record<string, string> = { android: "Android", web: "Browser" };
 
 /** Where each settings page stands, in a few words, for the menu rows and the wide overview. */
 interface SettingsSummary {
@@ -23,7 +22,6 @@ interface SettingsSummary {
   /** Every daily target (the overview's Profile card lists them). */
   targets: DailyTargets;
   garmin: "connected" | "not_connected" | "needs_attention";
-  chatOn: boolean;
   lastBackupMs: number | null;
   backupFrequency: BackupFrequency;
   schema: number | null;
@@ -38,14 +36,13 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
       loadIdentity(db),
       loadTargets(db, today()),
       garminConnection(db, secrets).catch(() => null),
-      chatAvailable(secrets).catch(() => false),
       lastBackupSaved(db),
       db.all<{ user_version: number }>("PRAGMA user_version"),
       dataInventory(db),
       getBackupFrequency(db),
       loadProfile(db),
       db.all<{ day: string }>("SELECT MAX(local_day) AS day FROM day_notes WHERE deleted_at IS NULL AND (mood IS NOT NULL OR energy IS NOT NULL)"),
-    ]).then(([who, targets, garmin, chatOn, backup, v, inventory, backupFrequency, profile, check]) => {
+    ]).then(([who, targets, garmin, backup, v, inventory, backupFrequency, profile, check]) => {
       if (!live) return;
       setS({
         name: who.name,
@@ -55,7 +52,6 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
         calorieTarget: targets.kcal,
         targets,
         garmin: garmin?.status ?? "not_connected",
-        chatOn,
         lastBackupMs: backup,
         backupFrequency,
         schema: Number(v[0]?.user_version ?? 0) || null,

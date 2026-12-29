@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { addDays } from "../../core/tz";
 import {
@@ -202,19 +202,10 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
                 {emptyFrom ? `The plan runs out ${runsOut(emptyFrom.day)} ${emptyFrom.meal}. ` : ""}
                 {cookNext.portions} portions
               </span>
-              <div className="v-btns">
-                <button type="button" className="v-btn" onClick={() => addCookNext(cookNext)}>
-                  Add to shopping
-                </button>
-                <button type="button" className="v-btn-2" onClick={onRecipes}>
-                  Recipes
-                </button>
-              </div>
+              <CookNextButtons onAdd={() => addCookNext(cookNext)} onRecipes={onRecipes} />
             </>
           ) : (
-            <button type="button" className="v-btn" onClick={onRecipes}>
-              Add a recipe
-            </button>
+            <CookNextButtons onRecipes={onRecipes} />
           )}
         </DeskCard>
         <DeskCard title={shop?.name ?? "Shopping"} note={shop ? `${shop.items.filter((x) => !x.checked).length} to buy` : undefined}>
@@ -412,28 +403,19 @@ export function ReadyView({ db, version, onChanged, onRecipes, onShopping, desk 
                       {cookNext.name}
                       {emptyFrom ? <span className="v-muted"> · the plan runs out {dayWord(emptyFrom.day, now).toLowerCase()}</span> : null}
                     </p>
-                    <div className="v-btns" style={{ marginTop: 0 }}>
-                      <button
-                        type="button"
-                        className="v-btn"
-                        onClick={() =>
-                          void act("Added to a shopping list", async () => {
-                            await addRecipeAsList(db, cookNext.id);
-                            return null;
-                          }).then(onShopping)
-                        }
-                      >
-                        Add to shopping
-                      </button>
-                      <button type="button" className="v-btn-2" onClick={onRecipes}>
-                        Recipes
-                      </button>
-                    </div>
+                    <CookNextButtons
+                      style={{ marginTop: 0 }}
+                      onAdd={() =>
+                        void act("Added to a shopping list", async () => {
+                          await addRecipeAsList(db, cookNext.id);
+                          return null;
+                        }).then(onShopping)
+                      }
+                      onRecipes={onRecipes}
+                    />
                   </>
                 ) : (
-                  <button type="button" className="v-btn" onClick={onRecipes}>
-                    Add a recipe
-                  </button>
+                  <CookNextButtons onRecipes={onRecipes} />
                 )}
               </section>
             </div>
@@ -660,5 +642,25 @@ function PortionSheet({
         </div>
       )}
     </Sheet>
+  );
+}
+
+/** Cook next's actions: put the recipe on a shopping list or open Recipes; with nothing to cook, add a recipe. */
+function CookNextButtons({ onAdd, onRecipes, style }: { onAdd?: () => void; onRecipes: () => void; style?: CSSProperties }) {
+  if (!onAdd)
+    return (
+      <button type="button" className="v-btn" onClick={onRecipes}>
+        Add a recipe
+      </button>
+    );
+  return (
+    <div className="v-btns" style={style}>
+      <button type="button" className="v-btn" onClick={onAdd}>
+        Add to shopping
+      </button>
+      <button type="button" className="v-btn-2" onClick={onRecipes}>
+        Recipes
+      </button>
+    </div>
   );
 }

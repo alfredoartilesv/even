@@ -20,28 +20,12 @@ export interface FrameAccount {
   signOut: () => Promise<void>;
 }
 
-/** What a quick Add offers (the phone's Add button): each tile logs in place, with a link to its section. */
-export interface AddActions {
-  food: () => void;
-  drink: () => void;
-  checkIn: () => void;
-  weight: () => void;
-  /** The form each tile opens inside the sheet (screens/add/QuickLog.tsx); its link to the section closes the sheet. */
-  here: Record<"food" | "drink" | "checkIn" | "weight", ReactNode>;
-  /** Only while Coach is on; off, its tile is greyed out. */
-  coach?: () => void;
-  /** The quick add (type what you ate, drank or weighed) at the top of the sheet; its Done closes it (ui/layout SheetClose). */
-  quick: ReactNode;
-}
-
 /** What the shell gives a target's navigation: the open section, a way to change it, and the page. */
 export interface FrameProps {
   tab: Tab;
   onTab: (tab: Tab) => void;
-  /** The sections to offer, in order (visibleTabs): Coach is left out while it is off. */
+  /** The sections to offer, in order. */
   tabs: TabItem[];
-  /** The phone's Add button; a wide screen logs from each section instead. */
-  add: AddActions;
   /** Null when this device is not connected to an account. */
   account: FrameAccount | null;
   /** The page (<main className="shell">), placed by the frame beside or above its navigation. */
@@ -63,11 +47,4 @@ export interface Target {
    * (thumb reach on the phone) with an Add button, the web app a dark side menu that docks on a wide screen.
    */
   Frame: ComponentType<FrameProps>;
-  /**
-   * The navigation lists every section, Activity and Journal included (the web's side menu), so
-   * You does not repeat them. Android's tab bar has no room for them and You keeps them.
-   */
-  navListsAll?: boolean;
-  /** The frame has a tab bar (Android), so You > About offers which section takes its fourth button (ui/tabSlot.ts). */
-  tabBar?: boolean;
 }

@@ -181,12 +181,6 @@ body.nav-open {
   .app-frame .shell.wide:has(.today) {
     max-width: none;
   }
-  .app-frame .quick-action {
-    flex-direction: row;
-    justify-content: center;
-    padding: 0.85rem 0.5rem;
-    font-size: 0.9rem;
-  }
 }
 
 /* The account and Sign out, at the foot of the menu. */
@@ -231,23 +225,7 @@ body.nav-open {
 body:has(.app-frame) {
   background: var(--area-wash, var(--bg));
 }
-.app-frame :is(.card, .viz-tile, figure.viz, .macro-tile, .meter-card, .quick-action) {
-  border-color: transparent;
-  background-color: var(--glass);
-  box-shadow: var(--lift);
-}
-.app-frame :is(.viz-tile, figure.viz, .quick-action, .card) {
-  transition:
-    transform var(--normal) var(--ease),
-    box-shadow var(--normal) var(--ease),
-    background-color var(--fast);
-}
-@media (hover: hover) {
-  .app-frame :is(.viz-tile, .quick-action):hover {
-    transform: translateY(-2px);
-    box-shadow: var(--lift-hover);
-  }
-}
+
 /*
  * The one bold element: the menu is deep ink green with white text, each section with a filled
  * icon tile in its own colour (its item's data-area), the open row a lighter panel.
@@ -320,40 +298,6 @@ body:has(.app-frame) {
   color: var(--on-nav);
 }
 
-/* Quick actions: each with its own tint, the icon filling in under the mouse; pills once they sit in a row. */
-.app-frame .quick-action {
-  font-weight: 500;
-}
-@media (min-width: 48rem) {
-  .app-frame .quick-action {
-    border-radius: var(--radius-pill);
-  }
-}
-.app-frame .quick-action:nth-child(1) {
-  --tint: var(--series-2);
-}
-.app-frame .quick-action:nth-child(2) {
-  --tint: var(--series-1);
-}
-.app-frame .quick-action:nth-child(3) {
-  --tint: var(--series-7);
-}
-.app-frame .quick-icon {
-  background: color-mix(in srgb, var(--tint, var(--accent)) 18%, transparent);
-  color: var(--tint, var(--accent));
-  transition:
-    background-color var(--normal) var(--ease),
-    color var(--normal) var(--ease),
-    transform var(--normal) var(--ease);
-}
-@media (hover: hover) {
-  .app-frame .quick-action:hover .quick-icon {
-    background: var(--tint, var(--accent));
-    color: var(--on-accent);
-    transform: rotate(-8deg) scale(1.06);
-  }
-}
-
 /* Day / Week / Month as a pill, the chosen one sliding its color in. */
 .app-frame .segmented {
   border-color: transparent;
@@ -400,14 +344,8 @@ body:has(.app-frame) {
 
 @media (prefers-reduced-motion: reduce) {
   .sidenav,
-  .app-frame,
-  .app-frame :is(.viz-tile, figure.viz, .quick-action, .card, .quick-icon, .segmented button) {
+  .app-frame {
     transition: none;
-  }
-
-  .app-frame :is(.viz-tile, .quick-action):hover,
-  .app-frame .quick-action:hover .quick-icon {
-    transform: none;
   }
 }
 
@@ -504,43 +442,6 @@ body:has(.app-frame) {
     align-items: stretch;
   }
 
-  .app-frame ol.plan-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0.6rem;
-  }
-  .app-frame .plan-day {
-    flex-direction: column;
-    gap: 0.4rem;
-    padding: 0.6rem;
-    min-height: 8rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-  .app-frame .plan-day.today {
-    border-color: var(--accent);
-  }
-  .app-frame .plan-date {
-    width: auto;
-    flex-direction: row;
-    gap: 0.35rem;
-    padding: 0;
-    align-items: baseline;
-  }
-  .app-frame .plan-day.today .plan-date {
-    background: none;
-    color: var(--accent);
-  }
-  .app-frame .plan-meal {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 0.45rem 0.55rem;
-  }
-  /* A gap of several days spreads over their columns. */
-  .app-frame .plan-day.gap {
-    grid-column: span var(--gap-days, 1);
-  }
   .app-frame .goal-ideas {
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
@@ -642,18 +543,6 @@ body:has(.app-frame) {
   border-radius: 50%;
   background: var(--accent);
   vertical-align: middle;
-}
-
-/* Coach while it is off: in its place, grey and not clickable (shell/tabs.ts visibleTabs). */
-.app-frame .sidenav-item:disabled,
-.sidenav-item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  background: transparent;
-}
-.app-frame .sidenav-item:disabled .sidenav-tile,
-.sidenav-item:disabled .sidenav-tile {
-  filter: grayscale(1);
 }
 
 /* About, wide: where the data goes as four short columns across the full width. */

@@ -29,10 +29,6 @@ interface Props {
   db: SqlDriver;
   secrets: SecretStore;
   isNative: boolean;
-  /** The target's navigation already lists every section (the web), so the menu leaves out the links to them. */
-  navListsAll?: boolean;
-  /** The target has a tab bar (Android): About offers the choice of its fourth button. */
-  tabBar?: boolean;
   /** Bumped when data changes, so the menu shows a new profile picture. */
   version: number;
   /** The open page, or null for the menu. Owned by the app shell, so other tabs can open a page (Edit profile, Connect Claude). */
@@ -51,8 +47,6 @@ interface Props {
   onBack?: () => void;
   /** The goals as You > Targets (MeScreen with only its goals). */
   targets: ReactNode;
-  /** You > Connections' Coach switch changed: the shell shows or hides Coach. */
-  onCoach: () => void;
 }
 
 export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouLink>[] }[] = [
@@ -100,24 +94,7 @@ const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "feel";
  * missing backup gets a nudge. A phone shows the menu or one page; a wide screen keeps the menu on
  * the left, with the open page, or an overview of them all, beside it.
  */
-export function SettingsScreen({
-  db,
-  secrets,
-  isNative,
-  navListsAll: _navListsAll = false,
-  tabBar = false,
-  version,
-  page,
-  onPage,
-  onChanged,
-  onSync,
-  session,
-  onSession,
-  onLink,
-  targets,
-  onCoach,
-  onBack,
-}: Props) {
+export function SettingsScreen({ db, secrets, isNative, version, page, onPage, onChanged, onSync, session, onSession, onLink, targets, onBack }: Props) {
   const summary = useSettingsSummary(db, secrets, version);
   const [admin, setAdmin] = useState(false);
 
@@ -295,7 +272,6 @@ export function SettingsScreen({
         onConnected={() => void onSync()}
         onSync={onSync}
         onOpenSync={() => onPage("sync")}
-        onCoach={onCoach}
         version={version}
       />
     ) : page === "privacy" ? (
@@ -305,7 +281,7 @@ export function SettingsScreen({
     ) : page === "admin" ? (
       admin && session && <AdminSettings session={session} />
     ) : (
-      <AboutSettings db={db} onPrivacy={() => onPage("privacy")} tabBar={tabBar} />
+      <AboutSettings db={db} onPrivacy={() => onPage("privacy")} />
     );
   }
 }

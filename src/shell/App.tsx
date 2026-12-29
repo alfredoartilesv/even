@@ -16,22 +16,19 @@ import {
   MeHome,
   MeScreen,
   preloadScreens,
-  QuickAdd,
   SettingsScreen,
   TargetsPage,
   TodayScreen,
   forgetTodayView,
 } from "./screens";
 import { NoticeProvider } from "../ui/kit";
-import type { AddActions, Target } from "./target";
+import type { Target } from "./target";
 import { disconnect, loadSession, sessionApi, type SyncSession } from "../domain/cloudsync/session";
 import { today } from "../ui/common";
 import { loadGarminKey, removeLegacySecrets } from "../domain/settings/secrets";
 import { secretStore } from "../platform/secureStore";
 import { GARMIN_SOURCE, GarminApi, GarminSource } from "../domain/sync/garmin";
 import { combineSyncs, lastSync, runSync, type LastSync } from "../domain/sync/runSync";
-import { APPLE_HEALTH_SOURCE, AppleHealthSource, appleHealthEnabled } from "../domain/sync/appleHealth";
-import { appleHealthSupported, healthStore } from "../platform/health";
 import { refreshSyncReminder, RESYNC_ON_RESUME_MS } from "../domain/sync/reminder";
 import { NotificationBell, SyncButton } from "../screens/sync/SyncStatus";
 import { notifier } from "../platform/notifications";
@@ -40,7 +37,7 @@ import { createLogger, recentLogs } from "../core/log";
 import { throttle } from "../core/throttle";
 import { persistLogs } from "../domain/logs/store";
 import { DEFAULT_LOG_LEVEL } from "./logging";
-import { visibleTabs, type Tab } from "./tabs";
+import { TABS, type Tab } from "./tabs";
 import { loadIdentity } from "../domain/settings/profile";
 import { needsFirstRun } from "../domain/settings/onboarding";
 import { PullToRefresh } from "../ui/PullToRefresh";
@@ -141,13 +138,12 @@ export function App({ target }: { target: Target }) {
   const refreshStatus = useCallback(async () => {
     if (!db) return;
     const garmin = Boolean(await loadGarminKey(secretStore));
-    const apple = appleHealthSupported && (await appleHealthEnabled(db));
     const connected = sessionRef.current;
     const cloud = connected ? await (await import("../domain/cloudsync/syncNow")).cloudSyncStatus(db) : null;
-    setConfigured(garmin || apple || Boolean(connected));
-    setStatus(combineSyncs([garmin ? await lastSync(db, GARMIN_SOURCE) : null, apple ? await lastSync(db, APPLE_HEALTH_SOURCE) : null, cloud]));
+    setConfigured(garmin || Boolean(connected));
+    setStatus(combineSyncs([garmin ? await lastSync(db, GARMIN_SOURCE) : null, cloud]));
     setNow(Date.now());
-    // The reminder is about the Garmin key expiring; Apple Health has no key.
+    // The reminder is about the Garmin key expiring.
     await refreshSyncReminder(db, notifier, { configured: garmin, source: GARMIN_SOURCE });
   }, [db]);
 
@@ -185,10 +181,9 @@ export function App({ target }: { target: Target }) {
     if (!db) return;
     const cloud = sessionRef.current;
     const apiKey = await loadGarminKey(secretStore);
-    const apple = appleHealthSupported && (await appleHealthEnabled(db));
-    setConfigured(Boolean(apiKey) || apple || Boolean(cloud));
+    setConfigured(Boolean(apiKey) || Boolean(cloud));
     if (!apiKey) log.info("sync skipped: Garmin not configured");
-    if (!apiKey && !apple && !cloud) return;
+    if (!apiKey && !cloud) return;
     setSyncing(true);
     const fetchFn = deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 60_000 });
     try {
@@ -201,7 +196,6 @@ export function App({ target }: { target: Target }) {
         const api = new GarminApi({ apiKey, fetch: garminFetch(cloud, { connectTimeoutMs: 15_000, readTimeoutMs: 30_000 }) });
         if ((await runSync(db, new GarminSource({ api }))).samplesWritten > 0) show();
       }
-      if (apple && (await runSync(db, new AppleHealthSource({ store: healthStore }))).samplesWritten > 0) show();
       // Last, so what Garmin just brought in goes up in the same sync. A failure is kept for Settings > Sync.
       if (cloud && cloudSync) {
         await cloudSync.syncNow(db, cloud, { fetchFn, today: today(), onProgress: show }).catch((err) => log.warn("cloud sync failed", { err }));
@@ -276,7 +270,7 @@ export function App({ target }: { target: Target }) {
     };
   }, [db, session, inTurn, show]);
 
-  // Sync on open, so the latest day (Garmin, Apple Health) is there when the app is.
+  // Sync on open, so the latest day from Garmin is there when the app is.
   useEffect(() => {
     if (!db || session === undefined || autoSynced.current) return;
     autoSynced.current = true;
@@ -379,22 +373,12 @@ export function App({ target }: { target: Target }) {
   // Changes with every screen, so the new one animates in.
   const screenKey = tab === "you" ? `you|${settingsPage}` : tab === "prep" ? `prep|${mealPrepView}` : tab;
   const { Frame } = target;
-  // 2.0 has no Add button: each section adds in place. The frame still takes the shape.
-  const add: AddActions = {
-    food: () => go("food"),
-    drink: () => go("food"),
-    checkIn: () => go("feel"),
-    weight: () => go("me"),
-    here: { food: null, drink: null, checkIn: null, weight: null },
-    quick: <QuickAdd db={ready} version={version} onChanged={changed} />,
-  };
 
   return (
     <NoticeProvider>
       <Frame
         tab={tab}
-        tabs={visibleTabs()}
-        add={add}
+        tabs={TABS}
         account={session ? { email: session.email, name: who.name, photo: who.photo, signOut: () => signOut(session) } : null}
         onTab={(t) => {
           if (t === "you") setSettingsPage(null);
@@ -448,8 +432,6 @@ export function App({ target }: { target: Target }) {
                     db={ready}
                     secrets={secretStore}
                     isNative={isNative}
-                    navListsAll={target.navListsAll}
-                    tabBar={target.tabBar}
                     version={version}
                     page={settingsPage}
                     onPage={setSettingsPage}
@@ -463,7 +445,6 @@ export function App({ target }: { target: Target }) {
                     session={session ?? null}
                     onSession={connect}
                     onLink={(to) => go(to)}
-                    onCoach={changed}
                     targets={
                       <TargetsPage
                         db={ready}

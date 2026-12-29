@@ -10,7 +10,7 @@ const COLUMNS = 15;
 /**
  * Rows per INSERT: one bridge call per row made a 40,000-reading Garmin export take minutes on the
  * phone. 400 x 15 = 6,000 parameters, under the 32,766 SQLite allows since 3.32 (the app's
- * SQLCipher 4 builds on a newer SQLite on Android and iOS).
+ * SQLCipher 4 builds on a newer SQLite on Android).
  */
 export const ROWS_PER_INSERT = 400;
 

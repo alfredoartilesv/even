@@ -10,8 +10,8 @@ import { backUpToAccount, listAccountBackups, restoreFromAccount } from "../../d
 import type { SyncSession } from "../../domain/cloudsync/session";
 import type { BackupInfo } from "../../core/syncWire";
 import { deviceFetch } from "../../platform/device";
-import { ALL_SCOPES, consentStatus, CONSENT_TEXT, recordConsent, type ConsentScope } from "../../domain/chat/consent";
-import { listDisclosures, type Disclosure } from "../../domain/chat/store";
+import { ALL_SCOPES, consentStatus, CONSENT_TEXT, recordConsent, type ConsentScope } from "../../domain/claude/consent";
+import { listDisclosures, type Disclosure } from "../../domain/claude/store";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, nextBackupDue, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadBackupPassword, saveBackupPassword, type SecretStore } from "../../domain/settings/secrets";
@@ -21,13 +21,11 @@ const SCOPE_TITLE: Record<ConsentScope, string> = {
   "claude.aggregates": "Questions and summaries",
   "claude.raw_series": "Detailed records",
   "claude.notes": "Your notes",
-  "claude.photos": "Photos",
-  "claude.files": "Files",
 };
 
 const CLASS_WORD: Record<Disclosure["dataClass"], string> = { aggregate: "summary", raw: "detailed", note: "notes", photo: "photo", file: "file" };
 const SHOWN = 5;
-/** The chat's opening snapshot names the tools it ran (domain/chat/context.ts); these say what each one is. */
+/** The chat's opening snapshot names the tools it ran (domain/claude/context.ts); these say what each one is. */
 const SNAPSHOT_PART: Record<string, string> = {
   list_metrics: "metric list",
   get_profile: "profile",

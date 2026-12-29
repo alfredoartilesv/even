@@ -5,7 +5,7 @@ export { memorySecretStore, type SecretStore } from "../../core/secretStore";
 
 /**
  * Secrets: the Garmin personal API key and the Claude API key.
- * On the phone they live in the Android Keystore / iOS Keychain via
+ * On the phone they live in the Android Keystore via
  * @aparajita/capacitor-secure-storage (src/platform/secureStore.ts). They are never
  * written to SQLite, so they are never in a backup file either.
  */
@@ -44,20 +44,6 @@ export async function clearGarminKey(store: SecretStore): Promise<void> {
 
 export async function loadClaudeKey(store: SecretStore): Promise<string | null> {
   return (await store.get(SECRET_KEYS.claudeKey))?.trim() || null;
-}
-
-/** Trimmed key if it has the shape of an Anthropic API key; throws a message safe to show otherwise. */
-export function normalizeClaudeKey(apiKey: string): string {
-  const k = apiKey.trim();
-  if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k)) throw new Error("That does not look like an Anthropic API key (it starts with sk-ant-)");
-  return k;
-}
-
-/** The user's own Anthropic API key. Shape check only: connectClaude (domain/chat/connect.ts) verifies it first. */
-export async function saveClaudeKey(store: SecretStore, apiKey: string): Promise<void> {
-  const k = normalizeClaudeKey(apiKey);
-  await store.set(SECRET_KEYS.claudeKey, k);
-  log.info("Claude API key saved");
 }
 
 export async function clearClaudeKey(store: SecretStore): Promise<void> {

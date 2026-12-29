@@ -4,12 +4,16 @@ import { garminFetch } from "../../platform/device";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { failed, MsgLine, type Msg } from "../../ui/common";
 import { ConnHead, SecretInput, type Status, Switch } from "../../ui/controls";
-import { claudeConnection, disconnectClaude, type ClaudeConnection, type ConnectionStatus } from "../../domain/chat/connect";
-import { appleHealthSupported, requestAppleHealthAccess } from "../../platform/health";
-import { APPLE_HEALTH_READ, APPLE_HEALTH_SOURCE, appleHealthEnabled, setAppleHealthEnabled } from "../../domain/sync/appleHealth";
+import { claudeConnection, disconnectClaude, type ClaudeConnection } from "../../domain/claude/connect";
 import { GARMIN_KEY_PAGE } from "../../domain/sync/garmin";
-import { lastSync, type LastSync } from "../../domain/sync/runSync";
-import { connectGarmin, disconnectGarmin, garminConnection, garminKeyVerifier, type GarminConnection } from "../../domain/sync/garminConnect";
+import {
+  connectGarmin,
+  disconnectGarmin,
+  garminConnection,
+  garminKeyVerifier,
+  type ConnectionStatus,
+  type GarminConnection,
+} from "../../domain/sync/garminConnect";
 import { reminderEnabled, setReminderEnabled } from "../../domain/sync/reminder";
 import type { SecretStore } from "../../domain/settings/secrets";
 import { ConnectorSettings } from "../cloudsync/ConnectorSettings";
@@ -28,29 +32,17 @@ interface Props {
   onSync: () => Promise<void>;
   /** You > Sync & devices, for the connector, which needs an account. */
   onOpenSync: () => void;
-  /** The Coach switch changed, so the shell shows or hides Coach. */
-  onCoach: () => void;
   version: number;
 }
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 
-/** Where the data comes from (Apple Health on the iPhone, the Garmin sync, the Garmin export) and where questions go (Claude: API key or connector). */
-export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, onCoach, version }: Props) {
+/** Where the data comes from (the Garmin sync, the Garmin export) and where questions go (Claude, through the connector). */
+export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, version }: Props) {
   return (
     <div className="settings-cards">
-      {appleHealthSupported && <AppleHealthCard db={db} onChanged={onChanged} />}
       <GarminSync db={db} secrets={secrets} isNative={isNative} session={session} onChanged={onChanged} onConnected={onConnected} />
-      <ClaudeCard
-        db={db}
-        secrets={secrets}
-        session={session}
-        onChanged={onChanged}
-        onSync={onSync}
-        onOpenSync={onOpenSync}
-        onCoach={onCoach}
-        version={version}
-      />
+      <ClaudeCard db={db} secrets={secrets} session={session} onChanged={onChanged} onSync={onSync} onOpenSync={onOpenSync} version={version} />
       <section className="card">
         <ConnHead
           name={isNative ? "Even on your computer" : "Pair your phone"}
@@ -65,88 +57,6 @@ export function ConnectionSettings({ db, secrets, isNative, session, onChanged, 
         />
       </section>
     </div>
-  );
-}
-
-/** Apple Health on the iPhone: read-only, nothing leaves the phone. Garmin wins for the same day (migration 0012). */
-function AppleHealthCard({ db, onChanged }: { db: SqlDriver; onChanged: () => void }) {
-  const [on, setOn] = useState(false);
-  const [sync, setSync] = useState<LastSync | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
-
-  const load = useCallback(async () => {
-    setOn(await appleHealthEnabled(db));
-    setSync(await lastSync(db, APPLE_HEALTH_SOURCE));
-  }, [db]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function connect() {
-    setBusy(true);
-    try {
-      if (!(await requestAppleHealthAccess(APPLE_HEALTH_READ))) {
-        setMsg({ kind: "error", text: "Apple Health is not available on this device." });
-        return;
-      }
-      await setAppleHealthEnabled(db, true);
-      setOn(true);
-      setMsg({ kind: "ok", text: "Connected. Use the sync button at the top of Today to bring in the last 30 days." });
-      onChanged();
-    } catch (err) {
-      setMsg(failed(err, "settings"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function disconnect() {
-    await setAppleHealthEnabled(db, false);
-    setOn(false);
-    setMsg({ kind: "ok", text: "Disconnected. Data already synced stays." });
-    onChanged();
-  }
-
-  const [tone, status]: [Status, string] = !on
-    ? ["info", "Not connected"]
-    : sync?.status === "error"
-      ? ["warning", "Last sync failed"]
-      : sync?.lastOkMs
-        ? ["good", `Synced ${ago(sync.lastOkMs)}`]
-        : ["info", "Not synced yet"];
-
-  return (
-    <section className="card">
-      <ConnHead name="Apple Health" tone={tone} status={status} note="Steps, sleep, heart rate, weight and workouts" />
-      <p className="muted small">
-        Steps, calories, heart rate, sleep, weight and workouts from the Health app, read-only. They are read on this iPhone and stay on it. Where Garmin has
-        the same day, Garmin's numbers are used. Last sync: {when(sync?.lastOkMs ?? null)}.
-      </p>
-      {on && sync?.warnings.length ? (
-        <p className="warning small">Not read last time: {sync.warnings.map((w) => w.split(":")[0]).join(", ")}. Allow them in the Health app.</p>
-      ) : null}
-      <div className="actions">
-        {on ? (
-          <button type="button" className="secondary" onClick={() => void disconnect()}>
-            Disconnect
-          </button>
-        ) : (
-          <button type="button" onClick={() => void connect()} disabled={busy}>
-            {busy ? "Asking…" : "Connect Apple Health"}
-          </button>
-        )}
-      </div>
-      <MsgLine msg={msg} />
-      <details className="more">
-        <summary className="small accent">Change what Even can read</summary>
-        <p className="muted small">
-          iOS asks only once. After that, choose what Even reads in the Health app: tap your picture, then Apps, then Even. iOS never tells an app what it was
-          refused, so a type you turned off just comes back empty.
-        </p>
-      </details>
-    </section>
   );
 }
 
@@ -198,7 +108,7 @@ const GARMIN_STEPS = [
   "Copy it and paste it here. The app checks it with Garmin before saving it in this device's secure storage.",
 ] as const;
 
-export function GarminSync({ db, secrets, isNative, session, onChanged, onConnected }: Omit<Props, "onSync" | "onOpenSync" | "onCoach" | "version">) {
+export function GarminSync({ db, secrets, isNative, session, onChanged, onConnected }: Omit<Props, "onSync" | "onOpenSync" | "version">) {
   const [conn, setConn] = useState<GarminConnection | null>(null);
   const [key, setKey] = useState("");
   const [remind, setRemind] = useState(true);
@@ -303,9 +213,8 @@ export function GarminSync({ db, secrets, isNative, session, onChanged, onConnec
 }
 
 /**
- * Claude, two ways that can both be on (domain/chat/mode.ts): the Chat tab on this device's own API
- * key, and the health connector for Claude's own apps on the owner's Claude plan (docs/users.md
- * section 10). Each has its own switch: the key shows the Chat tab, the connector its own consents.
+ * Claude, through the health connector for Claude's own apps on the owner's Claude plan (docs/users.md
+ * section 10). A key from the Coach chat before 2.0 may still be in the Keystore: the card offers to forget it.
  */
 function ClaudeCard({
   db,
@@ -322,7 +231,6 @@ function ClaudeCard({
   onChanged: () => void;
   onSync: () => Promise<void>;
   onOpenSync: () => void;
-  onCoach: () => void;
   version: number;
 }) {
   const [claude, setClaude] = useState<ClaudeConnection | null>(null);

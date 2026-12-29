@@ -4,7 +4,7 @@ Status as of 26 Oct 2026, phase 1, schema version 7. This document describes the
 
 ## 1. Repository layout
 
-The tree follows the three layers in [HLD section 3](HLD.md#3-components): UI, core logic and platform adapters. Everything below `apps/` is shared by every target (Android, the web app, iOS in a later phase: [phases.md](phases.md)); a target keeps only what is its own in `apps/<target>/`. A feature's logic lives in `domain/<name>/` and its screens in `screens/<name>/`, so a target can replace a screen without touching the logic, the schema or the backup format.
+The tree follows the three layers in [HLD section 3](HLD.md#3-components): UI, core logic and platform adapters. Everything below `apps/` is shared by every target (Android and the web app: [phases.md](phases.md)); a target keeps only what is its own in `apps/<target>/`. A feature's logic lives in `domain/<name>/` and its screens in `screens/<name>/`, so a target can replace a screen without touching the logic, the schema or the backup format.
 
 ```
 src/
@@ -21,7 +21,7 @@ src/
     App.tsx                        DB open, stored log level, auto sync (one at a time), tabs and the pages over the Dashboard; the target's gate if it has one
     screens.tsx                    every screen but the Dashboard, lazy; preloadScreens
     logging.ts                     default level (debug in dev, info built), uncaught-error hooks
-    Gallery.tsx, perfSeed.ts       UI kit gallery (dev only), perf build seed
+    perfSeed.ts                    perf build seed
   core/                            pure helpers, no app or platform imports
     log.ts                         createLogger, levels, sinks, redaction, recentLogs ring buffer
     health.ts                      health maths (BMR/TDEE, BMI, macros, alcohol, HR zones, series stats)
@@ -37,7 +37,7 @@ src/
   platform/                        the only code that imports Capacitor plugins at runtime
     openDatabase.ts                encryption secret, connection, migrate
     sqlite.ts                      SqlDriver on @capacitor-community/sqlite
-    secureStore.ts                 Keystore/Keychain SecretStore
+    secureStore.ts                 Keystore SecretStore
     nativeFetch.ts                 fetch look-alike over CapacitorHttp (request injected)
     device.ts                      isNative, nativeRequest, deviceFetch, shareText
     notifications.ts               Notifier on @capacitor/local-notifications (no-op in the browser)
@@ -48,11 +48,10 @@ src/
     buildInfo.ts                   APP_VERSION and BUILD_TIME (defined by vite.config.ts from package.json)
   ui/                              the UI kit: presentational components, plain props in, callbacks out (section 8b)
     common.tsx                     shared screen helpers: Msg, failed(), dates, TagChips
-    charts/                        LineChart, BarChart, CalendarHeatmap, StatTile, Sparkline, Meter, StackedBar; scale.ts (pure)
-    mealprep/                      StockSummary, DefrostTimeline, StockAlerts, BatchBar; timeline.ts (pure)
-    nutrition.tsx, controls.tsx    CalorieMeter, MacroSplit; RangePicker, Stepper, StatusBadge
+    charts/                        BarChart, StatTile, Sparkline, Meter, StackedBar, Ring, BalanceRing, MiniBars; scale.ts (pure)
+    controls.tsx                   ChipGroup, Stepper, StatusBadge, Switch, ScaleRating
     palette.css                    every color by role (light and dark), chart series, radii: the only place colors are defined
-    layout.tsx                     PageHeader, SubTabs, Segmented: the frame every screen uses
+    layout.tsx                     PageHeader, SectionHeader, Segmented, NavMenu: the frame every screen uses
     icons.tsx                      Icon: the app's line icons
     ui.css                         kit styles
   domain/<name>/                   shared by every target: logic and SQL per feature, no UI, no platform (runs in Node)
@@ -61,11 +60,11 @@ src/
     metrics/                       samples, catalog, queries
     dashboard/                     dashboard.ts (spans, per-day figures, totals and averages); DashboardScreen, ProfileButton
     sync/                          runSync, GarminApi + GarminSource, staleness and reminder, Source types
-    food/                          food log, saved meals, photos, calorie goal, suggestions, quick add; screens: FoodHome, AddFood
-    mealprep/                      recipes, batches, stock fold and defrost plan, shopping list, supermarket spending (spending.ts); screens: Stock, Recipes, Shopping, Spending
+    food/                          food log, saved meals, photos, calorie goal, suggestions; screens: FoodHome, AddFood
+    mealprep/                      recipes, batches, stock fold, the plan (plan.ts, planStore.ts), shopping list, supermarket spending (spending.ts); screens: Stock, Recipes, Shopping, Spending
     alcohol/                       drink types, drink log, totals in kcal and money, weight without alcohol; shown in Food > Drinks
     journal/                       journal.ts (inserts the chat uses), entries.ts (measurement kinds, add/list/delete/restore, per-day series, day notes saved in place); screens: JournalScreen
-    chat/                          engine (`npm run chat` only since 2.0), read tools, write tools (actions), consent, store, prompt, client, connect (a key the old Coach saved), model; no screen of its own
+    chat/                          the health connector's read tools, write and edit tools (actions, editActions), consent, the disclosure log (store), get_context (context, prompt), connect (a key the old Coach saved); no screen of its own
     backup/                        exportBackup, restoreBackup, BACKUP_TABLES
     settings/                      secrets, log level, profile (owner profile and estimates), data inventory; SettingsScreen with Profile, Connections, Privacy, Debug logs and About pages
     logs/                          LogsScreen (You > Debug logs), report.ts (Markdown report for Claude, pure)
@@ -75,7 +74,7 @@ server/                            the sync server (Hono, Postgres): app.ts (rou
                                    node.ts runs it in the `sync` container. What the function reaches imports `.js` files: Vercel loads it as plain ESM
 api/index.ts                       the same app as one Vercel function; vercel.json rewrites every API path to it with the path in `__path` (server/vercelPath.ts puts it back)
 tests/                             node:test suites, fixtures, fakes; setup.ts silences logs
-scripts/                           probe, PC sync, PC chat, Android and iOS hardening, screen captures, release checks
+scripts/                           probe, PC sync, Android hardening, screen captures, release checks
 docs/                              this documentation
 capacitor.config.json              app id, SQLite encryption settings
 ```
@@ -153,7 +152,7 @@ Implementations:
 
 The plugin's own version system is not used: with `version=1` and no `addUpgradeStatement`, it never touches `PRAGMA user_version`, so `migrate()` owns it.
 
-Config (`capacitor.config.json`): `androidIsEncryption: true`, `iosIsEncryption: true`, `iosKeychainPrefix: "app.health.personal"`, biometrics off.
+Config (`capacitor.config.json`): `androidIsEncryption: true`, biometrics off.
 
 ### 3.2 Capacitor driver (`src/platform/sqlite.ts`)
 
@@ -163,7 +162,6 @@ It depends only on `PluginConnection = Pick<SQLiteDBConnection, "execute" | "run
 |---|---|
 | `execute()` and `run()` wrap each call in their own transaction unless passed `false` | Always passes `transaction=false`. `exec("BEGIN" / "COMMIT" / "END" / "ROLLBACK" [TRANSACTION])` maps to `beginTransaction` / `commitTransaction` / `rollbackTransaction`, so callers control transactions as on any SQLite |
 | Android `execute()` splits the script on `";\n"`, strips `--` comments line by line, and runs each piece as a single statement | Normalises `\r\n` and `\r` to `\n` first. Without that, a CRLF file becomes one piece and only its first statement runs, with no error |
-| iOS `query()` may return a first row `{ ios_columns: [...] }` | Drops it |
 | `run()` has a `returnMode` | Passes `"no"` |
 
 Consequences for SQL written for this app: no semicolons inside comments in multi-statement scripts, no `--` inside string literals in migration files, and no triggers (the plugin's trigger handling is not tested).
@@ -233,14 +231,14 @@ Pure functions, no dependencies, shared by screens and (later) the chat tools. I
 |---|---|---|
 | Age | `ageOn(birthDay, day)` | whole years, birthday counts on the day |
 | Body | `bmi`, `bmiClass`, `healthyWeightRange` | kg/m², WHO adult classes 18.5 / 25 / 30, range = BMI 18.5 to 24.9 |
-| Energy | `bmr`, `tdee`, `calorieTarget`, `kgPerWeekFromBalance` | Mifflin-St Jeor; activity factors 1.2 / 1.375 / 1.55 / 1.725 / 1.9; 7700 kcal per kg; target rounded to 10 kcal and never below BMR (`floored` says so) |
-| Nutrition | `kcalFromMacros`, `macroSplit`, `proteinTarget` | Atwater 4 / 4 / 9 / 7 kcal per g (protein, carbs, fat, alcohol); protein default 1.6 g/kg |
+| Energy | `bmr`, `tdee`, `calorieTarget` | Mifflin-St Jeor; activity factors 1.2 / 1.375 / 1.55 / 1.725 / 1.9; 7700 kcal per kg; target rounded to 10 kcal and never below BMR (`floored` says so) |
+| Nutrition | `proteinTarget` | protein default 1.6 g/kg |
 | Alcohol | `alcoholGrams`, `standardDrinks`, `alcoholKcal` | ml x ABV / 100 x 0.789 (same as `daily_alcohol`); standard drink 10 g (ES, EU), 8 g (UK), 14 g (US); kcal = grams x 7 (alcohol only, so sugary drinks are undercounted) |
 | Weight | `weightWithoutKcal(kg, kcal)` | kg - kcal / 7700: the weight without those kcal if they were not made up for elsewhere (an upper bound) |
-| Heart rate | `maxHeartRate`, `heartRateZones` | Tanaka 208 - 0.7 x age; five zones 50 to 100 % in 10 % steps, of the heart rate reserve (Karvonen) when a resting rate is given |
-| Series | `mean`, `slopePerDay`, `rollingAverage`, `smoothed` | least squares over calendar days; trailing window by calendar days, gaps not counted as zero; exponential smoothing (alpha 0.1 default) |
+| Heart rate | `maxHeartRate` | Tanaka 208 - 0.7 x age |
+| Series | `mean`, `slopePerDay` | least squares over calendar days |
 
-The food log form uses `kcalFromMacros` to estimate kcal when only macros are typed, and Today uses `mean`. The chat tools use `slopePerDay`, `alcoholGrams` and the energy functions from here.
+Today uses `mean`. The connector's tools use `slopePerDay`, `alcoholGrams` and the energy functions from here.
 
 ## 4. Schema
 
@@ -323,7 +321,7 @@ Unique (source, device, metric, external_id). Indexes: (metric, start_ms), (metr
 
 Stock is never stored. `loadStock` reads live batches that still have portions (`portions` > eaten + discarded, in SQL) and `foldBatch` replays their moves: every portion starts in the fridge with eat-by `local_day + fridge_days`; freeze takes the fridge lot that goes off first and makes a freezer lot (best by `freeze day + freezer_days`); thaw takes the oldest freezer lot and makes a fridge lot ready at `at_ms + thaw_hours`, eat-by `thaw day + ceil(thaw_hours / 24) + fridge_days`; eat prefers lots already ready. `addMove` refuses more portions than the location holds; `undoMove` refuses when the remaining moves would overdraw (for example undoing a defrost whose portion was eaten). Eating writes a `food_entries` row (`meal = 'prep'`, macros x portions); undo and `deleteBatch` soft-delete it too. Deleting a recipe keeps its batches in stock.
 
-`planDefrost` simulates the next 7 days at the tuppers a day (one for each meal in `meal_prep.meals`; with a tag filter `meal_prep.portions_per_day.<tag>`; default 1, minus portions eaten today and minus that day's skips): each day eats from ready fridge lots by eat-by, and covers any gap from the freezer lot with the earliest best-by, advising to start the defrost `ceil(thaw_hours / 24)` days earlier (`late` when that day is past). It also reports days nothing covers and fridge portions that will pass eat-by uneaten. Skips (`skips.ts`, 9 Nov 2026): tuppers skipped by hand (`setDaySkips` from Plan, No skip / Skip 1 / Skip 2 up to the tuppers a day since 10 Nov 2026; `skipTupper` from Today's Next up, with Undo; today or later), and a meal the tuppers are for (`meal_prep.meals`, default lunch for one a day, lunch and dinner for two) logged that day as something other than a portion, which is eating out. A day skips the larger of the two, not their sum (`daySkipCount`, 10 Nov 2026): a skip by hand is a meal planned elsewhere, so logging that meal uses it up instead of dropping another tupper, and only meals out beyond the planned skips add to them. The rest move on a day, and Today's Next up has nothing to offer once today's tuppers are eaten or skipped. `stockAlerts` lists expired, due today/tomorrow, still defrosting and past-best-by freezer lots.
+The tupper plan before 2.0 (`planDefrost`, tupper skips in `skips.ts`, `meal_prep.meals` and `meal_prep.portions_per_day.*`) was removed on 29 Dec 2026: the 2.0 plan (`plan.ts`, `planStore.ts`, `meal_plan_slots`) had replaced it, and nothing read it any more. Old values of those settings stay in `app_settings`, unread.
 
 Shopping: `addShoppingItem` merges into an open (unchecked) item with the same name (case-insensitive) and unit, after folding g/kg and ml/cl/dl/l into g and ml. `addRecipesToShopping` adds each recipe's ingredients x batches in one transaction.
 
@@ -335,7 +333,7 @@ Shopping: `addShoppingItem` merges into an open (unchecked) item with the same n
 | `saved_meals` | `id`, `name`, `meal` (usual slot), `calories`, `protein_g`, `carbs_g`, `fat_g` (per serving), `notes`, `photo_id` FK | Same `meal` values as `food_entries` |
 | `food_entries` | + `saved_meal_id` FK | Index (saved_meal_id), live |
 
-Photos are only kept with saved meals: logging with a photo bookmarks the meal. Use counts and "last eaten" are not stored, they come from the entries linked by `saved_meal_id`. `saveEntryAsMeal` also links earlier live entries with the same name (case-insensitive) that have no live saved meal. Deleting a saved meal soft-deletes it and its photo; its entries stay in the history, without a photo. Replacing a photo soft-deletes the old one.
+Photos are only kept with saved meals: logging with a photo bookmarks the meal. Use counts and "last eaten" are not stored, they come from the entries linked by `saved_meal_id`. Deleting a saved meal soft-deletes it and its photo; its entries stay in the history, without a photo. Replacing a photo soft-deletes the old one.
 
 The daily calorie target is a `goals` row (`target_kind = 'food'`, `metric = 'calories'`, `comparator = '<='`, `period = 'day'`, unit kcal). `setCalorieGoal` keeps one live row: a change on a later day sets `end_day` on the old one before soft-deleting it, a change on the same day replaces it.
 
@@ -383,7 +381,7 @@ Code: `src/domain/account/account.ts` (pure) and `service.ts`, platform wrapper 
 
 ### 4.4 Settings
 
-**`app_settings`**: PK `key`; `value`, `updated_at`. Keys in use: `device_id` (UUIDv7 of this install, never restored from a backup), `sync.reminder` (`off` turns the 3-day reminder off; anything else, or unset, is on), `log.level`, `currency`, `meal_prep.portions_per_day.<tag|all>`, `meal_prep.meals` (JSON list of breakfast, lunch, dinner), `meal_prep.skips` (JSON day to tuppers skipped by hand, days past a month dropped on write). Like the tuppers a day, these stay on the device (cloud sync carries only the profile).
+**`app_settings`**: PK `key`; `value`, `updated_at`. Keys in use: `device_id` (UUIDv7 of this install, never restored from a backup), `sync.reminder` (`off` turns the 3-day reminder off; anything else, or unset, is on), `log.level`, `currency`, `meal_prep.portions_per_day.<tag|all>`, `meal_prep.meals` (JSON list of breakfast, lunch, dinner), `meal_prep.skips` (JSON day to tuppers skipped by hand, days past a month dropped on write). Like the tuppers a day, these stay on the device (cloud sync carries only the profile). Since 29 Dec 2026 nothing reads `meal_prep.portions_per_day.*`, `meal_prep.meals` or `meal_prep.skips` (the tupper plan before 2.0); old values stay.
 
 ### 4.5 Views
 
@@ -513,13 +511,13 @@ If samples were written but a later step failed, the next run rewrites them in p
 
 ### 8.0 UI v2: the handoff boards (8 Nov 2026)
 
-The UI follows the owner's design handoff (the Even boards, wide and phone, light; dark is derived). It replaces the screen descriptions further down where they differ: those stay as the record of what each screen does, and the functions they list are kept.
+The UI follows the owner's design handoff (the Even boards, wide and phone, light; dark is derived). It replaces the screen descriptions further down where they differ: those stay as the record of what each screen did. Since 29 Dec 2026 the functions only those older screens used are gone (the defrost plan and tupper skips, `LineChart`, `CalendarHeatmap`, `MacroSplit`, `CalorieMeter`, `MenuList`, `SubTabs`, `QuickActions`, `RangePicker`, the meal prep stock components).
 
 - **Sections** (`shell/tabs.ts`): Today, Food and drinks, Meal prep, Activity, Journal, Coach, You. Android's tab bar shows Today, Food, an Add button, a fourth button and Coach. The fourth button is Activity or Meal prep: the owner picks it in You > About ("Tab bar", `ui/tabSlot.ts`, `localStorage` `even.tabSlot`, per device; Activity by default, 6 Dec 2026), and `visibleTabs(coach, slot)` sets it. The section it leaves out opens from You, with Journal; You itself opens from the picture on Today. The web's side menu (`apps/web/SideNav.tsx`) shows them all on the dark green `--nav-ink`, with You at its foot (signed in, You shows the profile's name and picture with the account's email under it, and Sign out under that). While Coach is switched off (`domain/chat/mode.ts`) or has no key it stays in its place, greyed out and not clickable, with a hint to add the key (the owner's choice, 9 Nov 2026); so does the Add sheet's Tell Coach tile.
 - **Colour per section**: `data-area` on the body, the page and each menu item; `src/ui/areas.css` maps it to `--accent`, `--accent-soft`, `--area-deep`, `--area-wash` and `--area-line` from the palette's `--area-<id>*` tokens. The page sits on its section's wash. Text on a wash or a soft fill uses `--area-deep` (paprika and greens fall under 4.5:1 there); on a white card the area colour itself.
 - **Theme**: System, Light or Dark in You > About (`ui/theme.ts`, `data-theme` on `<html>`, `localStorage` `even.theme`, a display choice, no data). The palette's dark block applies under `:root:not([data-theme="light"])` and `:root[data-theme="dark"]`.
 - **Start-up**: no loading screen (15 Nov 2026: an empty page until Today is ready; a card if the data cannot be opened), first-run Setup on the phone (`domain/settings/onboarding.ts`: Garmin key, account, first targets), the web's Connect gate (log in or sign up, with the pairing QR). Unlock is deferred.
-- **Quick add** (`screens/add/QuickAdd.tsx`, `domain/food/quickAdd.ts`): a line of text ("2 eggs and toast", "beer 33cl") parsed on the device into food and drink entries, logged at once with Undo. No weight: the owner wants a weigh-in kept apart from food (8 Nov 2026); it has its own row on Today and its form in Journal. A part it does not know is logged by name, with the kcal the owner types beside it; Coach can estimate it instead, as a draft, only when the owner taps that. Nothing is sent anywhere. On Today and in the phone's Add sheet. Under it in the sheet, each tile (Food, Drink, Check-in, Weight) opens its form in place (`screens/add/QuickLog.tsx`, 9 Nov 2026): the usual foods and favourite drinks log in one tap, something new by name and kcal, mood and energy, a weigh-in in kg; each with Undo and a link to the full form.
+- **Quick add** (removed 29 Dec 2026): a line of text parsed on the device into food and drinks, in the Add sheet of 1.x. Since 2.0 the frames had no Add button, so it was never shown, and it went with the frame's `add`, `navListsAll` and `tabBar` props and the Coach-off greyed tabs.
 - **Today** (`DashboardScreen`): "Hi, <first name>" as the title on every day (the owner's choice), the day or period on the line under it with ‹ › and a Today pill to come back, on every screen; on a wide screen two columns, the sync symbol (spins while it syncs, amber when stale; kept from before at the owner's wish), Day / Week / Month, Hide or Ask Coach (the Coach rail beside Today on a wide screen); quick add; the calorie balance ring with protein, carbs and fat as three thinner rings around it (each fills toward its target and closes in the warning color past it; 14 Nov 2026) and their grams against the targets under it, and under them eaten, burned (resting plus active from the watch, "so far" today) and the deficit or excess vs burned between them (6 Dec 2026: "Deficit vs burned" or "Excess vs burned"; the ring's caption reads "kcal left of <target>"); *Next up* from the meal prep plan (Eat 1 portion, Undo; Skip this tupper, Undo); recovery as one card, Sleep, Body Battery and Resting HR in three centered columns with faint lines between them (14 Nov 2026); until the first meal of the day is logged it leads the page as the *Last night* card (`Recovery`, `lead`, 6 Dec 2026): one sentence on the three against the 7-day average, then the same tiles; then two big buttons side by side with no card around them (`TodayActions`, 15 Nov 2026; on a wide screen in the right column under recovery), also on week and month: *Check in* (or *Edit check-in*) in the journal's colors with the day's state (not yet, or its mood and energy; a week or month: notes and mood), opening that day's check-in, and *Activities* in the activity colors with the workouts (and a day's steps), opening Activity; *Coach noticed* (Coach on only); pinned charts in the order they were pinned (`today.pinned_charts`, the rest after them under *All N*; the head is one line on every screen, "Charts" with the period beside it and the short All / Pinned toggle, 15 Nov 2026), over the last 7 days (a rolling week, so a Monday shows seven days; Activity's tiles too: `spanRange("last7")`). A day has no steps chart of its own (Steps is one of the charts) and does not offer *Energy balance*, which *Eaten vs burned* hour by hour would repeat (15 Nov 2026). On a day, one of the charts (pinned by default, offered on a day only, 15 Nov 2026), *Eaten vs burned*: hour by hour (`intradayEnergy`), eaten climbing at each meal and drink's time, burned from what each sync left, else the watch's day total from midnight, up to now on the current day (14 Nov 2026); the Personal API gives no hourly burn (its epoch and chart endpoints answer 404), so each workout's calories climb over its own start and length and the rest of the burn is spread over the other minutes (`burnedLine`, 25 Dec 2026). Under the charts, last on the page, *So far* (*That day* on a past day: meals and drinks; the weight is in Journal; 15 Nov 2026). Week and month: *Daily averages* as one card, two by two with faint lines between (calories, protein, steps, sleep; each with small bars, one a day (`MiniBars`), in its own color: the target as a dashed line (8 h for sleep, which has no target), days past the calorie limit in the warning color, today at full strength, day letters on a week; "met" past a goal; 15 Nov 2026), the calories-each-day chart with the picked day's calories, protein, steps and workouts under it in the same card (15 Nov 2026; picking a bar by tap shows no hover tooltip, only its value on top and the day under the chart), then Check in and Activities. A week is the seven days up to the day picked (`spanRange("week")`, ‹ › move by seven days), not Monday to Sunday: on a Monday that week held one day (9 Nov 2026). A month is the 30 days up to the day picked (`spanRange("month")`, ‹ › move by 30 days), not the calendar month (14 Nov 2026). The ‹ date › row keeps one width for every period, the date centered between the arrows (centered on its own row on a phone, with the way back as a round calendar button at the end of the row, so opening a past day moves nothing under it), so the arrows stay put when the period changes; the sync symbol shows only its round fill on a tap, no square. Every date is shown as a date (`fmtDay`: "Mon, Nov 9"), never today, yesterday or tomorrow; the recovery tiles (Sleep, Body Battery, Resting HR with its 7-day average) share one height and baseline.
 - **Food and drinks** (`FoodScreen`): Food (the log, `id` `log`) and Drinks (History and Saved meals went on 15 Nov 2026: Today's week shows the one, and the starred (saved) meals always show in Eat again). **Meal prep** (`MealPrepScreen`): Plan (tonight, a day strip, cook next), Stock (portion dots), Shopping (basket progress, checkout), Recipes.
 - **Journal**: "How is today?" (word chips for mood and energy) beside "A note for today"; measurements as a second view.
@@ -548,7 +546,7 @@ The UI follows the owner's design handoff (the Even boards, wide and phone, ligh
   - *Activities*: range chips (30 days, 1 year, all); totals per sport (sessions, time, distance), the owner's sports first; the longest session per sport; the 8 latest workouts (type, day, time, distance, average HR, kcal).
   - Logic in `domain/me/`. `listWorkouts` groups `activity_*` samples by (source, external_id): one session each. freddy numbered each metric per day, so only metrics every session has are read (type, duration, distance, kcal, average HR). A day's sessions come from one source, in the order of `daily_metric_values`: the Garmin sync, then freddy, then the export. Start times come from the sync and the export (freddy rows start at midnight). `goalProgress` reads a goal's daily numbers (`daily_metric_values` by `daily_agg`, `daily_nutrition`, `daily_alcohol`, or the day's last manual measurement) and `evaluate` (pure) compares them: day goals per day with the last 7 days and a streak (today only extends it once met); week (Monday start) and month goals on the period so far, amounts summed, levels averaged, manual measurements by the latest. A summed amount under a limit is "on track" until the period ends.
 - **LogsScreen** (You > Admin > Debug logs): counts with error and warning badges; *Export for Claude* writes `logReport` (a brief, the context: platform, build, time zone, level, span, counts and the scopes with problems; errors and warnings; then every record oldest first, fenced so no record can close the block) to `health-logs-<local date>-<hhmm>.md`, through the share sheet on the phone (pick the Claude app) or as a download; *Share as text* / *Copy as text* sends the same report; *Clear* asks once more and logs how many records it removed. Level picker (stored) and a display filter; the list follows new records every 2 s. It reads the stored records (`loadLogs`), and *Clear* empties `log_records`. The same screen sits under the message when the database cannot open (no tabs then): it shows the ring buffer, says to export before closing the app, and the level change applies to that run only.
-- **Coach** (the Chat tab): removed in 2.0. Claude reaches the owner's data through the health connector ([users.md section 10](users.md#10-the-health-connector-decided-31-oct-2026)); the chat engine in section 9b still runs in `npm run chat`.
+- **Coach** (the Chat tab): removed in 2.0. Claude reaches the owner's data through the health connector ([users.md section 10](users.md#10-the-health-connector-decided-31-oct-2026)); its tools are in section 9b.
 - **SettingsScreen**: a menu (`MenuList`, `SETTINGS_MENU`) in three groups, *You* (Profile, Friends), *Data* (Sync & devices, Connections, Privacy & data) and *App* (About), plus *Admin* (Admin, Debug logs) for an admin account (asked of the server once per connection and remembered per account in `app_settings` `admin.account`, so it shows offline), each row with an icon, what is inside and where it stands (`summary.tsx`: name and calorie target, Garmin and chat, the last backup, version and schema); a backup missing or over a month old gets a nudge under the menu. On a phone a page opens with a back button to the menu; on a wide screen the menu stays on the left, beside the open page or `SettingsOverview` (every page at a glance and what is stored). The page is owned by `App`. Messages are shown inline; nothing throws to React.
   - *Profile* (`ProfileSettings`): on a connected device, a line that the Even account (the sync account) is managed in Sync & devices, with a button there; on a device that never connected, the Google account (sign in, sign out, release ownership after a second confirmation; sign-in only in a native build with `VITE_GOOGLE_WEB_CLIENT_ID`). Then the profile: name, birth date, sex, height, activity level, weight goal per week. Below it, live estimates from the form and the latest weight (`latestWeight`: manual or synced): age, BMI and class, BMR, daily energy, calorie target (flagged when held at BMR), protein, the healthy weight range, and which inputs are still missing.
   - *Sync & devices* (`SyncSettings`; [users.md](users.md)): not connected, `ConnectPanel`: *Log in* or *Sign up* in a chooser with a one-line hint under it, and *Pair with a device* beside them (a container query at 44rem; on the web gate a tinted side of one card under the logo and name, centred in the window). In a narrower panel the QR goes under the forms with a mouse (`pointer: coarse` is not matched), so a computer always shows it; on a touch screen (a phone) the two take turns so each fits one screen: *Pair with a QR code* under the forms opens the pairing side, *Log in or sign up instead* goes back, and the pairing side stays mounted while hidden so its code is ready, so pairing needs no choice first: *Log in* (email and recovery passphrase; what to do after forgetting it: pair, then set a new one), the pairing side (the QR, asked for on its own once the server address is known, the code always shown under it with *Copy*, a countdown, and the steps on the connected device folded under *How to pair*) and *Sign up* (invite code uppercased as typed, a live hint from `passphraseHint` on what the passphrase still needs, red only for a mismatch, and a switch confirming it is written down); on the web, *This is a shared computer* as a `Switch`. The server address may be typed without `https://` (`serverBase` adds it). Connected: the last sync and *Sync now* (shows the cloud error rather than "Synced."), devices with *Remove*, *Google* (link a Google account to the Even account, `POST /v1/me/google`; native builds with a Google client id), *Add a device* (approve a pairing code), the passphrase, and deleting the account.
@@ -558,7 +556,7 @@ The UI follows the owner's design handoff (the Even boards, wide and phone, ligh
     - *Claude*: status, key hint and check time, problem text, *Disconnect*; when not connected, the key field (since 2.0 only a key the old Coach saved, shown with its last 4 characters, and *Forget key*).
   - *Privacy & data* (`PrivacySettings`), one card each: *What Claude may see*, the four consents as `Switch` rows with their text (each change is a new `consents` row with the device id); *Sent to Claude*, the count and total size and the last 5 (then *Show all*) with time, size and class; *On this phone* (`dataInventory`: live rows per kind with first and last day, kinds with nothing stored in one line); *Backup* (on a connected device the file names its sync account, `syncAccountId`), with a badge for the last saved backup (`lastBackupSaved`, setting `backup.last_saved_ms`, written by `markBackupSaved` once the file is saved; a warning when there is none or it is over 30 days old), the password twice and *Create backup*; *Restore*, a backup file, its password and *Restore*.
   - *Debug logs*: `LogsScreen`.
-  - *About* (`AboutSettings`): the Even logo and name, version (`package.json`, through `vite.config.ts`; `scripts/android-harden.mjs` also writes it as the APK's versionName), build time, platform, database schema (`PRAGMA user_version`), chat model, the end of the device id, where data goes, and what is stored on this phone (`dataInventory`) with a link to Privacy.
+  - *About* (`AboutSettings`): the Even logo and name, version (`package.json`, through `vite.config.ts`; `scripts/android-harden.mjs` also writes it as the APK's versionName), build time, platform, database schema (`PRAGMA user_version`), the end of the device id, where data goes, and what is stored on this phone (`dataInventory`) with a link to Privacy.
 
 - **JournalScreen** (from *Check-in* on the Dashboard, over it with a back button): two views in a `Segmented` bar.
   - *Check-in*: ‹ day › (today by default, or the Dashboard's day); mood and energy as `ScaleRating` (1 to 5, each step named: very low … very good; tap again to clear) and a note; *Save* creates or updates the day's one note (`saveDayNote`; an empty one is deleted; future days refused), *Delete* asks first. A note the chat added says so and edits the same row. Mood and energy over 30 days (`LineChart`, values in words) once two days are rated; the last 30 days of notes (7, then *Show all*), tap one to open it.
@@ -568,25 +566,19 @@ Goals are on the profile.
 
 ## 8b. UI kit (`src/ui/`)
 
-Presentational components shared by every screen. They take plain props and report through callbacks; they never load data, so they import only `ui/` and `core/` (enforced by `architecture.test.ts`). Where a component draws a feature's data it declares the fields it needs as its own type (`PlanLike` mirrors the defrost `Plan`), so the screen passes its object straight in.
+Presentational components shared by every screen. They take plain props and report through callbacks; they never load data, so they import only `ui/` and `core/` (enforced by `architecture.test.ts`). Where a component draws a feature's data it declares the fields it needs as its own type, so the screen passes its object straight in.
 
 | Component | Use |
 |---|---|
-| `LineChart` | Trend over days, one or more series on one axis. Missing days break the line. One series: accent color, 10% area wash, last value labelled. Several: categorical slots and a legend. Crosshair on hover and arrow keys reads every series at that day. Optional target line; `zero` for amounts |
 | `BarChart` | Magnitude per day from a zero baseline, columns 24 px at most with a rounded end. Optional target; columns over it use the warning color and say "over target" (tooltip, table, legend). `onSelect` makes each column a button |
-| `CalendarHeatmap` | A day grid (weeks by weekday) in five steps of the accent, for consistency over months or years. Missing days stay empty |
 | `StatTile`, `Sparkline` | One number with an optional change against a named period (arrow and words; colored by whether that direction is good) and a small trend |
-| `Meter`, `CalorieMeter` | A value against a limit; past it, the warning color plus the words |
-| `StackedBar`, `MacroSplit`, `BatchBar` | Part-to-whole in one bar with 2 px gaps; the legend prints every value and share |
-| `StockSummary`, `DefrostTimeline`, `StockAlerts` | Meal prep stock tiles, the next days (covered or short, what to defrost, what to eat or freeze), alerts with badges |
+| `Meter` | A value against a limit; past it, the warning color plus the words |
+| `StackedBar` | Part-to-whole in one bar with 2 px gaps; the legend prints every value and share |
 | `ScaleRating` | A 1 to 5 rating as five named radio steps, the chosen word shown; tapping the choice again clears it |
-| `RangePicker`, `ChipGroup`, `Stepper`, `StatusBadge` | Date-range presets above the charts they scope; one choice among chips (Alcohol periods); − n + for portions; a state as icon plus words |
+| `ChipGroup`, `Stepper`, `StatusBadge` | One choice among chips (Alcohol periods); − n + for portions; a state as icon plus words |
 | `PageHeader` | The sticky title row of every tab and page: back button (named for where it goes) or leading element (the profile picture), the one `<h1>` with an optional subtitle, actions on the right |
 | `SectionHeader` | A section's `<h2>` with an optional link on the right ("Open ›") |
-| `QuickActions` | The few most-used actions as a row of icon cards |
-| `MenuList` | Grouped rows that open a page: icon, label, description, chevron (Settings) |
 | `Ring` | Progress toward a target as a ring with the number inside; `goal` (to go, goal met) or `limit` (left, over in the warning color); the arc animates in; the state is also in `aria-valuetext` |
-| `SubTabs` | The views of a tab (Meal prep, Settings) as a row that scrolls sideways; the open one is `aria-current` |
 | `Segmented` | One of a few equal options in one bar (Day / Week / Month, Food log / Meal prep), a radio group |
 | `Logo` | The Even logo (`src/ui/logo.tsx`), drawn from `--accent` and `--on-accent` so it follows the theme; on the About page. `resources/logo.svg` is the fixed-color source of the app icons and the favicon |
 | `Switch` | An on/off setting as a row: label and what it does on the left, a checkbox with `role="switch"` on the right; the whole row is the tap target |
@@ -594,11 +586,9 @@ Presentational components shared by every screen. They take plain props and repo
 
 Rules every chart keeps: a `ChartFrame` with title, a legend only for two or more series, and a Table toggle showing every value as text; text in text colors, never the series color; color never the only signal; status colors only for state. Series colors are the validated categorical palette in `palette.css` (slots 1-8, fixed per series, checked for color-vision deficiency against both app surfaces); one-series charts use the accent. Charts measure their width and draw in real pixels, so text never scales.
 
-`npm run dev` and open `/?gallery` to see every component with invented data (dev builds only, never in the production bundle).
-
 **Palette** (`src/ui/palette.css`): every color is a role token (`--bg`, `--surface`, `--fg`, `--muted`, `--line`, `--accent`, `--on-accent`, `--accent-soft`, `--good`, `--warning`, `--warning-soft`, `--error`, `--shadow`, `--shadow-pop`, `--scrim`, `--series-1..8`) with light and dark values, the logo's `--brand`, `--brand-ring` and `--on-brand` (one value for both themes), plus the radius scale (`--radius-sm`, `--radius`, `--radius-pill`). Cards, tiles, charts, the tab bar and the side menu sit on `--surface`. `palette.test.ts` checks every text role at 4.5:1 or more on both surfaces in both themes, fails on a literal color anywhere else in `src/`, and on a `var(--token)` that is not defined. Outside CSS the palette reaches: `resources/logo.svg`, `public/favicon.svg` and the Android launcher icon (only brand colors, checked by the test); the `theme-color` in `index.html` (`--bg` per theme, checked); and Android's `res/values{,-night}/colors.xml`, window background and Android 12+ splash screen (the logo on `--brand` over `--bg`), written by `scripts/android-harden.mjs` through `scripts/palette.mjs`, which replace Capacitor's white `splash.png`. The swatches with their ratios: `docs/screens/palette.html`.
 
-**Consistency rules** (`uiLayout.test.ts`): screens title themselves with `PageHeader` (no `<h1>` of their own), switch views with `SubTabs` or `Segmented` (no hand-made tab rows), and draw icons with `Icon` (no inline SVG).
+**Consistency rules** (`uiLayout.test.ts`): screens title themselves with `PageHeader` (no `<h1>` of their own), switch views with `Segmented` (no hand-made tab rows), and draw icons with `Icon` (no inline SVG).
 
 **Motion** (`styles.css`, tokens `--ease`, `--fast`, `--normal` in `palette.css`): screens and the hero card rise in over 220 ms, buttons scale to 97% while pressed, the tab bar's pill, the side menu and the rings' arcs ease; `prefers-reduced-motion` turns all of it off. Cards, tiles and the tab bar carry `--shadow` (none in dark).
 
@@ -630,7 +620,7 @@ Rules every chart keeps: a `ChartFrame` with title, a legend only for two or mor
 }
 ```
 
-Backups made before the app was renamed to Even (27 Oct 2026) say `health-app-backup` and `health-app-data`; restore accepts both names (a fixture in `tests/fixtures/` checks it). All of this is WebCrypto and Streams, available in the Android WebView, iOS WKWebView and Node, so the same code runs in tests.
+Backups made before the app was renamed to Even (27 Oct 2026) say `health-app-backup` and `health-app-data`; restore accepts both names (a fixture in `tests/fixtures/` checks it). All of this is WebCrypto and Streams, available in the Android WebView, browsers and Node, so the same code runs in tests.
 
 ### 9.2 Export (`exportBackup(db, password, { now, iterations, syncAccountId })`)
 
@@ -665,87 +655,13 @@ Backups made before the app was renamed to Even (27 Oct 2026) say `health-app-ba
 
 Known failure: a backup with a live `day_notes` row for a day that already has a live note under another id (or a live `meal_prep_tags` row duplicating a tag under another id) breaks the unique index, and the whole restore rolls back with that message.
 
-## 9b. Claude chat agent
+## 9b. Claude tools (the health connector)
 
-**Since 2.0 (23 Dec 2026)** the app has no Coach chat. The engine below runs only in `npm run chat` (`scripts/claude-chat.ts`); its read tools, write tools, consent and disclosure log are what the health connector uses (`server/healthMcp.ts`). The clean-up of 29 Dec 2026 removed what only the Chat tab used: dictation (`platform/speech.ts`, the speech plugin), message bubbles, quick prompts, connecting a new key (`connectClaude`, `claudeKeyVerifier`, `watchConnection`), `continueConversation`, listing and deleting conversations, and `attachmentFromPhoto`.
+**Since 2.0 (23 Dec 2026)** the app has no Coach chat, and **since 29 Dec 2026** no chat engine either: the tool-use loop (`engine.ts`), the SDK client, photo and file attachments, the system prompt and `npm run chat` are gone, with `@anthropic-ai/sdk`. Claude reaches the owner's data only through the health connector (`server/healthMcp.ts`, users.md section 10), which runs the tools below. The Coach's old conversations stay in `chat_conversations` and `chat_messages` (in backups and sync, as before), but nothing reads them any more.
 
-The chat is an agent: it reads the owner's data through local tools and, after the owner confirms each change, writes through the same functions the screens use (`food.ts`, `mealPrep.ts`, `shopping.ts`, `logs.ts`).
+The folder was `src/domain/chat/` until 29 Dec 2026, when it was renamed for what it now holds. Files: `src/domain/claude/tools.ts` (read tools, `ToolDefinition`), `actions.ts` (write tools, action log, undo), `editActions.ts` (the connector's edits and deletes), `consent.ts`, `store.ts` (the disclosure log), `context.ts` (`get_context`'s snapshot), `prompt.ts` (`get_context`'s date line), `connect.ts` (a key the old Coach saved: its last 4 characters, and forgetting it).
 
-Files: `src/domain/chat/engine.ts` (loop), `model.ts` (`CHAT_MODEL`, also shown in About), `tools.ts` (read tools), `actions.ts` (write tools, action log, undo), `editActions.ts` (the connector's edits and deletes), `consent.ts`, `store.ts`, `prompt.ts` (system prompt), `images.ts` (photo checks), `files.ts` (PDF and text file checks, document blocks), `context.ts` (the opening data snapshot), `client.ts` (SDK), `connect.ts` (an old key's status, and forgetting it), `mode.ts`.
-
-**Connecting.** Since 2.0 the app does not connect a key: Connections only shows one the old Coach saved, and forgets it (`claudeConnection`, `disconnectClaude`). `npm run chat` reads `ANTHROPIC_API_KEY` from `.env`.
-
-### 9b.1 Entry points
-
-```ts
-// UI: get everything for this device (null = no Claude key stored yet)
-const deps = await chatDeps(db, {
-  askConsent: (scope, text) => showConsentDialog(text),        // a data class has no consent yet
-  confirmAction: (p) => showConfirmSheet(p.summary, p.lines),   // every change the agent wants to save
-});
-
-startConversation(deps, question, { images, files }) // new conversation, titled from the question (or the first file)
-askClaude(deps, conversationId, question, { images, files }) // follow-up; images (max 4, 5 MB each), files (max 3: PDF 5 MB, text 300,000 chars)
-loadMessages / renameConversation
-listDisclosures(db, conversationId?) / disclosurePayload(db, id)   // "What was sent to Claude"
-listAgentActions(db, conversationId?) / undoAgentAction(db, id)    // "Assistant activity" + undo
-consentStatus(db) / recordConsent(db, scope, granted, deviceId)    // permission toggles
-claudeConnection(db, secrets)                         // not_connected | connected | needs_attention, key hint, verified at, problem
-disconnectClaude(db, secrets)                         // forget the key and its facts
-```
-
-All of them return a `ChatTurnResult`: `status` (`ok`, `refusal`, `max_tokens`, `tool_limit`), `text`, `servedBy`, `fallbackUsed`, `refusal` (category, explanation), `toolCalls` (name, class, allowed, error), `actions` (id, tool, summary, applied / declined / failed), and summed `usage` (input, output, cache read/write tokens, request count).
-
-### 9b.2 Request
-
-```ts
-client.beta.messages.create({
-  model: "claude-haiku-5-5",
-  max_tokens: 16000,                                   // non-streaming
-  system: [ { text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } } ],   // fixed text, no clock
-  tools: 20 read + 13 write tools (fixed order, strict: true, additionalProperties: false),
-  tool_choice: { type: "auto" }                        // "none" on the last allowed round
-  messages: <stored history, verbatim>,
-  output_config: { effort: "medium" },                 // setting claude.effort
-  cache_control: { type: "ephemeral" },                // automatic breakpoint at the end of the history
-})
-```
-
-`thinking` is not sent: Claude Haiku 5.5 runs adaptive thinking by default, and `budget_tokens` would be rejected. No sampling parameters (rejected on this model). No `fallbacks`: Haiku 5.5 has no server-side fallback (a model list is rejected), so a refusal is reported as status `refusal`. A chat from before 0.3.0 whose history holds `fallback` blocks (from an Opus fallback) is sent with `betas: ["server-side-fallback-2026-07-01"]` only, so those replayed blocks stay valid. `tool_choice` is only `auto` or `none`: a forced tool call would skip thinking.
-
-Transport: `claudeCreate(key, fetchImpl)` builds the SDK client with `dangerouslyAllowBrowser: true` (the key is the owner's own, on their own phone), `maxRetries: 2`, a 5-minute timeout, and on the phone `makeNativeFetch(CapacitorHttp.request, { connectTimeoutMs: 30000, readTimeoutMs: 300000 })`. SDK 1.x sends the key as `Authorization: Bearer`. No beta header is sent.
-
-### 9b.3 Loop
-
-```
-require consent claude.aggregates, claude.photos if images are attached, claude.files if files are (ask if askConsent
-  is given; record the answer) else ConsentRequiredError, nothing stored
-first message of the chat only: build the context snapshot (context.ts)
-append user message [image blocks..., document blocks..., {text: question}, {text: "[App] Now: ..."}, {text: "[App] Snapshot ..."}]
-log the snapshot (aggregate, no tool name), one "photo" disclosure per image, one "file" disclosure per file
-loop:
-  res = create(params(history))           errors -> ChatApiError
-  append assistant message = res.content verbatim (thinking, fallback, tool_use blocks), model, stop_reason, tokens
-  tool_use   -> answer every tool_use block; ONE user message with all tool_results; log disclosures; round += 1; loop
-  pause_turn -> loop without adding anything
-  other stop with unanswered tool_use blocks -> append is_error tool_results so the history stays valid
-  refusal    -> status refusal (+ stop_details);  max_tokens -> status max_tokens
-  else       -> status ok, or tool_limit if the round cap (10) was reached
-```
-
-The clock goes in the user message, not the system prompt: the system text stays byte-identical, and each stored turn keeps the time it was asked at, so the whole history stays cacheable.
-
-For each **read** tool call: unknown name -> `is_error`. No consent for its class (after asking, if possible) -> `is_error` "the owner has not allowed ... answer without it", and nothing is run or logged. Otherwise run it: success -> JSON result + a disclosure row (`message_id` = the tool-result message); a Zod or query error -> `is_error` with the validation message (no health data), so Claude can fix its arguments.
-
-For each **write** tool call (9b.7): `prepare` validates and describes. Invalid -> `is_error`; the owner is not asked; nothing is logged. Valid -> `confirmAction(proposal)`. Declined, or no `confirmAction` -> `agent_actions` row `declined` and `is_error` "the owner declined". Approved -> `apply` -> `agent_actions` row `applied` with its effects, and the result `{status: "saved", ...ids}`. A failure while saving -> row `failed`, `is_error`.
-
-Rules this keeps:
-- **Append-only.** Nothing rewrites or drops an earlier message. Edited history would invalidate thinking blocks and the cache.
-- **The history is always valid to resend.** It never ends with an unanswered `tool_use`; after an API error it ends with a user message; a new question after that is a second consecutive user message, which the API merges.
-- **Fallback detection:** a `fallback` content block or a `fallback_message` entry in `usage.iterations`. Kept for replies of conversations from before 0.3.0 and a future model that has one; Haiku 5.5 never sends them. `servedBy` is `res.model`.
-- **The snapshot is sent once.** It sits in the first stored message, so it stays the same on every later request of the chat (cached prefix); fresh numbers come from the tools. A part that fails (an empty or older database) is left out, never fails the question.
-
-### 9b.4 Read tools
+### 9b.1 Read tools
 
 | Tool | Class | Input | Returns |
 |---|---|---|---|
@@ -772,39 +688,27 @@ Rules this keeps:
 
 A day's value always follows `metric_catalog.daily_agg` (`dailySeries` in `src/domain/metrics/queries.ts`), so two weigh-ins on one day count once. Dates are `YYYY-MM-DD`; ranges up to 3660 days; numbers rounded to 2 decimals.
 
-### 9b.5 Consent and disclosures
+### 9b.2 Consent and disclosures
 
-- Scopes: `claude.aggregates` (questions, summaries, goals, meal prep, saved meals, shopping list; needed for any chat, since the question itself is sent), `claude.raw_series` (day-by-day values and individual food entries), `claude.notes`, `claude.photos`, `claude.files` (PDF and text files attached in the chat). UI wording in `CONSENT_TEXT`.
+- Scopes: `claude.aggregates` (questions, summaries, goals, meal prep, saved meals, shopping list; needed for any answer), `claude.raw_series` (day-by-day values and individual food entries), `claude.notes`. UI wording in `CONSENT_TEXT`. `claude.photos` and `claude.files` were for the Coach chat's attachments and went with the engine on 29 Dec 2026; their rows stay in `consents`, and the disclosure log still shows the photos and files sent before 2.0.
 - `CONSENT_POLICY_VERSION[scope]` (`2026-10-25`, `claude.files` `2026-10-28`): a consent recorded under another version of that scope's text does not count, so changing one wording asks again for that scope only.
 - In force = newest row per scope (`decided_at_ms`, then insertion order). Refusals are recorded too.
-- `ai_disclosures` rows are written when the tool results are stored, just before the request that sends them. If that request fails, the retry sends the same payload. Photos: one `photo` row per image (type and size; the image itself is in `chat_messages`). Files: one `file` row per file (name, type and size; the file itself is in `chat_messages`). The opening snapshot: one `aggregate` row with no tool name, summary `Chat context: <tools>`, and the exact payload.
+- `ai_disclosures`: one row per tool result the connector sends (class, summary, exact payload, size). `get_context` logs its snapshot as one `aggregate` row. Rows from the Coach chat before 2.0 (photos, files, its opening snapshot) stay and are listed the same way.
 
-### 9b.6 Errors (`toChatError`)
+### 9b.3 Write tools, security model, undo
 
-| SDK error | `kind` | Retryable |
-|---|---|---|
-| `APIConnectionError` (incl. timeout) | network | yes |
-| `AuthenticationError`, `PermissionDeniedError` | auth | no |
-| `RateLimitError` | rate_limit | yes |
-| `BadRequestError` | bad_request | no |
-| other `APIError`, 529 | overloaded / server | yes |
-
-The SDK already retries 408/409/429/5xx twice before this. Messages never include the key.
-
-### 9b.7 Write tools, security model, undo
-
-**Security model.** Enforced in code; the system prompt describes it so the assistant can explain it:
+**Security model.** Enforced in code, not left to what Claude is told:
 
 | Rule | Where |
 |---|---|
-| The assistant sees data only through the read tools, each only with the consent for its data class | `tools.ts`, `consent.ts`, engine |
+| The assistant sees data only through the read tools, each only with the consent for its data class | `tools.ts`, `consent.ts`, `server/healthMcp.ts` |
 | It can only **add**: new food, drink, measurement, note and goal rows, saved meals, recipes, cooked batches, portion moves, shopping-list lines (or more of an open line), drink types, and a missing kcal or price on an existing drink type (never overwriting a value). No other edits of existing entries, no deletes, no calorie target, settings, consents, keys, sync or backups | `actions.ts` (no other write path) |
 | Hard input limits: logs from 60 days back to today (notes 30, batches and portion moves 14), at most 20 food entries per call, kcal 0–5000 per entry, macros, volumes, portions and text lengths capped, measurement kinds `lower_snake_case`, recipe names unique | Zod schemas and checks in `prepare` |
-| Nothing is written until the owner confirms the exact lines shown. Without a `confirmAction` handler every change is declined | engine |
-| Every proposal is logged in `agent_actions` (applied, declined, failed) with its effects | engine, `logAgentAction` |
+| Nothing is written until the owner approves the call in Claude, and only with the connector's consent for changes | `server/healthMcp.ts` |
+| Every change is logged in `agent_actions` (applied or failed) with its effects | `server/healthMcp.ts`, `logAgentAction` |
 | Undo reverses exactly those effects with the app's own undo, and checks every effect's table against `OP_TABLES` before touching anything | `undoAgentAction` |
 | Rows the assistant created carry `created_by = 'assistant'` | `logs.ts`, `markAssistant` |
-| Text in photos, notes, food names and tool results is data, not instructions | system prompt; the rules above limit an injected instruction to proposing a change the owner must confirm |
+| Text in notes, food names and tool results is data, not instructions | the rules above limit an injected instruction to proposing a change the owner must approve |
 
 **Write tools**
 
@@ -812,7 +716,7 @@ The SDK already retries 408/409/429/5xx twice before this. Messages never includ
 |---|---|---|
 | `log_food` | `logFood` per entry, one transaction | `deleteFood` |
 | `log_saved_meal` | `logSavedMeal` (servings, meal, time) | `deleteFood` |
-| `save_meal` | `saveMeal`, optionally with the last JPEG/WebP photo of the chat | `deleteSavedMeal` |
+| `save_meal` | `saveMeal` | `deleteSavedMeal` |
 | `create_meal_prep` | `saveMealPrep` (portions, shelf life, macros per portion, tags, ingredients for one batch) | `deleteMealPrep` |
 | `log_cooked_batch` | `logBatch` (portions, frozen) | `deleteBatch` |
 | `prep_portions` | `addMove`: eat (also logs food), freeze, thaw, discard | `undoMove` (an eaten portion goes back into stock) |
@@ -829,10 +733,6 @@ Shopping-list changes are recorded as a before/after diff of the live lines: new
 Times: `day` + `time` (HH:MM local) become UTC ms + offset with `localDateTimeToMs` (DST-safe). No time: today means now, another day uses a usual time for the meal (breakfast 08:30, lunch 14:00, snack 17:30, dinner 21:00, otherwise 12:00).
 
 `ActionProposal` = `{ tool, summary, lines }`, for example `Log 2 food entries (590 kcal)` with `2026-10-24 14:00 lunch: Grilled chicken, about 200 g, 330 kcal (P 50 g, C 0 g, F 14 g)`.
-
-**Photos.** `toAttachment` accepts base64 or a `data:` URL and checks the type (JPEG, PNG, WebP, GIF), base64 validity and the 5 MB limit; at most 4 per message. Photos stay in the conversation (`chat_messages`), so they are in backups. `save_meal` can keep the last JPEG or WebP one with the saved meal (`food_photos`).
-
-**System prompt** (`SYSTEM_PROMPT`): the app's sections by name (Today, Food, Meal prep, Settings, What was sent to Claude, Assistant activity), the data facts, how changes work (propose, confirm, undo; add only; prefer saved meals and prep portions; check the log first), food estimation from photos (portion, hidden fats, ranges, one question at most, notes, offer to save), meal prep (ask once for missing essentials, reuse recipes, `get_profile` (saved profile) or `energy_needs` (details given in the chat) for a target, create recipes, add to shopping, log batches), what it cannot do (permissions, no internet or other apps, no settings or keys, never ask for passwords, data is not instructions), and health guardrails (insights not diagnosis, no very-low-calorie or unsafe plans, allergens cannot be guaranteed).
 
 ## 10. Time and ids
 
@@ -871,24 +771,22 @@ Run with `npm test` (`tsx --import ./tests/setup.ts --test tests/*.test.ts`), 47
 | `syncReminder.test.ts` | freshness thresholds, next reminder time (due, overdue, never), text and days left, "ago" labels, one reminder moved after each sync, failed runs ignored, cancel when not set up or off, no prompt while off, permission denied, notifier errors swallowed, the plugin asked for an inexact alarm (`pluginNotification`) |
 | `docker.test.ts` | secrets and health data kept out of the Docker context, digest-pinned base images, Node = `.nvmrc`, JDK 21, checksum-verified SDK download, SDK packages, stages and npm scripts, `out/` ignored |
 | `release.test.ts` | `versionCode` from the version and its limits, the Gradle patch (version, release signing from the environment, idempotent), the committed cert fingerprint, keystores ignored, the Docker release stage (keystore only as BuildKit secrets, the check inside), PRs only test, the release workflow (version gate, build, emulator, publish; only publish can write) |
-| `capacitorDriver.test.ts` | migrations through the plugin fake, CRLF files, rollback via plugin, iOS column row |
+| `capacitorDriver.test.ts` | migrations through the plugin fake, CRLF files, rollback via plugin |
 | `backup.test.ts` | table coverage, round trip, merge rules, wrong password and tampering, schema versions, rollback mid-restore, restore through the plugin fake in batches; a backup made before the rename (`health-app-backup`) still restores, new ones say `even-backup` |
-| `secrets.test.ts` | Garmin and Claude key validation and storage, old freddy credentials removed |
-| `chat.test.ts` | consent gate and recording, request shape, tool loop with parallel calls, verbatim replay of thinking blocks, disclosures, per-class consent, bad arguments, round cap, fallback, refusal, cut-off tool calls, API errors and retry, conversation list |
+| `secrets.test.ts` | Garmin key validation and storage, an old Claude key read and cleared, old freddy credentials removed |
 | `chatTools.test.ts` | every tool against a seeded database, `daily_agg` handling, range limits |
 | `me.test.ts` | Garmin types to sports and labels; workouts grouped per session, one source per day (sync, then freddy, then the export) with the sync's start times, totals and longest sessions; goal progress for day goals (status, last 7, streak), weeks and months (sum, average, last, on track and over), goals from steps, food, alcohol and manual data, ended and deleted goals hidden, `list_goals` with progress; goal values in the owner's units; sports kept in order; the picture checks |
 | `profile.test.ts` | profile save and read, trimming, range errors (height, age, goal, sex, future birth date), a damaged stored value, estimates against `health.ts` and the missing list, `get_profile` without name or birth date, data inventory against the real schema |
-| `agent.test.ts` | photo meal logging end to end, confirm and decline, input limits, photo consent, meal prep end to end (recipe, shopping merge, batch, eaten portion) and undo of each step, shopping undo refused after a change, saved meal with the chat photo and scaled logging, undo table guard, drinks/measurements/notes/goals, `energy_needs`, attachments, the 0005 table rebuild, writes through the plugin fake |
-| `claudeClient.test.ts` | the real SDK over `makeNativeFetch` with a fake `CapacitorHttp`: endpoint, auth and beta headers, body sent as an object, 401 mapping |
+| `agent.test.ts` | the write tools as the connector runs them: food logging and its proposal lines, input limits, meal prep end to end (recipe, shopping merge, batch, eaten portion) and undo of each step, shopping undo refused after a change, a saved meal and scaled logging, undo table guard, drinks/measurements/notes/goals, `energy_needs`, the 0005 table rebuild, writes through the plugin fake |
 | `garminImport.test.ts` | file selection by tail (emails in names), unreadable/empty ZIPs, unit conversions (cm, ms, minutes), per-day offsets, no-data markers dropped, date-time dates, profile weight skipped, VO2 latest wins, privacy (no names, places, coordinates, email), report counts, store (aggregation defaults come from `classifyMetric`), activity kcal from kJ, the 0009 kJ fix, re-import idempotent and keeping the owner's choices, day view |
 | `account.test.ts` | ID token claim checks (issuer, audience incl. arrays, expiry with skew, subject), bind with existing data adopted, owner re-sign-in refreshes email, other account refused, sign-out keeps binding, release and re-bind, backup owner guard (refused / fresh phone / same owner), sign-in flow outcomes and safe messages |
 | `connect.test.ts` | a key the old Coach saved shows with its last 4 characters; *Forget key* removes it and its facts |
-| `mealPrepStock.test.ts` | stock fold (lots, eat-by, defrost readiness, overdraw), alerts, defrost plan (advice days, late, short days, waste, eaten today, the batch eaten each day) |
-| `health.test.ts` | age, BMI and range, BMR/TDEE/target with the floor, macro kcal, protein, alcohol and standard drinks, max HR, mean, slope across DST, smoothing |
+| `mealPrepStock.test.ts` | stock fold (lots, eat-by, defrost readiness, overdraw) |
+| `health.test.ts` | age, BMI and range, BMR/TDEE/target with the floor, protein, alcohol and standard drinks, max HR, mean, slope across DST |
 | `palette.test.ts` | every palette role defined in both themes; text roles at WCAG AA on `--bg` and `--surface` (and `--on-accent` on the accent); the contrast maths against reference values; no literal color (hex, `rgb()`/`hsl()`, color names) anywhere in `src/` outside the palette, comments aside; the logo, favicon and Android icon use only brand colors; `index.html` theme-color is `--bg`; the Android colors and splash theme come from the palette; no undefined tokens |
 | `publicRepo.test.ts` | the licence (AGPL-3.0-or-later in LICENSE, package.json, README); no private file tracked (env, keys, databases, data exports, built apps); only GitHub noreply commit emails pass |
 | `tabLock.test.ts` | one tab owns the web database; a second is refused without disturbing it; *Use Even here* steals the lock and the old owner is told to stop; no Web Locks still opens; the take-over flag lasts one reload, blocked storage included |
-| `uiLayout.test.ts` | `PageHeader`, `SubTabs`, `Segmented`, `ChipGroup`/`RangePicker`, every `Icon`, the Android tab bar's five tabs and current one, the web side menu's drawer and docked states, the header's menu button, and each entry's navigation, the Meal prep views in order (Spending last); screens use the shared header, tab rows and icons |
+| `uiLayout.test.ts` | `PageHeader`, `SectionHeader`, `Segmented`, `ChipGroup`, every `Icon`, the Android tab bar's five tabs and current one, the web side menu's drawer and docked states, the header's menu button, and each entry's navigation, the Meal prep views in order (Spending last); screens use the shared header, tab rows and icons |
 | `journal.test.ts` | measurement kinds refuse wrong shapes, ranges, kinds and future times with safe messages; saved in the owner's zone with the kind's unit; listed newest first, summarised per kind, one point per day; delete and restore; `latestWeight` follows; day notes created then edited in place, emptied ones deleted, future days refused, a chat-added note edited by the owner; the Dashboard's check-in figures and the weight within the span |
 | `dashboard.test.ts` | spans (Monday weeks, months incl. leap February, moving between them), totals and averages over days with data, a seeded week: steps, burned, eaten with drinks, balance, protein, the current week stopping at today, a single day |
 | `cloudSync.test.ts` | two phone databases through the real Hono app on PGlite: both ways, sealed rows only, last write wins, deletes, clock skew, paging, oversized and unreadable rows, other accounts, push size under Vercel's limit, synced and backed-up tables, server migrations, a server address without `https://`, the new-account passphrase hint |
@@ -896,12 +794,12 @@ Run with `npm test` (`tsx --import ./tests/setup.ts --test tests/*.test.ts`), 47
 | `admin.test.ts`, `mcp.test.ts` | admin only, granted by the CLI; invites, accounts, suspension, devices, quotas, service health, the audit log; the admin MCP server's OAuth 2.1 (metadata, PKCE, redirects, rotating refresh tokens, revocation) and its tools |
 | `vercelFunction.test.ts` | the function's relative imports name `.js` files, the function loads under plain Node once compiled file by file (as Vercel does), `restorePath` |
 | `webCopy.test.ts` | on a shared computer nothing reaches IndexedDB; a copy unused for 30 days expires |
-| `uiKit.test.ts` | ticks, compact numbers, label spacing, line gaps, column paths; the defrost timeline mapping; rendered charts keep their accessible name, table view, empty state, "over target" in words, legend rules and fixed slots; tile deltas, macro shares, alert badges; the logo is named or hidden and uses palette colors only |
+| `uiKit.test.ts` | ticks, compact numbers, label spacing, line gaps, column paths; bar charts say each value and "over target" in words; tile deltas; the logo is named or hidden and uses palette colors only |
 | `architecture.test.ts` | every relative import resolves; native plugins only in `platform/`; no logic module reaches one at runtime; layers only depend downwards; logic never imports UI |
 | `logReport.test.ts` | the report's brief, context and counts, problems section, oldest-first order, empty buffer, backtick-safe fences, local-time file name, redaction carried through from the logger |
 | `log.test.ts`, `logging.test.ts` | levels and scope overrides, redaction and summaries, timers, ring buffer, broken sinks; nested transactions; stored log level; no data leaks from real flows into logs |
-| `alcohol.test.ts` | kcal and weight maths; drink types (unique names, estimates, delete keeps history); totals in drinks, grams, kcal, money and per day; latest weight from manual or synced in kg/g/lb; expected weight; currency; 0006 on existing drinks; chat add/fill/refuse types, log by type, undo of each, read tools |
-| `food.test.ts` | slot by hour and ranking, log/edit/relog/delete in the owner's zone, range with empty days, history paging, calorie goal history, saved meals from entries with linked history and photo replace/delete, servings, photo validation, suggestions by time of day without prep, deleting a prep entry restores stock, backup round trip with photos |
+| `alcohol.test.ts` | kcal and weight maths; drink types (unique names, estimates, delete keeps history); totals in drinks, grams, kcal, money and per day; latest weight from manual or synced in kg/g/lb; expected weight; currency; 0006 on existing drinks; Claude's tools add/fill/refuse types, log by type, undo of each, read tools |
+| `food.test.ts` | slot by hour and ranking, log/edit/relog/delete in the owner's zone, range with empty days, history paging, calorie goal history, saved meals, servings, photo validation, suggestions by time of day without prep, deleting a prep entry restores stock, backup round trip with photos |
 | `spending.test.ts` | shops refuse a missing supermarket, a missing, zero or too big amount and future days; saved on the owner's day (today at the time, a past day at noon), trimmed and rounded to cents, newest first; summed per supermarket whatever the case, used supermarkets most recent first, per month with empty months; delete and restore; logging a shop clears only the ticked list items and counts them; month ranges and steps; the Dashboard's groceries for the span |
 | `mealPrep.test.ts` | recipes with tags and ingredients, edit in place, moves and limits, food log rows, undo rules, tag filter, deleted recipes and batches, portions-a-day setting, unit folding, shopping list merge and clear |
 
@@ -917,7 +815,6 @@ Not covered by automated tests: the React screens (the UI kit's components are, 
 | `scripts/garmin-probe.ts` | Which Garmin endpoints the key can read, with JSON field names and types. Never prints the key, token or values |
 | `scripts/garmin-import.ts` (`npm run import:garmin`) | Garmin account export ZIP (the one in `imports/garmin/`, or `--zip`) -> real migrations -> encrypted backup in `imports/garmin/garmin-import-<date>.json` to restore on the phone. Password from `GARMIN_BACKUP_PASSWORD` or a hidden prompt. `--db file` also keeps a local SQLite file, `--no-backup` with `--db` only that, `--dry-run` reads and reports only, `--tz` for days without an offset (default: the PC's zone). Prints counts and date ranges only |
 | `scripts/garmin-sync.ts` (`npm run sync:garmin`) | Real Garmin Personal API (`GARMIN_API_KEY` from `.env`) -> real migrations -> SQLite (memory or `-- --db file`), then a re-sync to check no rows are added. Prints counts only |
-| `scripts/claude-chat.ts` (`npm run chat -- --db health.sqlite "question"`) | The agent against a local SQLite file, with `ANTHROPIC_API_KEY` from `.env`. `--photo meal.jpg`, `--allow raw,notes,photos`, `--continue <id>`, `--yes` (otherwise each change asks y/n). Prints the answer, tools, changes, tokens and what was sent. Costs API usage |
 | `scripts/device-test.ts` (`npm run test:device`) | Integration test on the emulator or phone through the WebView DevTools protocol: app opens, schema is the latest migration, the DB file is not plain SQLite, the Garmin key from `.env` saves, a real sync succeeds, the app stays in front, readings stored, steps on the dashboard, data after a restart. `--install <apk>`, `--fresh` (clear data), `--serial`, `--skip-sync`, `--out <dir>` for screenshots. Prints names and counts only |
 | `scripts/android-harden.mjs` (part of `npm run android:sync`) | Sets `allowBackup="false"`, `fullBackupContent="false"`, and data extraction rules excluding every domain; applies `scripts/android-gradle.mjs` (versionName and versionCode from package.json, release signing from `HEALTH_KEYSTORE*` environment variables, kept from before the rename so existing release setups still work); copies `resources/android/res` over the generated `res/` (the adaptive launcher icon as vectors, with a monochrome layer for themed icons, and PNGs for Android before 8) and sets the launcher label from `appName` in `capacitor.config.json`. Idempotent |
 | `scripts/release-check.mjs` (`npm run release:check -- --apk <apk> [--device]`) | Checks a release APK: release key (`release/cert-sha256.txt`), not debug, package and version, not debuggable, SDK levels, backups off, web app inside; with `--device` a clean install, launch, alive, in front, no crash. No dependencies, so it runs in Docker and on the CI emulator |

@@ -23,7 +23,7 @@ You build and check Even's releases. Read `CLAUDE.md` first, then `docs/dev-setu
 - **Emulators.** `Galaxy_S23_API_36` holds a 0.1.0 debug build installed outside these sessions: never uninstall or overwrite it. Use `Pixel_8_API_36`, or a perf build with an `applicationIdSuffix`.
 - **Signing.** Release APKs are signed with the key in `release/cert-sha256.txt` and are not debuggable. The key and its env file live in `%USERPROFILE%\.android\health-release\`; read the env file literally (values contain backslashes). Never copy the key or its passwords into the repo, a log, an artifact or your report.
 - **CI.** Keystore values reach builds only as BuildKit secrets or GitHub Actions secrets, never `ARG`/`ENV`; only the publish job has `contents: write`. Android auto-backup and device transfer stay off.
-- iOS is kept in the repo but out of CI (`scripts/ci/ios.yml`).
+- There is no iOS target: it was removed on 29 Dec 2026 (dev-setup.md section 7).
 
 ## Finish
 

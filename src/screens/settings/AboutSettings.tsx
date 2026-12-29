@@ -4,7 +4,6 @@ import { deviceId } from "../../db/settings";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import { APP_VERSION, BUILD_TIME } from "../../platform/buildInfo";
 import { platformName } from "../../platform/device";
-import { CHAT_MODEL } from "../../domain/chat/model";
 import { SectionHeader, Segmented, type Choice } from "../../ui/layout";
 import { saveTheme, storedTheme, type Theme } from "../../ui/theme";
 import { Logo } from "../../ui/logo";
@@ -28,7 +27,7 @@ const FLOWS: [string, string][] = [
  * Which app this is: version, build, where it runs, the facts a bug report needs, where data goes
  * and what is stored.
  */
-export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void; tabBar?: boolean }) {
+export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void }) {
   const [theme, setTheme] = useState<Theme>(storedTheme);
   const [schema, setSchema] = useState<number | null>(null);
   const [device, setDevice] = useState<string | null>(null);
@@ -49,7 +48,6 @@ export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () 
     ],
     ["Platform", platform, true],
     ["Database schema", schema === null ? "–" : `v${schema}`],
-    ["Chat model", CHAT_MODEL],
     ["Device id", device ? `…${device.slice(-8)}` : "–"],
   ];
 

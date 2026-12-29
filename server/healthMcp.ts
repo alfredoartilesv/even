@@ -6,13 +6,13 @@ import { bodyLimit } from "hono/body-limit";
 import { createLogger } from "../src/core/log.js";
 import { HEALTH_MCP_PATH } from "../src/core/syncWire.js";
 import type { SqlDriver } from "../src/db/driver.js";
-import { logAgentAction, WRITE_TOOLS, WRITE_TOOLS_BY_NAME } from "../src/domain/chat/actions.js";
-import { hasConsent, SCOPE_FOR } from "../src/domain/chat/consent.js";
-import { EDIT_TOOLS, EDIT_TOOLS_BY_NAME } from "../src/domain/chat/editActions.js";
-import { contextSnapshot } from "../src/domain/chat/context.js";
-import { dateContext } from "../src/domain/chat/prompt.js";
-import { recordDisclosure } from "../src/domain/chat/store.js";
-import { CHAT_TOOLS, errorText, TOOLS_BY_NAME } from "../src/domain/chat/tools.js";
+import { logAgentAction, WRITE_TOOLS, WRITE_TOOLS_BY_NAME } from "../src/domain/claude/actions.js";
+import { hasConsent, SCOPE_FOR } from "../src/domain/claude/consent.js";
+import { EDIT_TOOLS, EDIT_TOOLS_BY_NAME } from "../src/domain/claude/editActions.js";
+import { contextSnapshot } from "../src/domain/claude/context.js";
+import { dateContext } from "../src/domain/claude/prompt.js";
+import { recordDisclosure } from "../src/domain/claude/store.js";
+import { CHAT_TOOLS, errorText, TOOLS_BY_NAME } from "../src/domain/claude/tools.js";
 import { cloudSync } from "../src/domain/cloudsync/cloudSync.js";
 import type { SyncKeys } from "../src/domain/cloudsync/seal.js";
 import { syncKeysOf } from "./connectorKeys.js";
@@ -23,7 +23,7 @@ import type { SyncStore } from "./store.js";
 
 /**
  * The health connector (docs/users.md section 10): Claude's own apps, on the owner's Claude plan,
- * ask about the owner's data with the same tools as the in-app chat (src/domain/chat/tools.ts) and
+ * ask about the owner's data with the same tools as the in-app chat (src/domain/claude/tools.ts) and
  * add to it with the same write tools (actions.ts).
  *
  * The server holds rows sealed (architecture.md section 6). For a live health grant it opens them
@@ -179,7 +179,7 @@ async function callTool(db: SqlDriver, conn: Connector, name: string, input: unk
       return text("The owner has not allowed changes through the connector (You > Connections > Claude connector). Nothing was saved.", true);
     let prepared;
     try {
-      prepared = await writer.prepare({ db, deviceId: conn.deviceId, now: nowMs, timeZone: tz, conversationId: "" }, input);
+      prepared = await writer.prepare({ db, deviceId: conn.deviceId, now: nowMs, timeZone: tz }, input);
     } catch (err) {
       return text(errorText(err), true);
     }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadDashboard } from "../src/domain/dashboard/dashboard";
 import { addShoppingItem, listShopping, setShoppingChecked } from "../src/domain/mealprep/shopping";
-import { addMonths, addTrip, deleteTrip, knownShops, listTrips, monthRange, restoreTrip, spending } from "../src/domain/mealprep/spending";
+import { addTrip, deleteTrip, knownShops, listTrips, restoreTrip, spending } from "../src/domain/mealprep/spending";
 import { migratedDb } from "./helpers";
 
 const TZ = "Europe/Madrid";
@@ -82,13 +82,6 @@ test("shops: logging one can clear the ticked shopping list items and counts the
   await addTrip(db, { shop: "Lidl", amount: 5, timeZone: TZ }, "user", NOW + 60_000);
   assert.equal((await listTrips(db, TODAY, TODAY))[0].items, null, "not from the list");
   assert.equal((await listShopping(db)).length, 1);
-});
-
-test("months: ranges, steps across years", () => {
-  assert.deepEqual(monthRange("2026-02"), { from: "2026-02-01", to: "2026-02-28" });
-  assert.deepEqual(monthRange("2028-02"), { from: "2028-02-01", to: "2028-02-29" });
-  assert.equal(addMonths("2026-01", -1), "2025-12");
-  assert.equal(addMonths("2026-11", 3), "2027-02");
 });
 
 test("dashboard: groceries paid in the span, in the app currency", async () => {

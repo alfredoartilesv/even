@@ -1,9 +1,9 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { localDay } from "../src/core/tz";
-import { listAgentActions, undoAgentAction } from "../src/domain/chat/actions";
-import { recordConsent, type ConnectorScope, type ConsentScope } from "../src/domain/chat/consent";
-import { listDisclosures } from "../src/domain/chat/store";
+import { listAgentActions, undoAgentAction } from "../src/domain/claude/actions";
+import { recordConsent, type ConnectorScope, type ConsentScope } from "../src/domain/claude/consent";
+import { listDisclosures } from "../src/domain/claude/store";
 import { syncApi } from "../src/domain/cloudsync/api";
 import { aesOpen, fromHex, passphraseKeys } from "../src/domain/cloudsync/keys";
 import { open, seal, syncKeyBits, syncKeys, syncKeysFromBits, toB64 } from "../src/domain/cloudsync/seal";
