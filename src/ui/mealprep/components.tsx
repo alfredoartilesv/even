@@ -3,7 +3,6 @@ import { StackedBar, StatTile } from "../charts/figures";
 import { seriesColor } from "../charts/frame";
 import { StatusBadge, type Status } from "../controls";
 import { fmtDay, plural } from "../common";
-import { Svg } from "../kit";
 import { addDays } from "../../core/tz";
 import { daysCovered, planRows, timelineDays, type PlanLike, type TimelineDay } from "./timeline";
 
@@ -42,7 +41,7 @@ export function StockSummary({
   );
 }
 
-export interface StockAlertItem {
+interface StockAlertItem {
   id: string;
   kind: "expired" | "eat_soon" | "thawing" | "freezer_old";
   text: string;
@@ -88,7 +87,7 @@ function dayParts(day: string): { weekday: string; date: string } {
 }
 
 /** A batch's color in the plan: the same slot on the strip, the legend and every day row. */
-export type BatchColors = Map<string, number>;
+type BatchColors = Map<string, number>;
 
 export function batchColors(ids: string[]): BatchColors {
   return new Map(ids.map((id, i) => [id, (i % 5) + 1]));
@@ -203,55 +202,5 @@ export function PlanStrip({ plan, today, horizon = 14, colors }: { plan: PlanLik
         );
       })}
     </ol>
-  );
-}
-
-/**
- * The next days as a strip of small buttons (handoff 0.7, Plan): weekday, date and a dot per
- * tupper in its batch colour, an empty ring on a day with none. The chosen day is pressed.
- */
-export function DayStrip({ days, value, onChange, colors }: { days: TimelineDay[]; value: string; onChange: (day: string) => void; colors: BatchColors }) {
-  return (
-    <div className="day-strip" role="group" aria-label="Pick a day">
-      {days.map((d) => {
-        const p = dayParts(d.day);
-        const label = `${fmtDay(d.day)}: ${d.meals.length ? d.meals.map((m) => m.name).join(", ") : "no tupper"}`;
-        return (
-          <button
-            key={d.day}
-            type="button"
-            className={d.day === value ? "day-pick on" : "day-pick"}
-            aria-pressed={d.day === value}
-            aria-label={label}
-            onClick={() => onChange(d.day)}
-          >
-            <span className="small">{p.weekday}</span>
-            <strong>{p.date}</strong>
-            <span className="day-dots" aria-hidden>
-              {d.meals.length ? (
-                d.meals.map((m, i) => <span key={i} className="day-dot" style={{ background: `var(--series-${colors.get(m.batchId) ?? 1})` }} />)
-              ) : (
-                <span className="day-dot none" />
-              )}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** A batch's portions as dots (handoff 0.7, Stock): filled in the fridge, ringed in the freezer, faint once eaten or tossed. */
-export function PortionDots({ fridge, freezer, gone }: { fridge: number; freezer: number; gone: number }) {
-  const dots = [...Array(fridge).fill("fridge"), ...Array(freezer).fill("freezer"), ...Array(gone).fill("gone")] as string[];
-  return (
-    <div className="portion-dots" role="img" aria-label={`${plural(fridge, "portion")} in the fridge, ${freezer} in the freezer, ${gone} gone`}>
-      {dots.map((k, i) => (
-        <span key={i} className={`portion-dot ${k}`} />
-      ))}
-      <span className="portion-legend muted small">
-        {fridge} fridge · {freezer} {Svg.snow} frozen
-      </span>
-    </div>
   );
 }

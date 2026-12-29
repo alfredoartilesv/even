@@ -45,7 +45,7 @@ async function derivedDays(db: SqlDriver, metric: string, from: string, to: stri
 
 const log = createLogger("me.goals");
 
-export type TargetKind = "sample" | "manual" | "food" | "drink" | "none";
+type TargetKind = "sample" | "manual" | "food" | "drink" | "none";
 export type Period = "day" | "week" | "month";
 
 export interface Goal {
@@ -62,8 +62,8 @@ export interface Goal {
   notes: string | null;
 }
 
-export const FOOD_COLUMNS = ["calories", "protein_g", "carbs_g", "fat_g"] as const;
-export const DRINK_COLUMNS = ["alcohol_g", "calories", "drinks", "price"] as const;
+const FOOD_COLUMNS = ["calories", "protein_g", "carbs_g", "fat_g"] as const;
+const DRINK_COLUMNS = ["alcohol_g", "calories", "drinks", "price"] as const;
 
 export async function listGoals(db: SqlDriver, today: string): Promise<Goal[]> {
   const rows = await db.all<{
@@ -106,7 +106,7 @@ export async function deleteGoal(db: SqlDriver, id: string, nowMs: number = Date
 }
 
 /** How the days of a week or month combine into one number. */
-export type Combine = "sum" | "avg" | "last";
+type Combine = "sum" | "avg" | "last";
 
 /** The goal's daily numbers between two days, and how to combine them. */
 async function goalDays(db: SqlDriver, g: Goal, from: string, to: string): Promise<{ values: Map<string, number>; combine: Combine }> {

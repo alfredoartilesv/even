@@ -22,13 +22,13 @@ type BetaTool = Anthropic.Beta.Messages.BetaTool;
  * results leave the phone. Each tool declares the class of data it returns, which decides
  * the consent it needs and how it is logged in ai_disclosures.
  */
-export interface ChatTool {
+interface ChatTool {
   definition: BetaTool;
   dataClass: DataClass;
   run(db: SqlDriver, input: unknown): Promise<ToolOutput>;
 }
 
-export interface ToolOutput {
+interface ToolOutput {
   /** Sent to Claude as the tool_result (JSON). */
   result: unknown;
   /** One line for the "what was sent" panel. */

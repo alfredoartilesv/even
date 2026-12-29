@@ -32,7 +32,7 @@ export function garminRelayAllowed(method: string, path: string): boolean {
 }
 
 /** A server answer that did not come from Garmin: kept apart so a lapsed sign-in never reads as a rejected Garmin key. */
-export class GarminRelayError extends Error {
+class GarminRelayError extends Error {
   status: number;
   constructor(status: number) {
     super(status === 401 || status === 403 ? "the sync server refused this browser: sign in again" : `the sync server could not pass it on, HTTP ${status}`);

@@ -5,7 +5,7 @@ import { listWorkouts } from "../me/workouts.js";
 import type { DashDay } from "./dashboard.js";
 
 /** A record of the year that has a day: tapping it opens that day. */
-export interface YearRecord {
+interface YearRecord {
   value: number;
   day: string;
 }

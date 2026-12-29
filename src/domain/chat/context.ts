@@ -14,7 +14,7 @@ import { TOOLS_BY_NAME } from "./tools.js";
  */
 export const CONTEXT_TOOLS = ["list_metrics", "get_profile", "list_goals", "nutrition_summary", "workout_summary", "meal_prep_stock"] as const;
 
-export interface ContextSnapshot {
+interface ContextSnapshot {
   /** The [App] text block for the first message. */
   text: string;
   /** For the disclosure log: what was included, and the exact payload. */

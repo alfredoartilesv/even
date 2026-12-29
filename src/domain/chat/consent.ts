@@ -64,7 +64,6 @@ export const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, strin
 };
 
 export const ALL_SCOPES = Object.keys(CONSENT_TEXT) as ConsentScope[];
-export const CONNECTOR_SCOPES = Object.keys(CONNECTOR_TEXT) as ConnectorScope[];
 
 export async function hasConsent(db: SqlDriver, scope: ConsentScope | ConnectorScope): Promise<boolean> {
   // Tie-break on rowid (insertion order): UUIDv7 ids are not ordered within one millisecond.

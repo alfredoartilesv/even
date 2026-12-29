@@ -35,10 +35,10 @@ export interface GarminFile {
   json: unknown;
 }
 
-export type GarminKind = "daily" | "sleep" | "biometrics" | "vo2max" | "activities";
+type GarminKind = "daily" | "sleep" | "biometrics" | "vo2max" | "activities";
 
 /** Which export files hold what. Paths are matched on their tail: some file names start with the account email. */
-export const GARMIN_FILES: Record<GarminKind, RegExp> = {
+const GARMIN_FILES: Record<GarminKind, RegExp> = {
   daily: /DI-Connect-Aggregator\/UDSFile_[^/]*\.json$/,
   sleep: /DI-Connect-Wellness\/[^/]*_sleepData\.json$/,
   biometrics: /DI-Connect-Wellness\/[^/]*_userBioMetrics\.json$/,
@@ -51,7 +51,7 @@ export function garminKind(path: string): GarminKind | null {
   return null;
 }
 
-export interface KindReport {
+interface KindReport {
   files: number;
   records: number;
   imported: number;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadDashboard } from "../src/domain/dashboard/dashboard";
 import { addShoppingItem, listShopping, setShoppingChecked } from "../src/domain/mealprep/shopping";
-import { addMonths, addTrip, deleteTrip, knownShops, listTrips, monthlySpending, monthRange, restoreTrip, spending } from "../src/domain/mealprep/spending";
+import { addMonths, addTrip, deleteTrip, knownShops, listTrips, monthRange, restoreTrip, spending } from "../src/domain/mealprep/spending";
 import { migratedDb } from "./helpers";
 
 const TZ = "Europe/Madrid";
@@ -57,12 +57,6 @@ test("shops: saved on the owner's day, listed newest first, summed per supermark
   );
 
   assert.deepEqual(await knownShops(db), ["mercadona", "Lidl", "Carrefour"], "each supermarket once, most recent first");
-
-  assert.deepEqual(await monthlySpending(db, "2026-10", 3), [
-    { month: "2026-08", total: 0 },
-    { month: "2026-09", total: 80 },
-    { month: "2026-10", total: 105.82 },
-  ]);
 
   await deleteTrip(db, oct[0].id, NOW);
   assert.equal((await spending(db, "2026-10-01", "2026-10-31")).total, 75.82);

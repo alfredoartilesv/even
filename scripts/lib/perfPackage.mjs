@@ -5,7 +5,7 @@
  * and mix the invented readings into real data and its backups. Timing builds carry an
  * applicationIdSuffix (".perf", ".perf2"); anything else is refused.
  */
-export const PERF_PACKAGE = /^app\.health\.personal\.perf\d*$/;
+const PERF_PACKAGE = /^app\.health\.personal\.perf\d*$/;
 
 /** Throws unless `name` is a timing build's package. */
 export function assertPerfPackage(name, where = "package") {

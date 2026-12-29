@@ -12,7 +12,7 @@ Done and tested (`npm test`, all against Node's SQLite and a fake that copies th
 - Garmin sync in the app: personal API key in the Keystore (You → Connections), sync on launch and with "Sync now", native HTTP on the phone, every attempt logged.
 - Encrypted backup export (share sheet) and restore (merge, newest wins).
 - Android auto-backup off (`scripts/android-harden.mjs`).
-- Drizzle evaluated and rejected (`npm run spike:drizzle`).
+- Drizzle evaluated and rejected (docs/architecture.md, risk 4).
 
 - Claude agent (`src/domain/chat/`): answers questions about your data, estimates and logs meals from photos, logs saved meals and meal prep portions, saves favourites, creates meal prep recipes and shopping lists, records cooked batches, and logs drinks, measurements, notes and goals. Every change is confirmed by you, logged and undoable; what it can read depends on your permissions. Try it on a PC: `npm run chat -- --db health.sqlite --photo lunch.jpg "Log this lunch"`.
 

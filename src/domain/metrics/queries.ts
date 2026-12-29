@@ -2,7 +2,7 @@ import type { DailyAgg, MetricCategory } from "./catalog.js";
 import type { SqlDriver } from "../../db/driver.js";
 import { applyOverrides, weightDayOverrides } from "../me/weightOverride.js";
 
-export interface DayValue {
+interface DayValue {
   metric: string;
   label: string;
   category: MetricCategory;
@@ -27,7 +27,7 @@ function pickDaily(r: Aggregates, agg: DailyAgg | null): number {
   return { avg: r.avg_num, sum: r.sum_num, min: r.min_num, max: r.max_num, last: r.last_num }[agg ?? "avg"];
 }
 
-export interface SeriesPoint {
+interface SeriesPoint {
   day: string;
   value: number;
   partial: boolean;
@@ -87,12 +87,6 @@ export async function dailySeries(db: SqlDriver, metric: string, from: string, t
     for (const s of bySeries.values())
       s.points = s.points.flatMap((p) => (!over.has(p.day) ? [p] : over.get(p.day) === null ? [] : [{ ...p, value: over.get(p.day)! }]));
   return [...bySeries.values()];
-}
-
-/** Most recent local day that has any sample, or null on an empty database. */
-export async function latestSampleDay(db: SqlDriver): Promise<string | null> {
-  const rows = await db.all<{ d: string | null }>("SELECT MAX(local_day) AS d FROM health_samples");
-  return rows[0]?.d ?? null;
 }
 
 export async function dayValues(db: SqlDriver, day: string): Promise<DayValue[]> {

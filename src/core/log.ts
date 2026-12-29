@@ -23,9 +23,9 @@ export interface LogRecord {
   fields?: Fields;
 }
 
-export type Sink = (r: LogRecord) => void;
+type Sink = (r: LogRecord) => void;
 
-export interface Logger {
+interface Logger {
   debug(msg: string, fields?: Fields): void;
   info(msg: string, fields?: Fields): void;
   warn(msg: string, fields?: Fields): void;

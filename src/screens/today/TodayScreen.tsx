@@ -40,7 +40,7 @@ const PERIODS: { id: Period; label: string }[] = [
 const yearOf = (day: string) => day.slice(0, 4);
 
 /** The view a period opens at, ending on a day. */
-export function viewFor(period: Period, end: string, first: string): View {
+function viewFor(period: Period, end: string, first: string): View {
   if (period === "day") return { period, from: end, to: end };
   if (period === "year") {
     const y = yearOf(end);
@@ -52,7 +52,7 @@ export function viewFor(period: Period, end: string, first: string): View {
 }
 
 /** One step back (-1) or on (+1). */
-export function shiftView(v: View, dir: 1 | -1, first: string): View {
+function shiftView(v: View, dir: 1 | -1, first: string): View {
   if (v.period === "year") return viewFor("year", `${Number(yearOf(v.from)) + dir}-06-30`, first);
   const n = Math.round((Date.parse(v.to) - Date.parse(v.from)) / 86_400_000) + 1;
   return { period: v.period, from: addDays(v.from, n * dir), to: addDays(v.to, n * dir) };
@@ -86,7 +86,7 @@ interface Loaded {
   sessions: Workout[];
 }
 
-export interface TodayProps {
+interface TodayProps {
   db: SqlDriver;
   version: number;
   /** The sync button and the bell, from the shell. */

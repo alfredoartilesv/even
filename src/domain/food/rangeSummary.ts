@@ -29,7 +29,7 @@ export interface RangeItem {
   atMs: number;
 }
 
-export interface TopFood {
+interface TopFood {
   key: string;
   name: string;
   kcal: number;
@@ -60,7 +60,7 @@ export interface RangeSummary {
 }
 
 /** A food's name for adding up: "Taco (txuleta), 2" counts as "Taco". */
-export const baseName = (n: string) =>
+const baseName = (n: string) =>
   n
     .replace(/\s*\(.*$/, "")
     .split(",")[0]
@@ -135,7 +135,7 @@ export function summarizeRange(items: RangeItem[], days: string[], weekly: boole
   };
 }
 
-export interface DrinkWeek {
+interface DrinkWeek {
   from: string;
   to: string;
   days: number;

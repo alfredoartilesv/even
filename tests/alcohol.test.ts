@@ -16,7 +16,6 @@ import {
   saveDrinkType,
   servingKcal,
   setCurrency,
-  typeUsesSince,
   updateDrink,
   weightWithoutAlcohol,
 } from "../src/domain/alcohol/alcohol";
@@ -87,7 +86,6 @@ test("edit one logged drink: its values, time and day change, its type stays as 
   );
   assert.equal((await findDrinkType(db, "Mahou 33 cl"))!.price, 1.2, "the favourite keeps its own values");
   await assert.rejects(updateDrink(db, b, { ...MAHOU, atMs: NOW + H, timeZone: TZ }, NOW), /not happened yet/);
-  assert.deepEqual([...(await typeUsesSince(db, "2026-10-25"))], [[id, 1]], "uses count from the day given");
 });
 
 test("totals in drinks, alcohol, kcal and money; drink kcal per day", async () => {

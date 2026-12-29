@@ -3,7 +3,7 @@
  * Sorts roughly by creation time, safe to generate offline on any device.
  * Not strictly monotonic within the same millisecond (fine for our use).
  */
-export type RandomBytes = (n: number) => Uint8Array;
+type RandomBytes = (n: number) => Uint8Array;
 
 const defaultRandom: RandomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
 

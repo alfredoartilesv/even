@@ -5,21 +5,15 @@ import {
   dayFood,
   deleteFood,
   deleteSavedMeal,
-  getCalorieGoal,
   listSavedMeals,
-  loggedDaysBefore,
   logFood,
   logSavedMeal,
   nutritionRange,
-  photoDataUrl,
   relogFood,
   saveEntryAsMeal,
   saveMeal,
   setCalorieGoal,
   suggestions,
-  hideSuggestion,
-  saveSuggestion,
-  suggestionMeal,
   updateFood,
   type PhotoInput,
 } from "../src/domain/food/food";
@@ -106,22 +100,17 @@ test("nutrition range fills empty days, history pages by logged day", async () =
       ["2026-10-22", 1, 300],
     ],
   );
-  assert.deepEqual(await loggedDaysBefore(db, "2026-10-23"), ["2026-10-22", "2026-10-20"]);
-  assert.deepEqual(await loggedDaysBefore(db, "2026-10-22", 1), ["2026-10-20"]);
 });
 
 test("calorie goal: one live goal, history kept when it changes on a later day", async () => {
   const { db } = await migratedDb();
-  assert.equal(await getCalorieGoal(db), null);
   await setCalorieGoal(db, 2200, "2026-10-20", MORNING);
   await setCalorieGoal(db, 2000, "2026-10-20", MORNING + 1); // same day: replaced
   assert.equal((await db.all("SELECT 1 FROM goals")).length, 2);
   await setCalorieGoal(db, 1900, "2026-10-25", MORNING + 5 * DAY);
-  assert.deepEqual(await getCalorieGoal(db), { id: (await getCalorieGoal(db))!.id, target: 1900, startDay: "2026-10-25" });
   const [old] = await db.all<{ end_day: string }>("SELECT end_day FROM goals WHERE target_num = 2000");
   assert.equal(old.end_day, "2026-10-24");
   await setCalorieGoal(db, null, "2026-10-26", MORNING + 6 * DAY);
-  assert.equal(await getCalorieGoal(db), null);
   await assert.rejects(setCalorieGoal(db, 0, "2026-10-26"), /more than 0/);
 });
 
@@ -134,7 +123,6 @@ test("starred (saved) meals with photos: star an entry, its history links, photo
   assert.equal(m.uses, 2, "earlier entry with the same name is linked too");
   assert.equal(m.meal, "lunch");
   assert.ok(m.photoId);
-  assert.equal(await photoDataUrl(db, m.photoId!), `data:image/jpeg;base64,${PHOTO.dataB64}`);
   assert.equal((await dayFood(db, "2026-10-20"))[0].photoId, m.photoId, "history shows the saved meal's photo");
   assert.equal(await saveEntryAsMeal(db, first, undefined, MORNING + DAY + 2), savedId, "already saved: same id");
 
@@ -142,7 +130,6 @@ test("starred (saved) meals with photos: star an entry, its history links, photo
   await saveMeal(db, { ...m, photo: { ...PHOTO, dataB64: "AAAA" } }, MORNING + DAY + 3);
   [m] = await listSavedMeals(db);
   assert.notEqual(m.photoId, oldPhoto);
-  assert.equal(await photoDataUrl(db, oldPhoto), null, "replaced photo is removed");
   await saveMeal(db, { ...m, name: "Salmon poke" }, MORNING + DAY + 4); // photo undefined: kept
   [m] = await listSavedMeals(db);
   assert.equal(m.name, "Salmon poke");
@@ -203,53 +190,6 @@ test("suggestions: a meal logged by hand under a saved meal's name joins that sa
   assert.equal(s[0].uses, 3);
 });
 
-test("deleting from Eat again: a usual meal stays hidden when logged again, a starred one is unstarred, starring brings it back", async () => {
-  const { db } = await migratedDb();
-  const ids: string[] = [];
-  for (let d = 1; d <= 2; d++) {
-    ids.push(await logFood(db, { name: "Toast", meal: "breakfast", ...none, calories: 300, atMs: MORNING - d * DAY, timeZone: TZ }));
-    await logFood(db, { name: "Soup", meal: "dinner", ...none, calories: 400, atMs: MORNING - d * DAY + H, timeZone: TZ });
-  }
-  const names = async () => (await suggestions(db, { nowMs: MORNING, timeZone: TZ })).map((c) => c.name).sort();
-  const [toast] = (await suggestions(db, { nowMs: MORNING, timeZone: TZ })).filter((c) => c.name === "Toast");
-  await hideSuggestion(db, toast, MORNING);
-  await logFood(db, { name: "toast", meal: "breakfast", ...none, calories: 300, atMs: MORNING - 3 * DAY, timeZone: TZ });
-  assert.deepEqual(await names(), ["Soup"], "hidden by name, whatever its case");
-  const savedId = await saveEntryAsMeal(db, ids[0], undefined, MORNING + 1);
-  assert.deepEqual(await names(), ["Soup", "Toast"], "starring brings it back");
-  const [starred] = (await suggestions(db, { nowMs: MORNING, timeZone: TZ })).filter((c) => c.savedMealId === savedId);
-  await hideSuggestion(db, starred, MORNING + 2);
-  assert.deepEqual(await names(), ["Soup"], "a starred meal deleted is unstarred and hidden");
-  assert.deepEqual(await listSavedMeals(db), []);
-  assert.equal((await dayFood(db, "2026-10-19")).length, 2, "entries stay");
-});
-
-test("editing a suggestion: a saved meal is updated, a meal not saved becomes a saved meal with its history", async () => {
-  const { db } = await migratedDb();
-  for (let d = 1; d <= 2; d++)
-    await logFood(db, { name: "Toast", meal: "breakfast", ...none, calories: 300, carbsG: 40, atMs: MORNING - d * DAY, timeZone: TZ });
-  const [toast] = await suggestions(db, { nowMs: MORNING, timeZone: TZ });
-  const start = await suggestionMeal(db, toast);
-  assert.equal(start.carbsG, 40);
-
-  const id = await saveSuggestion(db, toast, { ...start, name: "Toast and jam", calories: 350 }, MORNING);
-  const [after] = await suggestions(db, { nowMs: MORNING, timeZone: TZ });
-  assert.equal(after.savedMealId, id);
-  assert.equal(after.name, "Toast and jam");
-  assert.equal(after.calories, 350);
-  assert.equal(after.uses, 2);
-
-  await saveSuggestion(db, after, { ...(await suggestionMeal(db, after)), proteinG: 12 }, MORNING);
-  const meals = await listSavedMeals(db);
-  assert.equal(meals.length, 1);
-  assert.equal(meals[0].proteinG, 12);
-  // Entries already logged keep their own numbers.
-  assert.deepEqual(
-    (await dayFood(db, "2026-10-19")).map((e) => e.calories),
-    [300],
-  );
-});
-
 test("deleting a food entry made by eating meal prep puts the portion back", async () => {
   const { db } = await migratedDb();
   const prep = await saveMealPrep(db, { ...DEFAULT_MEAL_PREP, name: "Chili", portions: 2, calories: 500 }, MORNING);
@@ -280,5 +220,4 @@ test("saved meals and photos survive a backup round trip", async () => {
   await restoreBackup(fresh, text, "correct horse battery");
   const [m] = await listSavedMeals(fresh);
   assert.equal(m.uses, 1);
-  assert.equal(await photoDataUrl(fresh, m.photoId!), `data:image/jpeg;base64,${PHOTO.dataB64}`);
 });

@@ -15,7 +15,7 @@ import { SPORT_LABEL, SPORTS, type SportId } from "../../domain/me/sports";
 import { Avatar, squarePhoto } from "./avatar";
 import { fmtDistance, fmtDuration, listWorkouts, type Workout } from "../../domain/me/workouts";
 
-export type MeView = "activity" | "goals";
+type MeView = "activity" | "goals";
 
 /** The view last open, so coming back to the profile shows it again. */
 let lastView: MeView = "activity";

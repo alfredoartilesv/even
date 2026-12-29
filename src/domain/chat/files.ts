@@ -10,13 +10,11 @@ export type FileAttachment =
 
 export const MAX_FILES_PER_MESSAGE = 3;
 /** Kept with the chat on the phone and re-sent with every later question of the conversation, so smaller than the API's 32 MB. */
-export const MAX_PDF_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 5 * 1024 * 1024;
 /** About 75,000 tokens: plenty for a lab report or a month of exported rows. */
 export const MAX_TEXT_CHARS = 300_000;
 
 const TEXT_EXTENSIONS = new Set(["txt", "csv", "tsv", "md", "json", "xml", "log"]);
-/** What the file picker offers: PDFs and the text formats above. */
-export const FILE_ACCEPT = ".pdf,application/pdf,.txt,.csv,.tsv,.md,.json,.xml,.log,text/*";
 
 const extension = (name: string) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? "";
 

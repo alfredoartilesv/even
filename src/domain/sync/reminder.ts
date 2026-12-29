@@ -16,14 +16,14 @@ const DAY = 24 * HOUR;
 
 export const STALE_AFTER_MS = 3 * DAY;
 /** Once overdue, remind again this often until a sync succeeds. */
-export const REMIND_AGAIN_MS = DAY;
+const REMIND_AGAIN_MS = DAY;
 /** When the app comes back to the front, sync again if the last success is older than this. */
 export const RESYNC_ON_RESUME_MS = HOUR;
 
 export const SYNC_REMINDER_ID = 1001;
-export const REMINDER_KEY = "sync.reminder";
+const REMINDER_KEY = "sync.reminder";
 
-export type SyncFreshness = { state: "never" } | { state: "fresh" | "stale"; lastOkMs: number; ageMs: number };
+type SyncFreshness = { state: "never" } | { state: "fresh" | "stale"; lastOkMs: number; ageMs: number };
 
 export function freshness(lastOkMs: number | null, nowMs: number): SyncFreshness {
   if (lastOkMs === null) return { state: "never" };
@@ -107,7 +107,7 @@ export async function refreshSyncReminder(
  * page): the last Garmin sync failed, or none has worked for 3 days. key names this failure or
  * this stale stretch, so the dot comes back for the next one but not for one already seen.
  */
-export interface SyncNotice {
+interface SyncNotice {
   key: string;
   title: string;
   /** The sync's error, for a failure. */
@@ -136,7 +136,7 @@ export function syncNotice(status: LastSync | null, configured: boolean, nowMs: 
 }
 
 /** The key of the last notice the owner opened the bell on, kept across restarts. */
-export const NOTICE_SEEN_KEY = "notifications.seen";
+const NOTICE_SEEN_KEY = "notifications.seen";
 
 export async function seenNotice(db: SqlDriver): Promise<string | null> {
   return getSetting(db, NOTICE_SEEN_KEY);

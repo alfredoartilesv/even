@@ -34,7 +34,7 @@ export interface Move {
   portions: number;
 }
 
-export interface FridgeLot {
+interface FridgeLot {
   portions: number;
   /** When the lot can be eaten: cooking time, or thaw start + thaw_hours. */
   readyAtMs: number;
@@ -43,7 +43,7 @@ export interface FridgeLot {
   thawed: boolean;
 }
 
-export interface FreezerLot {
+interface FreezerLot {
   portions: number;
   frozenDay: string;
   /** Last local day of good quality in the freezer. */
@@ -153,7 +153,7 @@ export function available(stock: BatchStock, kind: MoveKind, fromLoc: Location):
   return stock.fridgeCount;
 }
 
-export type Alert =
+type Alert =
   | { kind: "expired"; batchId: string; name: string; portions: number; eatBy: string }
   | { kind: "eat_soon"; batchId: string; name: string; portions: number; eatBy: string }
   | { kind: "freezer_old"; batchId: string; name: string; portions: number; bestBefore: string }
@@ -190,7 +190,7 @@ export interface ThawAdvice {
   late: boolean;
 }
 
-export interface WasteRisk {
+interface WasteRisk {
   batchId: string;
   name: string;
   portions: number;
@@ -198,7 +198,7 @@ export interface WasteRisk {
 }
 
 /** A planned meal: which batch is eaten that day, and where it comes from. */
-export interface PlannedMeal {
+interface PlannedMeal {
   day: string;
   batchId: string;
   name: string;
@@ -225,7 +225,7 @@ export interface Plan {
   freezerNow: number;
 }
 
-export interface PlanOptions {
+interface PlanOptions {
   today: string;
   nowMs: number;
   timeZone: string;

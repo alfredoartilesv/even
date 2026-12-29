@@ -22,11 +22,11 @@ import type { SyncStore } from "./store.js";
  * derives the two sync keys from it and sends only those (connectorKeys.ts keeps them sealed).
  */
 
-export const ACCESS_MS = 60 * 60_000;
-export const REFRESH_MS = 30 * 86_400_000;
+const ACCESS_MS = 60 * 60_000;
+const REFRESH_MS = 30 * 86_400_000;
 const CODE_MS = 2 * 60_000;
-export type McpScope = "admin" | "health";
-export const MCP_SCOPES: McpScope[] = ["admin", "health"];
+type McpScope = "admin" | "health";
+const MCP_SCOPES: McpScope[] = ["admin", "health"];
 
 const random = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
 const s256 = async (verifier: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).toString("base64url");
@@ -37,7 +37,7 @@ const s256 = async (verifier: string) => Buffer.from(await crypto.subtle.digest(
  * the name "Claude" and send an admin a sign-in link that hands them the code.
  */
 const CLAUDE_HOSTS = ["claude.ai", "claude.com"];
-export function allowedRedirect(uri: string): boolean {
+function allowedRedirect(uri: string): boolean {
   try {
     const u = new URL(uri);
     if (u.hash || u.username || u.password) return false;
@@ -281,7 +281,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};
  * Which server a sign-in is for: the health connector when Claude names its address (the RFC 8707
  * resource) or its scope, else the admin server, as before the health connector existed.
  */
-export function scopeOf(params: Record<string, string | undefined>): McpScope {
+function scopeOf(params: Record<string, string | undefined>): McpScope {
   let path = "";
   try {
     path = params.resource ? new URL(params.resource).pathname.replace(/\/+$/, "") : "";

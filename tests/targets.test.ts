@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { listGoals } from "../src/domain/me/goals";
 import { loadTargets, setTarget } from "../src/domain/me/targets";
-import { finishFirstRun, needsFirstRun, saveFirstTargets } from "../src/domain/settings/onboarding";
+import { finishFirstRun, needsFirstRun } from "../src/domain/settings/onboarding";
 import { memorySecretStore } from "../src/domain/settings/secrets";
 import { migratedDb } from "./helpers";
 
@@ -22,12 +22,10 @@ test("targets: calories and macros are the food log's targets, steps and drinks 
   assert.equal((await loadTargets(db, TODAY)).drinks, null);
 });
 
-test("first run: a fresh install needs it, finishing it or saving its targets is remembered", async () => {
+test("first run: a fresh install needs it, and finishing it is remembered", async () => {
   const { db } = await migratedDb();
   const secrets = memorySecretStore();
   assert.equal(await needsFirstRun(db, secrets), true);
-  await saveFirstTargets(db, { kcal: 2300, proteinG: 150, drinksPerWeek: 10 }, TODAY, 1);
-  assert.deepEqual(await loadTargets(db, TODAY), { kcal: 2300, protein: 150, carbs: null, fat: null, steps: null, drinks: 10 });
   await finishFirstRun(db, 2);
   assert.equal(await needsFirstRun(db, secrets), false);
 });

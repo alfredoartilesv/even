@@ -23,7 +23,7 @@ import type { SecretStore } from "../../domain/settings/secrets";
 export type SettingsPage = "targets" | "profile" | "sync" | "friends" | "connections" | "privacy" | "logs" | "about" | "admin";
 
 /** Rows in Settings that open another section rather than a page of Settings: How I feel (2.0). */
-export type YouLink = "feel";
+type YouLink = "feel";
 
 interface Props {
   db: SqlDriver;
@@ -93,9 +93,6 @@ export const ADMIN_MENU: { title: string; items: MenuItem<SettingsPage | YouLink
 
 const LABEL = Object.fromEntries([...SETTINGS_MENU, ADMIN_MENU].flatMap((g) => g.items.map((i) => [i.id, i.label]))) as Record<SettingsPage | YouLink, string>;
 const isLink = (id: SettingsPage | YouLink): id is YouLink => id === "feel";
-
-/** Whether Settings lists a row: every row, on every target, since 2.0 (How I feel opens only from here). */
-export const youLinkShown = (_id: SettingsPage | YouLink, _navListsAll?: boolean, _slot?: unknown): boolean => true;
 
 /**
  * A menu of pages: who you are, where data comes from and goes, what is kept and shared, the app

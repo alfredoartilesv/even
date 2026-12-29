@@ -14,7 +14,7 @@ import type { BatchInfo, BatchStock, ThawAdvice } from "./stock.js";
  */
 
 export type PlanMeal = "lunch" | "dinner";
-export const PLAN_MEALS: PlanMeal[] = ["lunch", "dinner"];
+const PLAN_MEALS: PlanMeal[] = ["lunch", "dinner"];
 export const PLAN_DAYS = 5;
 
 /** The owner's change to one meal (table meal_plan_slots). */
@@ -59,7 +59,7 @@ export interface FivePlan {
   thaw: ThawAdvice[];
 }
 
-export interface FivePlanOptions {
+interface FivePlanOptions {
   today: string;
   nowMs: number;
   timeZone: string;

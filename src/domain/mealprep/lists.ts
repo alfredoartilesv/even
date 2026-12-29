@@ -15,7 +15,7 @@ const log = createLogger("mealprep.lists");
  * keeps what was bought on it (shopping_trip_items), copied from the ticked items at checkout.
  */
 
-export const DEFAULT_LIST_NAME = "Shopping";
+const DEFAULT_LIST_NAME = "Shopping";
 
 export interface ShoppingList {
   /** null: the items saved before lists had names. */
@@ -41,11 +41,6 @@ export async function listLists(db: SqlDriver): Promise<ShoppingList[]> {
   const out: ShoppingList[] = named.map((r) => ({ id: r.id, name: r.name, open: r.open ?? 0, total: r.total ?? 0, createdAt: r.created_at }));
   if (old && old.total > 0) out.push({ id: null, name: DEFAULT_LIST_NAME, open: old.open ?? 0, total: old.total, createdAt: old.first ?? 0 });
   return out;
-}
-
-/** The list Today shows: the newest one with something left to buy, or null. */
-export async function openList(db: SqlDriver): Promise<ShoppingList | null> {
-  return (await listLists(db)).find((l) => l.open > 0) ?? null;
 }
 
 export async function listItems(db: SqlDriver, listId: string | null): Promise<ShoppingItem[]> {
@@ -141,7 +136,7 @@ export interface Checkout {
   deleteList: boolean;
 }
 
-export interface CheckoutResult {
+interface CheckoutResult {
   tripId: string;
   /** What checkout deleted, for Undo. */
   itemIds: string[];

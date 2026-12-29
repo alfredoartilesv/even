@@ -53,19 +53,3 @@ export function dateContext(nowMs: number, timeZone: string): string {
   const time = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date(nowMs));
   return `Now: ${weekday} ${today}, ${time} (time zone ${timeZone}).`;
 }
-
-/** Starters for the chat screen. `needs` is the permission the UI should check (or ask for) first. */
-export const QUICK_PROMPTS: { label: string; prompt: string; needs?: "claude.photos" | "claude.files" | "claude.raw_series" | "claude.notes" }[] = [
-  { label: "Log a meal from a photo", prompt: "Here is my meal. Estimate the calories and macros and log it.", needs: "claude.photos" },
-  { label: "Plan my meal prep", prompt: "Plan a meal prep for the next 5 days: lunches and dinners, about 2,200 kcal a day and high protein." },
-  { label: "What should I defrost?", prompt: "Look at my meal prep stock: what should I eat first and what should I defrost for tomorrow?" },
-  { label: "How did I sleep this week?", prompt: "How did I sleep this week compared with last week?" },
-  { label: "What did I eat today?", prompt: "Summarise what I have eaten today and what is left for my goals.", needs: "claude.raw_series" },
-  { label: "Weekly check-in", prompt: "Give me a short check-in on my last 7 days: sleep, activity, food and alcohol." },
-  {
-    label: "Explain a lab report",
-    prompt: "Explain this lab report in plain words: what is outside the reference range and what it may mean.",
-    needs: "claude.files",
-  },
-  { label: "My training this month", prompt: "How has my training gone this month compared with last month?" },
-];

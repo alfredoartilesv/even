@@ -11,14 +11,14 @@ const log = createLogger("me.weighIns");
 
 /** Changing and removing weigh-ins (reading them is in weight.ts, which the sync server also loads). */
 
-export interface WeighInChange {
+interface WeighInChange {
   kg: number;
   atMs: number;
   timeZone: string;
 }
 
 /** What undoing a change puts back. */
-export type WeighInUndo = { kind: "manual"; removed: string; restored: string | null } | { kind: "synced"; correction: string; previous: string | null };
+type WeighInUndo = { kind: "manual"; removed: string; restored: string | null } | { kind: "synced"; correction: string; previous: string | null };
 
 /**
  * Change a weigh-in, or remove it with null. A typed one is replaced by a new one (the old one

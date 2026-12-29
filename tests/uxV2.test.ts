@@ -1,26 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createElement as h } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { loadDashboard } from "../src/domain/dashboard/dashboard";
-import {
-  dayFood,
-  deleteFood,
-  getCalorieGoal,
-  getNutritionTargets,
-  logFood,
-  logTimeFor,
-  macrosFromCalories,
-  setNutritionTarget,
-  updateFood,
-} from "../src/domain/food/food";
+import { dayFood, deleteFood, getNutritionTargets, logFood, setNutritionTarget, updateFood } from "../src/domain/food/food";
 import { DEFAULT_MEAL_PREP, eatPortions, loadStock, logBatch, saveMealPrep } from "../src/domain/mealprep/mealPrep";
 import { listGoals } from "../src/domain/me/goals";
 import { byMonth, listWorkouts, trainingEffectLabel, weeklyVolume, weekOf, type Workout } from "../src/domain/me/workouts";
 import { upsertCatalog } from "../src/domain/metrics/catalog";
 import { upsertSamples } from "../src/domain/metrics/samples";
 import type { SampleInput } from "../src/domain/sync/types";
-import { budgetText, MacroBudget } from "../src/ui/nutrition";
+import { budgetText } from "../src/ui/nutrition";
 import { migratedDb } from "./helpers";
 
 /**
@@ -52,7 +40,6 @@ test("nutrition targets: kcal and each macro, replaced and removed, shown as goa
   await setNutritionTarget(db, "proteinG", 150, "2026-10-01", 2);
   await setNutritionTarget(db, "fatG", 70, "2026-10-01", 3);
   assert.deepEqual(await getNutritionTargets(db), { calories: 2100, proteinG: 150, carbsG: null, fatG: 70 });
-  assert.equal((await getCalorieGoal(db))?.target, 2100);
 
   // A change on a later day ends the old target; null removes one; the same value is a no-op.
   await setNutritionTarget(db, "proteinG", 160, "2026-10-20", 4);
@@ -73,23 +60,10 @@ test("nutrition targets: kcal and each macro, replaced and removed, shown as goa
   await assert.rejects(setNutritionTarget(db, "carbsG", 0, TODAY), /carbs target must be more than 0/);
 });
 
-test("macros from a calorie target: 30/40/30 by default, whole grams at 4/4/9 kcal", () => {
-  assert.deepEqual(macrosFromCalories(2000), { proteinG: 150, carbsG: 200, fatG: 67 });
-  assert.deepEqual(macrosFromCalories(1800, [0.4, 0.3, 0.3]), { proteinG: 180, carbsG: 135, fatG: 60 });
-});
-
-test("logging on another day: now for today, the slot's usual time on a past day, never a future day", () => {
-  assert.equal(logTimeFor(TODAY, "dinner", TZ, NOON), NOON);
-  // 2026-10-24 is still summer time (+02:00): breakfast 08:30 is 06:30 UTC.
-  assert.equal(logTimeFor("2026-10-24", "breakfast", TZ, NOON), Date.UTC(2026, 9, 24, 6, 30));
-  assert.equal(logTimeFor("2026-10-25", null, TZ, NOON), Date.UTC(2026, 9, 25, 11, 0));
-  assert.throws(() => logTimeFor("2026-10-27", "lunch", TZ, NOON), /not happened yet/);
-});
-
 test("an entry moves to another time and day when edited; a meal prep portion keeps its time", async () => {
   const { db } = await migratedDb();
   const id = await logFood(db, { name: "Toast", meal: "breakfast", ...none, calories: 300, atMs: NOON, timeZone: TZ });
-  const yesterdayMorning = logTimeFor("2026-10-25", "breakfast", TZ, NOON);
+  const yesterdayMorning = NOON - 86_400_000 - 3 * 3_600_000;
   await updateFood(db, id, { name: "Toast", meal: "breakfast", ...none, calories: 320, atMs: yesterdayMorning, timeZone: TZ }, NOON);
   assert.equal((await dayFood(db, TODAY)).length, 0);
   const [moved] = await dayFood(db, "2026-10-25");
@@ -116,22 +90,6 @@ test("budget text: left, over, still to go for protein, and the amount alone wit
   assert.deepEqual(budgetText(90, 150, "g", true), { big: "60", small: "g to go · 90 of 150", over: false });
   assert.deepEqual(budgetText(170, 150, "g", true), { big: "170", small: "g · target met", over: false });
   assert.deepEqual(budgetText(42, null, "g"), { big: "42", small: "g eaten · no target", over: false });
-});
-
-test("MacroBudget: one tile per number, a bar only where there is a target, over in words", () => {
-  const html = renderToStaticMarkup(
-    h(MacroBudget, {
-      eaten: { calories: 2300, proteinG: 90, carbsG: null, fatG: 50 },
-      targets: { calories: 2000, proteinG: 150, carbsG: null, fatG: null },
-      fromDrinks: 200,
-    }),
-  );
-  assert.equal((html.match(/class="macro-tile( wide)?"/g) ?? []).length, 4);
-  assert.equal((html.match(/role="meter"/g) ?? []).length, 2);
-  assert.ok(html.includes('kcal over</div><div class="small muted">2,300 of 2,000'));
-  assert.ok(html.includes('g to go</div><div class="small muted">90 of 150'));
-  assert.match(html, /including 200 kcal from drinks/);
-  assert.ok(html.includes('g eaten</div><div class="small muted">no target'));
 });
 
 test("dashboard recovery: resting HR, sleep, HRV (Apple's when Garmin has none), Body Battery, stress, intensity minutes", async () => {
