@@ -111,7 +111,7 @@ test("Claude connector in Connections lists its sign-ins, not what Claude added"
   await m.unmount();
 });
 
-test("Admin shows each account with the invite it came from, and lists only the invites not used yet", async () => {
+test("Admin lists each account with when it was last seen, and only the invites not used yet", async () => {
   layout("phone");
   const db = await demoDb();
   const pending = `${crypto.randomUUID()}@example.com`;
@@ -122,7 +122,8 @@ test("Admin shows each account with the invite it came from, and lists only the 
   assert.match(invites.textContent ?? "", new RegExp(pending), "an open invite is listed");
   assert.doesNotMatch(invites.textContent ?? "", new RegExp(email), "a used invite shows on its account instead");
   const accounts = [...m.el.querySelectorAll("section")].find((x) => x.querySelector("h2")?.textContent === "Accounts")!;
-  assert.match(accounts.textContent ?? "", /invited .+, joined /);
+  assert.match(accounts.textContent ?? "", /last seen/);
+  assert.doesNotMatch(accounts.textContent ?? "", /@example\.com|device|friend|MB of/, "only when each was last seen");
   await m.unmount();
 });
 
@@ -150,5 +151,9 @@ test("Connections: one Claude card, off until allowed, then waiting for a sign-i
   assert.match(heads[0]!.textContent ?? "", /Off|Not signed in yet|Connected/);
   assert.match(heads[0]!.textContent ?? "", /\/mcp\/health/);
   assert.doesNotMatch(m.text(), /Coach chat\b(?! is)|Even on your computer|same as for Coach/);
+  const both = heads[0]!;
+  assert.match(both.textContent ?? "", /What Claude can see and do/, "one card: the connection, then what Claude may see and do");
+  for (const name of ["Answer from your data", "Questions and summaries", "Detailed records", "Your notes", "Add entries", "Change and delete entries"])
+    assert.match(both.textContent ?? "", new RegExp(name), `${name} sits with the rest`);
   await m.unmount();
 });

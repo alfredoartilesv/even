@@ -256,7 +256,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
     return page === "targets" ? (
       targets
     ) : page === "profile" ? (
-      <ProfileSettings db={db} onChanged={onChanged} connected={session !== null} onOpenSync={() => onPage("sync")} />
+      <ProfileSettings db={db} onChanged={onChanged} />
     ) : page === "sync" ? (
       <SyncSettings db={db} secrets={secrets} isNative={isNative} session={session} onSession={onSession} onSync={onSync} version={version} />
     ) : page === "friends" ? (

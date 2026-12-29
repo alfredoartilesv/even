@@ -3,7 +3,7 @@ import type { SqlDriver } from "../../db/driver";
 import { garminFetch } from "../../platform/device";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { failed, MsgLine, type Msg } from "../../ui/common";
-import { ConnHead, SecretInput, type Status, Switch } from "../../ui/controls";
+import { ConnHead, DisconnectButton, SecretInput, type Status, Switch } from "../../ui/controls";
 import { claudeConnection, disconnectClaude, type ClaudeConnection } from "../../domain/claude/connect";
 import { GARMIN_KEY_PAGE } from "../../domain/sync/garmin";
 import {
@@ -37,25 +37,15 @@ interface Props {
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 
-/** Where the data comes from (the Garmin sync, the Garmin export) and where questions go (Claude, through the connector). */
+/**
+ * Where the data comes from (the Garmin sync, the Garmin export) and where questions go (Claude, through
+ * the connector). Pairing another device is in Sync and devices only (the owner's ask, 29 Dec 2026).
+ */
 export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, version }: Props) {
   return (
     <div className="settings-cards">
       <GarminSync db={db} secrets={secrets} isNative={isNative} session={session} onChanged={onChanged} onConnected={onConnected} />
       <ClaudeCard db={db} secrets={secrets} session={session} onChanged={onChanged} onSync={onSync} onOpenSync={onOpenSync} version={version} />
-      <section className="card">
-        <ConnHead
-          name={isNative ? "Even on your computer" : "Pair your phone"}
-          tone={session ? "good" : "info"}
-          status={session ? "This device syncs" : "Not paired yet"}
-          note={isNative ? "Show a QR code here and scan it from the web app" : "Scan a QR code with Even on your phone to use it here"}
-          action={
-            <button type="button" onClick={onOpenSync}>
-              {isNative ? "Pair a computer" : "Pair with QR"}
-            </button>
-          }
-        />
-      </section>
     </div>
   );
 }
@@ -72,16 +62,6 @@ function ago(ms: number): string {
   if (min < 60) return `${min} minute${min === 1 ? "" : "s"} ago`;
   if (min < 24 * 60) return `${Math.round(min / 60)} hour${Math.round(min / 60) === 1 ? "" : "s"} ago`;
   return `on ${when(ms)}`;
-}
-
-function DisconnectButton({ onClick }: { onClick: () => void }) {
-  return (
-    <div className="actions">
-      <button className="secondary danger" onClick={onClick}>
-        Disconnect
-      </button>
-    </div>
-  );
 }
 
 function KeySteps({ steps, href, open, children }: { steps: readonly string[]; href: string; open: string; children?: ReactNode }) {

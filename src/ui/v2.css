@@ -3055,14 +3055,12 @@ button.v-desk-line {
   display: block;
   font-size: 12px;
 }
-.v-row-input {
-  width: auto;
-  max-width: 58%;
-  margin: 0;
-}
-.v-profile .v-seg {
+/* Every field and choice on the right takes the same width, so their left edges line up. */
+.v-row-input,
+.v-profile .v-target-row > .v-seg {
   flex: none;
-  min-width: 8.5rem;
+  width: 58%;
+  margin: 0;
 }
 .v-unit-pair {
   display: flex;
