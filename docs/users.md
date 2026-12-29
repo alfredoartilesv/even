@@ -145,6 +145,8 @@ The way to use the Pro plan is the other direction: **Claude's apps come to Even
 
 ## 9. The admin MCP server (decided 28 Oct 2026)
 
+**Since 29 Dec 2026 (the owner's ask): one connector.** The same admin tools also come with the health connector (`/mcp/health`, section 10) when its account is an admin that is not suspended, checked on every request (`server/mcp.ts` `ADMIN_TOOLS`, `server/healthMcp.ts`). They run without opening the owner's data and are audited with via `mcp`. Settings > Admin no longer shows this server's address or sign-ins; `/mcp` stays for grants made before, and is disconnected in Claude.
+
 Claude (on claude.ai or the Claude apps, on the owner's Pro plan) manages Even as a custom connector at `<server>/mcp`, with the same functions as Settings > Admin (`server/mcp.ts` over `server/admin.ts`). Tools: `service_health`, `list_invites`, `create_invite`, `cancel_invite`, `list_accounts`, `list_devices`, `revoke_device`, `set_quota`, `suspend_account`, `audit_log`. None reads a row, key or share, so **Claude never sees health data**. It does see what an admin sees: account names, emails, device names, dates and sizes. Every change is in the audit log with via `mcp`.
 
 **Sign-in** (`server/oauth.ts`, OAuth 2.1 as claude.ai expects):

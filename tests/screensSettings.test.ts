@@ -157,3 +157,21 @@ test("Connections: one Claude card, off until allowed, then waiting for a sign-i
     assert.match(both.textContent ?? "", new RegExp(name), `${name} sits with the rest`);
   await m.unmount();
 });
+
+test("Admin: Invite someone is a row that opens its form, and Close folds it again", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "admin", session));
+  await settle(10);
+  assert.doesNotMatch(m.text(), /Make invite/);
+  const row = [...m.el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.includes("Invite someone"))!;
+  row.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await settle(4);
+  assert.match(m.text(), /Make invite/);
+  const close = [...m.el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent === "Close")!;
+  close.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await settle(4);
+  assert.doesNotMatch(m.text(), /Make invite/);
+  assert.doesNotMatch(m.text(), /Claude admin connector|Audit log/, "one connector, set up in Connections");
+  await m.unmount();
+});

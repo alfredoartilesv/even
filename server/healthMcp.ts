@@ -19,6 +19,8 @@ import { syncKeysOf } from "./connectorKeys.js";
 import { originOf, type Connector, type OAuthStore } from "./oauth.js";
 import { firstLoad } from "./ownerCopy.js";
 import { migratedNodeDb } from "./sqlite.js";
+import type { AdminStore } from "./admin.js";
+import { ADMIN_INSTRUCTIONS, ADMIN_TOOLS, ADMIN_TOOLS_BY_NAME } from "./mcp.js";
 import type { SyncStore } from "./store.js";
 
 /**
@@ -237,11 +239,19 @@ async function callTool(db: SqlDriver, conn: Connector, name: string, input: unk
   }
 }
 
-function healthMcpServer(sync: SyncStore, conn: Connector): Server {
-  const server = new Server({ name: "even", version: "1.0.0" }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: HEALTH_TOOLS }));
+/**
+ * admin: the account's admin store when it is an admin that is not suspended, checked on every request.
+ * Its tools then come with the health ones (one connector, the owner's ask, 29 Dec 2026). They read and
+ * change only accounts, invites and devices, never the owner's data, so they run without opening it.
+ */
+function healthMcpServer(sync: SyncStore, conn: Connector, admin: AdminStore | null): Server {
+  const instructions = admin ? `${INSTRUCTIONS}\n- As an admin you can also manage the service: ${ADMIN_INSTRUCTIONS}` : INSTRUCTIONS;
+  const server = new Server({ name: "even", version: "1.0.0" }, { capabilities: { tools: {} }, instructions });
+  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: admin ? [...HEALTH_TOOLS, ...ADMIN_TOOLS.map((t) => t.definition)] : HEALTH_TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {
     const nowMs = Date.now();
+    const adminTool = admin ? ADMIN_TOOLS_BY_NAME.get(req.params.name) : undefined;
+    if (admin && adminTool) return adminTool.call(admin, { id: conn.accountId, via: "mcp" }, req.params.arguments);
     try {
       return await withOwnerData(sync, conn, (db) => callTool(db, conn, req.params.name, req.params.arguments ?? {}, nowMs));
     } catch (err) {
@@ -255,7 +265,7 @@ function healthMcpServer(sync: SyncStore, conn: Connector): Server {
 }
 
 /** /mcp/health: a bearer token from the OAuth flow, of the health scope (server/oauth.ts). */
-export function healthMcpApp(s: { oauth: OAuthStore; sync: SyncStore }, opts: { publicUrl?: string }): Hono {
+export function healthMcpApp(s: { oauth: OAuthStore; sync: SyncStore; admin: AdminStore }, opts: { publicUrl?: string }): Hono {
   const app = new Hono();
   app.all(HEALTH_MCP_PATH, bodyLimit({ maxSize: 1_000_000, onError: (c) => c.json({ error: "too large" }, 413) }), async (c: Context) => {
     const token = /^Bearer (\S+)$/.exec(c.req.header("authorization") ?? "")?.[1];
@@ -268,7 +278,8 @@ export function healthMcpApp(s: { oauth: OAuthStore; sync: SyncStore }, opts: { 
       return c.json({ error: "unauthorized" }, 401);
     }
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-    await healthMcpServer(s.sync, conn).connect(transport);
+    const admin = (await s.admin.isAdmin(conn.accountId)) ? s.admin : null;
+    await healthMcpServer(s.sync, conn, admin).connect(transport);
     log.info("health mcp request", { grant: conn.grantId, method: c.req.method });
     return transport.handleRequest(c.req.raw);
   });
