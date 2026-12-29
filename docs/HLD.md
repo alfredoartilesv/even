@@ -27,10 +27,11 @@ flowchart LR
   subgraph phone[Owner's phone]
     app[Even<br/>Capacitor + React]
     db[(Encrypted SQLite<br/>SQLCipher)]
-    ks[[Keystore / Keychain]]
+    ks[[Keystore]]
   end
   garmin[Garmin Connect]
-  claude[Anthropic API<br/>Claude]
+  server[Sync server<br/>health connector]
+  claude[Claude's apps<br/>claude.ai, the Claude app]
   share[Drive, email, Files<br/>via share sheet]
 
   owner -- uses --> app
@@ -38,7 +39,8 @@ flowchart LR
   app --- ks
   app -- "Personal API over HTTPS (read only)" --> garmin
   owner -. "export ZIP, imported on the PC" .-> app
-  app -. "later: aggregates, with consent" .-> claude
+  app -- "sealed rows" --> server
+  claude -- "MCP tools, with consent" --> server
   app -- "encrypted backup file" --> share
 ```
 
@@ -46,7 +48,7 @@ flowchart LR
 |---|---|---|---|
 | Garmin Connect Personal API | Single source of wearable data | App reads | JSON: daily summaries, sleep, HRV, weight, activities. Key -> 24 h token, then GET per date range |
 | Garmin account export | Full history, once | Owner downloads, PC script imports | ZIP of JSON files, turned into an encrypted backup to restore on the phone |
-| Anthropic API | The agent: answers questions, estimates meals from photos, plans meal prep (core built) | App sends, receives | Aggregates by default; detailed records, notes and photos only with consent |
+| Claude's apps (the health connector) | The owner asks Claude about their data and has it log meals, drinks, meal prep and the rest; Claude calls Even's tools on the sync server, on the owner's Claude plan | Claude reads and writes through the server | Tool results only, per kind of data the owner allowed (summaries, detailed records, notes), each logged |
 | Share targets | Where the owner keeps backups | App sends | One password-encrypted file |
 | Sync server (phase 2, Vercel + Neon) | Keeps the account's rows, sealed on the device, so the phone and the web app hold the same data; accounts, devices, friends, admins | App sends and receives | Ciphertext per row with table name, opaque row key and `updated_at`; never readable health data ([architecture.md section 6](architecture.md#6-phase-2-server-sync-web)) |
 
@@ -56,8 +58,7 @@ flowchart LR
 flowchart TB
   subgraph ui[UI layer - React]
     appShell[App shell<br/>App.tsx]
-    dash[Dashboard]
-    chatUi[Chat screen]
+    dash[Today, Food, Meal prep<br/>Activities, How I feel]
     settings[Settings screen]
   end
   subgraph core[Core - plain TypeScript, no Capacitor imports]
@@ -68,19 +69,18 @@ flowchart TB
     repo[Data access<br/>samples, catalog, settings, queries]
     migrate[Migration runner]
     secretsApi[Secrets API<br/>SecretStore]
-    chat[Claude tools<br/>consent, confirmed writes]
+    chat[Claude tools<br/>consent, undoable writes]
   end
   subgraph platform[Platform adapters - Capacitor]
     driver[SqlDriver on<br/>capacitor-community/sqlite]
     nativeHttp[Native HTTP<br/>CapacitorHttp]
-    secure[Secure storage<br/>Keystore / Keychain]
+    secure[Secure storage<br/>Keystore, IndexedDB on the web]
     files[Filesystem + Share]
   end
 
-  appShell --> dash & chatUi & settings
+  appShell --> dash & settings
   appShell --> sync
   dash --> repo
-  chatUi --> chat
   settings --> backup & secretsApi & repo
   sync --> source --> api --> nativeHttp
   sync --> repo
@@ -90,21 +90,22 @@ flowchart TB
   secretsApi --> secure
   settings --> files
   chat --> repo
-  chat --> secretsApi
-  chat -- "Anthropic SDK" --> nativeHttp
+  mcp[Health connector<br/>server/healthMcp.ts] -- "Claude's apps" --> chat
 ```
+
+The Claude tools run on the sync server, for a live grant of the health connector, on an in-memory copy of the owner's rows (architecture.md section 5); the app holds the consents, the disclosure log and undo. Since 2.0 there is no chat inside the app.
 
 | Component | Responsibility | Main files |
 |---|---|---|
-| App shell | Opens the DB, runs migrations, triggers sync on launch, the five sections (Dashboard, Chat, Meal prep, Alcohol, Settings), shown by each target: a tab bar at the bottom on Android, a side menu on the web app | `src/shell/App.tsx`, `src/shell/tabs.ts`, `src/apps/android/TabBar.tsx`, `src/apps/web/SideNav.tsx`, `src/platform/openDatabase.ts` |
-| Dashboard tab | A greeting with the profile picture (opens the profile) and sync; quick actions (log food or a drink, ask Claude, the check-in); Day / Week / Month with rings for calories eaten against the target and steps against the goal, burned, balance, protein and the calories split by macro; the check-in and latest weight; energy, workouts, alcohol and meal prep as the day's numbers or daily averages and totals; charts per day, and for a single day the two weeks before it; every synced number of a day | `src/domain/dashboard/` |
-| Journal (from the Dashboard) | Daily check-in (mood and energy 1 to 5, a note) with 30 days of history and a trend; manual measurements (weight, body fat, waist, blood pressure, resting heart rate, glucose, supplements, symptoms) with a trend per kind | `src/domain/journal/` |
-| Meal prep tab | Two groups: *Food log* (today, history, saved meals) and *Meal prep* (the tupper plan for the next 14 days, stock, recipes, shopping list, supermarket spending per month and per supermarket) | `src/screens/mealprep/`, `src/screens/food/` |
-| UI kit and palette | Shared components (charts, figures, controls, `PageHeader`, `SubTabs`, `Segmented`, `Icon`) and the one color palette (`palette.css`), checked by tests. Screens: `docs/screens/index.html` | `src/ui/` |
-| Alcohol tab | One-tap drink logging first, then drinks per period, their kcal and cost, weight without alcohol | `src/screens/alcohol/` |
-| Settings tab | A menu in three groups (You, Data, App), plus Admin for an admin account, opening each page with a way back. *Admin* (an admin account only): Admin and *Debug logs*, the Logs screen. *Profile*: the Google account on a phone that never connected (the sync account otherwise), owner profile (birth date, sex, height, activity, weight goal) and the estimates it allows. *Connections*: a card each for the Garmin sync (key, reminder), the Garmin history import (the export ZIP, read on the phone) and Claude. *Sync & devices*: connect (log in or sign up from an invite, with the pairing QR and code beside them), devices, Google link, passphrase. *Friends*: shares per kind. *Privacy & data*: Claude consents as switches, what was sent, what is stored, backup (with its age) and restore. *About*: version, build, platform, schema | `src/domain/settings/` |
-| Profile (from the Dashboard) | past activity imported and synced, picture, name and body numbers, the owner's sports, goals with progress (add from templates, delete), workouts: totals per sport, longest sessions, recent sessions | `src/domain/me/` |
-| Debug logs (You > Admin, admin accounts only) | log level, the stored records of this and earlier runs, export as a Markdown report for Claude (file or text), clear | `src/domain/logs/` |
+| App shell | Opens the DB, runs migrations, syncs on launch and on resume, shows the sections: Today, Food and Meal prep (the phone's tab bar since 2.0), Activities and weight, How I feel and Settings (opened from Today; all in the web app's side menu) | `src/shell/App.tsx`, `src/shell/tabs.ts`, `src/apps/android/TabBar.tsx`, `src/apps/web/SideNav.tsx`, `src/platform/openDatabase.ts` |
+| Today | A greeting with the profile picture (opens Activities and weight), the sync button and the bell; Today, 7 days, 4 weeks or Year: the balance ring (eaten, burned, left), macros, drinks against the weekly limit, tonight's meal prep portion, the day's meals, how you feel, the shopping list, and the watch's lines (steps, sleep, Body Battery, resting heart rate) against the usual; on a computer as cards | `src/screens/today/`, `src/domain/dashboard/` |
+| Food | The same ranges for food and drinks: the day's meals, Eat again with starred meals, adding food, drinks with favourites and the weekly limit, the year by month | `src/screens/food/`, `src/domain/food/`, `src/domain/alcohol/` |
+| Meal prep | The plan, stock (thawing, about to go off), recipes, shopping lists, supermarket spending | `src/screens/mealprep/`, `src/domain/mealprep/` |
+| Activities and weight | Workouts by sport and month on a log distance axis, weight and its trend, goals | `src/screens/me/`, `src/domain/me/` |
+| How I feel | Mood and energy 1 to 5 with a note, a month at a time | `src/screens/feel/`, `src/domain/journal/` |
+| UI kit and palette | Shared components (charts, figures, controls, `PageHeader`, `Segmented`, `Icon`, the desk cards) and the one color palette (`palette.css`), checked by tests. Screens: `docs/screens/index.html` | `src/ui/` |
+| Settings | A menu in three groups (You, Data, App), plus Admin for an admin account. *Profile*: picture, name, body, units, and the Google account on a phone that never connected. *Targets*: calories, protein, steps, drinks and the other goals, with how the last 4 weeks went. *Friends*: shares per kind. *Connections*: Garmin (key, reminder, the export ZIP) and the Claude connector. *Sync and devices*: account, devices, pairing, passphrase. *Privacy and data*: what Claude may see, what was sent, backup and restore. *About*: version and build. *Admin*: invites and *Debug logs* | `src/screens/settings/`, `src/domain/settings/` |
+| Debug logs (Settings > Admin, admin accounts only) | log level, the stored records of this and earlier runs, export as a Markdown report for Claude (file or text), clear | `src/domain/logs/` |
 | Sync orchestrator | One sync of one source: fetch, store, move the cursor, log the attempt | `src/domain/sync/runSync.ts` |
 | GarminSource | Decides the date window (30 days on the first sync, then from the cursor), reads each endpoint in 28-day chunks, maps the JSON to samples with the export's metric names | `src/domain/sync/garmin.ts` |
 | Garmin API client | Trades the personal API key for a token (cached, renewed before expiry or on a 401), GETs JSON, no secrets in errors | `src/domain/sync/garmin.ts` (`GarminApi`) |
@@ -114,7 +115,7 @@ flowchart TB
 | Logging | Scoped, levelled logger; console and an in-memory buffer; secrets redacted; level stored in settings | `src/core/log.ts`, `src/shell/logging.ts`, `src/domain/settings/logLevel.ts` |
 | SqlDriver (Capacitor) | Adapts the SQLite plugin to a 3-method interface and hides its quirks | `src/platform/sqlite.ts` |
 | Backup | Export every table to an encrypted file; restore by merging | `src/domain/backup/` |
-| Secrets | Garmin personal API key, Claude API key (old freddy URL and key are deleted on start) | `src/domain/settings/` |
+| Secrets | Garmin personal API key and the sync session (old freddy URL and key are deleted on start; a Claude API key an older version saved can be removed in Settings > Connections) | `src/domain/settings/` |
 | Alcohol counter | Drink types with price and kcal, drink log, totals in kcal and money, expected weight without alcohol | `src/domain/alcohol/` |
 | Cloud sync (phase 2) | Push the outbox and pull newer rows, sealed with the account's key; sign-up, sign-in, pairing, friends; one sync at a time | `src/domain/cloudsync/`, `src/screens/cloudsync/` |
 | Sync server (phase 2) | Hono app on Postgres: accounts, devices, sealed rows, friends, admin, the admin MCP server behind OAuth 2.1. Runs in the `sync` container and as the Vercel function `api/index.ts` | `server/`, `api/` |
@@ -215,7 +216,7 @@ sequenceDiagram
 
 Reads work the same way without the confirmation: each read tool needs the consent for its data class (summaries, detailed records, notes), and every result sent is logged in `ai_disclosures`. A tool without consent is not run, and Claude is told to answer without it. Only tool results leave the owner's data, never the database.
 
-The agent writes through the same functions as the Food and Meal prep screens, so its entries, recipes, batches and shopping lines behave like the owner's. What it can change is limited in code: additive only, hard input limits, owner confirmation for every change, a log of every proposal, and an undo for each saved one. See [architecture.md section 5](architecture.md#5-claude-integration-phase-1) and [LLD.md section 9b.7](LLD.md#9b3-write-tools-security-model-undo).
+The agent writes through the same functions as the Food and Meal prep screens, so its entries, recipes, batches and shopping lines behave like the owner's. What it can change is limited in code: adding by default, changing or deleting only with its own permission, hard input limits, the owner's approval in Claude, a log of every change, and an undo for each one. See [architecture.md section 5](architecture.md#5-claude-integration-phase-1) and [LLD.md section 9b.7](LLD.md#9b3-write-tools-security-model-undo).
 
 ## 5. Data
 
@@ -224,7 +225,7 @@ One local SQLite database (`health`), encrypted with SQLCipher. Main groups:
 | Group | Tables | Written by |
 |---|---|---|
 | Synced data | `health_samples`, `metric_catalog`, `sync_state`, `sync_runs` | Sync (source `garmin`), Garmin export import (`garmin_export`); older rows from freddy (`freddy`) |
-| Logs written by the owner | `food_entries`, `drink_entries`, `manual_measurements`, `day_notes`, `goals`, `shopping_trips` | UI (Meal prep, Alcohol, Journal, profile) and the agent |
+| Logs written by the owner | `food_entries`, `drink_entries`, `manual_measurements`, `day_notes`, `goals`, `shopping_trips` | UI (Today, Food, Meal prep, Activities and weight, How I feel) and the health connector |
 | Claude | `ai_disclosures`, `consents`, `agent_actions`; `chat_conversations` and `chat_messages` hold the Coach chat's history from before 2.0 | The health connector |
 | Settings | `app_settings` (non-secret) | UI |
 | Read models | Views `daily_metric_values`, `daily_nutrition`, `daily_alcohol` | Derived |
@@ -236,14 +237,14 @@ Full columns and constraints: [LLD.md section 4](LLD.md#4-schema).
 | Asset | Protection |
 |---|---|
 | Database at rest | SQLCipher. Random 32-byte passphrase per install, kept by the SQLite plugin in Keystore-backed storage |
-| Garmin personal API key, Claude API key | Keystore / Keychain via secure storage. Never in SQLite, so never in a backup. Memory only in the browser build. The Garmin access token lives in memory only |
-| Data in transit | HTTPS only (Garmin and Anthropic endpoints are fixed `https://` URLs; a sync server address typed without a scheme gets `https://`) |
+| Garmin personal API key, the sync session | Keystore via secure storage. Never in SQLite, so never in a backup. Memory only in the browser build. The Garmin access token lives in memory only |
+| Data in transit | HTTPS only (Garmin's endpoints are fixed `https://` URLs; a sync server address typed without a scheme gets `https://`) |
 | Cloud sync (phase 2) | Rows sealed on the device (AES-256-GCM, key derived from the account's secret, which the server never has); per-device bearer tokens stored as hashes; the web copy sealed with a non-extractable browser key |
 | Backup files | AES-256-GCM with a key derived from the owner's password (PBKDF2-SHA256, 600k iterations). The header is authenticated, so any edit makes the file unreadable |
 | OS backups | Android auto-backup, adb backup and device-to-device transfer disabled |
 | Logs and errors | Network errors never include the URL, key or token. Scripts print counts and field names, not health values |
-| Data sent to Claude | Explicit consent per data class (summaries, detailed records, notes, photos) with a policy version; tools without consent are not run; every payload and photo logged in `ai_disclosures` |
-| Changes made by the agent | Additive only, through the app's own functions; validated; confirmed by the owner line by line; logged in `agent_actions`; undo per action with the app's own undo. Injected instructions (in photos or notes) can at most propose a change the owner must confirm |
+| Data sent to Claude | Explicit consent per data class (summaries, detailed records, notes) with a policy version; tools without consent are not run; every result sent logged in `ai_disclosures` |
+| Changes made by Claude | Through the app's own functions; validated; approved by the owner in Claude; logged in `agent_actions`; undo per action in Even. Adding is allowed with the connector on; changing or deleting an entry needs its own permission (Settings > Connections). Injected instructions (in photos or notes) can at most ask for a change the owner sees |
 | Who owns the data | One identity: on a connected device the sync account is the user, its backups name it and only restore on a device of the same account (or one never connected). A phone that never connects can bind its data to a Google account (its stable id, no token stored); another account cannot restore into it. Not a lock: SQLCipher protects the data either way |
 
 Threats not covered in phase 1: a rooted or unlocked phone in an attacker's hands while the app is open, and a weak backup password chosen by the owner (minimum length 8 is enforced).
@@ -266,7 +267,7 @@ Native projects are generated and git-ignored; the repo holds only the web code,
 
 | Attribute | How it is met |
 |---|---|
-| Offline first | Everything except sync and chat works without network |
+| Offline first | Everything except sync and the health connector works without network |
 | Data durability | Idempotent upserts; one transaction per migration, per sync batch and per restore; encrypted backups |
 | Testability | Core depends on interfaces; 410 Node tests, including a fake of the Android plugin's statement splitting and transactions |
 | Replaceable source | `Source` interface (`fetchSince(cursor)`); the freddy source was swapped for the Garmin Personal API on 26 Oct 2026 without changes to sync, storage or screens |

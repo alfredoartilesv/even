@@ -24,8 +24,8 @@ Even is a personal health app, Android first (Samsung S23), with a web app. It r
 | Data source | Garmin Connect **Personal API**, read directly with the owner's personal API key, behind the `Source` interface (section 4b). Full history from the Garmin account export (section 4c). Replaced freddy. Apple Health (source `apple_health`, iPhone only) was built 27 Oct 2026 and removed with the iPhone app 29 Dec 2026, as it never ran on a phone | Built 26 Oct 2026 |
 | Transport to Garmin | Capacitor native HTTP on the phone (not subject to WebView CORS); the web app goes through the sync server's relay (section 6c) | Built 26 Oct 2026; web 30 Oct 2026 |
 | Apple Health / Health Connect | Not read. Garmin is the only wearable source | Decided 26 Oct 2026 |
-| Claude integration | An agent: official SDK over native HTTP with the owner's key; manual tool-use loop over local SQLite tools; reads with per-class consent and a disclosure log; changes are additive only, confirmed by the owner, logged and undoable, through the same functions the screens use; photos with their own consent | Core built 25-26 Oct 2026; Chat tab 26 Oct 2026 |
-| Secrets | Garmin personal API key and Claude API key in the Android Keystore via `@aparajita/capacitor-secure-storage`. The DB passphrase is random per install, in the SQLite plugin's own secure store. Secrets are never written to SQLite, so they are never in a backup | Built 25 Oct 2026 |
+| Claude integration | Claude's own apps call Even's tools through the health connector on the sync server, on the owner's Claude plan (section 5, decision 31 Oct 2026); reads with per-class consent and a disclosure log; changes go through the same functions the screens use, are logged and undoable; changing or deleting needs its own consent (decision 22 Nov 2026). The in-app chat (official SDK over native HTTP with the owner's key) went with 2.0 and its engine on 29 Dec 2026 | Core built 25-26 Oct 2026; connector 31 Oct 2026; connector only since 2.0 (23 Dec 2026) |
+| Secrets | The Garmin personal API key and the sync session in the Android Keystore (IndexedDB, sealed with a non-extractable browser key, on the web) via `@aparajita/capacitor-secure-storage`. The DB passphrase is random per install, in the SQLite plugin's own secure store. Secrets are never written to SQLite, so they are never in a backup | Built 25 Oct 2026 |
 | Backups | Android auto-backup and device transfer disabled (`scripts/android-harden.mjs`). Manual export/restore, encrypted with a password | Built 25 Oct 2026 |
 | Account | Optional Google sign-in (Android Credential Manager via `@capgo/capacitor-social-login`, no Firebase). One owner per install: the first account to sign in owns the phone's data. See section 5b | Built 26 Oct 2026; needs the Google Cloud setup |
 | Capacitor config | `capacitor.config.json`, not `.ts`: the Capacitor CLI compiles a `.ts` config with the TypeScript JS API, which TypeScript 7 no longer ships | 25 Oct 2026 |
@@ -126,7 +126,7 @@ Core built 25 Oct 2026 (`src/domain/claude/`); the Chat tab (`ui/ChatScreen.tsx`
 - **Context snapshot (0.3.0):** the first message of every chat carries an `[App]` snapshot of the owner's data, made from the same aggregate tools (`list_metrics`, `get_profile`, `list_goals`, today's `nutrition_summary`, the last 7 days of `workout_summary`, `meal_prep_stock`; `src/domain/claude/context.ts`). It replaces the 2 to 4 lookup rounds each chat used to open with, each of which re-sent the whole prompt; later questions read it from the cached prefix. Only aggregates, so it needs no consent beyond `claude.aggregates`, and it is logged in `ai_disclosures` like any tool result.
 - **SDK (until 29 Dec 2026, removed with the engine):** the official `@anthropic-ai/sdk`, given our native-HTTP `fetch` (`CapacitorHttp`), so there is no WebView CORS question. Non-streaming, because native HTTP reads the whole reply at once.
 - **Tools** are SQL over the local database. Only their results leave the phone. Each tool declares a data class: `aggregate` (summaries: `list_metrics`, `metric_summary`, `compare_periods`, `nutrition_summary`, `manual_summary`, `list_goals`, `workout_summary`, `grocery_spending`, ...), `raw` (`daily_series`, `list_food_entries`, `list_workouts`), `note` (`day_notes`).
-- **Consent (GDPR, special-category data):** one consent per class (`claude.aggregates`, `claude.raw_series`, `claude.notes`, `claude.photos`, `claude.files`), stored as history in `consents` with a policy version. No aggregates consent means nothing is sent at all. A tool whose class has no consent is not run; Claude gets an error telling it to answer without that data.
+- **Consent (GDPR, special-category data):** one consent per class (`claude.aggregates`, `claude.raw_series`, `claude.notes`; `claude.photos` and `claude.files` went with the chat's attachments on 29 Dec 2026), stored as history in `consents` with a policy version. No aggregates consent means nothing is sent at all. A tool whose class has no consent is not run; Claude gets an error telling it to answer without that data.
 - Every tool result sent is logged in `ai_disclosures` (class, one-line summary, exact payload, size) for the "what was sent to Claude" panel.
 - **History is append-only and stored verbatim** (`chat_messages.content_json`), thinking and fallback blocks included, so replays keep thinking blocks valid and the prompt cache warm. Prompt caching: fixed tool list and system text first, date block after, automatic cache breakpoint.
 - Chat needs network; the rest of the app works offline.
@@ -137,8 +137,8 @@ Core built 25 Oct 2026 (`src/domain/claude/`); the Chat tab (`ui/ChatScreen.tsx`
 - **Every change is confirmed** by the owner against the exact lines to be saved. Without a confirmation handler every change is declined.
 - **Every proposal is logged** (`agent_actions`) and each saved one can be **undone** with the app's own undo for that kind of row (an eaten prep portion goes back into stock, a merged shopping quantity goes back to what it was). Undo checks every effect's table first.
 - **Hard input limits:** logs only from 60 days back to today, plausible ranges for calories, macros, portions and volumes, capped counts and text lengths.
-- **Photos** need their own consent (`claude.photos`), come from the app's downscaling picker, and each one sent is logged.
-- **Files (0.3.0):** PDFs (up to 5 MB) and text files (CSV, TXT, JSON, up to 300,000 characters), at most 3 per message, go as `document` blocks under their own consent (`claude.files`); each one sent is logged (`file` class, name and size). They are stored with the chat, like photos, and so re-sent with every later question of that conversation.
+- **Photos** (until 29 Dec 2026, with the chat) needed their own consent (`claude.photos`), came from the app's downscaling picker, and each one sent was logged. Through the connector a photo stays in Claude's app; only what Claude logs reaches Even.
+- **Files (0.3.0, removed with the chat on 29 Dec 2026):** PDFs (up to 5 MB) and text files (CSV, TXT, JSON, up to 300,000 characters), at most 3 per message, go as `document` blocks under their own consent (`claude.files`); each one sent is logged (`file` class, name and size). They are stored with the chat, like photos, and so re-sent with every later question of that conversation.
 - **Dictation (0.3.0):** speech to text in the chat box, through the phone's own recognizer (`@capgo/capacitor-speech-recognition`, `src/platform/speech.ts`; the Web Speech API in the browser build). The audio never reaches Claude or the app's storage: the owner sees and edits the text, and sends it like a typed message. **Removed 29 Dec 2026** with the Coach chat's other leftovers: the plugin, its Android query and the iOS microphone and speech texts are gone, so the app no longer asks for the microphone.
 - **Prompt injection** (text in photos, notes, food names) is contained by the rules above: the worst an injected instruction can do is propose a change the owner sees and must confirm.
 - **Health guardrails** in the prompt: no very-low-calorie or unsafe plans, allergens cannot be guaranteed, estimates come with their assumptions.
@@ -205,32 +205,45 @@ The owner wants Garmin to connect and sync from the web app too, not only after 
 
 - **Sync at scale:** if multi-device editing becomes real, adopt PowerSync (syncs Postgres to client SQLite with a local-write upload queue). Verify its licensing and self-hosting terms first.
 - **Web:** React build using SQLite WASM, filled by the same pull.
-- **Claude:** move the API key behind a server proxy; add a remote MCP server (TypeScript SDK, OAuth) so Claude.ai can query derived data.
 - **Postgres details:** plain Postgres with partitioned time-series tables. TimescaleDB only if needed. `pg_dump` backups to encrypted storage.
 
 ### 6d. Decision 8 Nov 2026: UI v2 from the design handoff
+
+(Its seven sections, Coach and Quick add were replaced by 2.0, section 6f; the units, the first run and the themes carried over.)
 
 The owner handed over a new design (the Even boards and an addendum: start-up screens, colour per section, navigation, old to new screen mapping). Chosen by the owner:
 
 - Seven sections (Today, Food and drinks, Meal prep, Activity, Journal, Coach, You), each with its own colour; the old Alcohol tab is Drinks inside Food and drinks, Settings is You.
 - First run on the phone asks for the Garmin key and the account (freddy is no longer offered there); Unlock is deferred.
-- Light matches the boards; dark is derived from the same tokens. The owner can force either in You > About.
+- Light matches the boards; dark is derived from the same tokens. The owner can force either in Settings > About.
 - The login and pairing behaviour of the web gate stays as built; the boards' QR screens were a reference for its look only.
 - Quick add takes food and drinks only, never a weight (the owner, 8 Nov 2026). It parses on the device: nothing in it leaves the device, so it needs no consent or disclosure row. Sending what it could not read to Coach is the owner's tap, and goes through the chat's consent like any message. **Removed 29 Dec 2026:** 2.0 has no Add sheet, so nothing showed it.
 - Height and weight units are a profile setting (synced with the profile); data stays in cm and kg.
-- The health connector's instructions and the chat prompt name the new places (You > Connections, You > Privacy and data) and report the owner's units.
+- The health connector's instructions and the chat prompt name the new places (Settings > Connections, Settings > Privacy and data) and report the owner's units.
 
 Not done from the boards yet: a "Delete everything" action in Privacy and data (it needs its own design for the encrypted database and the keys), and the measurement form in Journal still logs each measurement in its own unit.
 
 ### 6e. Decision 6 Dec 2026: UX top five
 
+(The tab bar, the links in You and the sections named here were replaced by 2.0, section 6f; Last night first, the calorie wording and the Activity numbers carried over.)
+
 The owner approved five changes from the UX audit of 6 Dec 2026, which compared Even with Garmin, Oura and WHOOP. Chosen by the owner:
 
 - **Last night first.** Today leads with a "Last night" card until the first meal of the day is logged. One sentence puts sleep, Body Battery and resting heart rate against the 7-day average, with their three tiles under it. Later in the day the tile row stays where it was.
 - **Calorie wording.** The ring's caption reads "kcal left of <target>". The energy row says "Deficit vs burned" or "Excess vs burned", because burned is the watch's figure and not the target the ring counts down from.
-- **Tab bar.** The phone's bar holds Today, Food, Add, a fourth button, and Coach. The fourth button is Activity or Meal prep, chosen by the owner in You > About ("Tab bar"). Activity is the default. The choice is stored per device in `localStorage` (`even.tabSlot`, `ui/tabSlot.ts`), like the theme: a display choice, no data.
+- **Tab bar.** The phone's bar holds Today, Food, Add, a fourth button, and Coach. The fourth button is Activity or Meal prep, chosen by the owner in Settings > About ("Tab bar"). Activity is the default. The choice is stored per device in `localStorage` (`even.tabSlot`, `ui/tabSlot.ts`), like the theme: a display choice, no data.
 - **Links in You.** On the phone, You lists the sections the bar leaves out: Journal, and whichever of Activity or Meal prep is not in the bar. On the web, You lists none of them, because the side menu has every section.
 - **Activity numbers.** Each watch number on Activity is a button. It opens a 30-day bar chart of that number and one sentence on where the day sits against the owner's usual range: the middle half (25th to 75th percentile) of the earlier days in the 30-day window. A usual range needs at least 7 days; with fewer, the sentence says there are not enough days yet. It is worked out on the device from the days already synced, so nothing is sent.
+
+### 6f. Decision 23 Dec 2026: the 2.0 redesign
+
+The owner picked a new design on the design canvas (23 Dec 2026), then the web's own layouts on a computer, story by story (2.2 to 2.5, 24 Dec 2026):
+
+- **Three tabs on the phone: Today, Food and Meal prep.** Today's photo opens Activities and weight; its gear opens Settings, which holds Profile, Targets, How I feel, Friends, Connections, Sync and devices, Privacy and data, About, and Admin for an admin account. The web app's side menu shows every section, with layouts of their own on a computer (`useDesk`: in the web frame, wide enough, in a window from 64rem); the phone keeps its layout on any screen.
+- **No Coach chat and no Journal.** Claude is the health connector only (section 5); check-ins are How I feel (mood and energy), measurements are weight under Activities and weight. Their tables stay, so old rows sync and restore.
+- **Hanken Grotesk** and the 2.0 kit (`src/ui/kit.tsx`, `src/ui/desk.tsx`), with the same palette rules.
+- Every range is Today, 7 days, 4 weeks or Year; 7 days and 4 weeks end on today (2.10.1); a finger along a line chart picks a point (2.4.0).
+- **29 Dec 2026, clean-up (2.10.2, 2.10.3):** what 2.0 left unused went from the code (the chat engine and SDK, Quick add, the dev gallery, the plan before 2.0), and so did the iPhone target and Apple Health, which never ran on a phone.
 
 ## 7. Rejected options and why
 
@@ -249,14 +262,13 @@ The owner approved five changes from the UX audit of 6 Dec 2026, which compared 
 
 ## 8. Open question for the owner
 
-Which 2-3 screens will be opened every day (for example today's sleep and recovery, a weekly trend, a food and alcohol log, a Claude chat)? The schema already covers all of these, so the answer decides what to build next, not what to store. Also still unanswered: which differentiator justifies the app, given that Claude plus a health-data connector already lets you ask questions about your data (candidates: own long-term history, dashboards, derived metrics, manual logs, proactive alerts).
+**Answered by 2.0 (23 Dec 2026):** the screens opened every day are Today, Food and Meal prep, the phone's three tabs (section 6f). The question as it was asked: Which 2-3 screens will be opened every day (for example today's sleep and recovery, a weekly trend, a food and alcohol log, a Claude chat)? The schema already covers all of these, so the answer decides what to build next, not what to store. Also still unanswered: which differentiator justifies the app, given that Claude plus a health-data connector already lets you ask questions about your data (candidates: own long-term history, dashboards, derived metrics, manual logs, proactive alerts).
 
 ## 9. Next steps
 
 The larger steps per target (Android, the web app) are in [phases.md](phases.md).
 
 1. **Run on the real S23**: USB debugging on, then `npm run test:device -- --install android/app/build/outputs/apk/debug/app-debug.apk --fresh` (the same 11 checks as on the emulator), and backup export/share/restore by hand.
-2. Answer the open question in section 8, then build those screens on the existing schema.
-3. Try the health connector from Claude on the phone (consent, confirmations, undo in Even).
-4. Remind the owner before the Garmin key expires (risk 6): ask for the expiry date with the key.
-5. Read the Garmin data the sync does not map yet: VO2 max and fitness age, nutrition and hydration logs, floors, respiration.
+2. Try the health connector from Claude on the phone (consent, confirmations, undo in Even).
+3. Remind the owner before the Garmin key expires (risk 6): ask for the expiry date with the key.
+4. Read the Garmin data the sync does not map yet: VO2 max and fitness age, nutrition and hydration logs, floors, respiration.
