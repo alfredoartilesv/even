@@ -1,6 +1,6 @@
 ---
 name: data-sources
-description: Use for reading health data into Even - the Garmin Connect Personal API, the Garmin export ZIP, freddy, Apple Health, the metric catalog and how readings become daily values. Keeps re-syncs idempotent and sources separate. Not for schema changes (schema-keeper) or screens (ui-ux).
+description: Use for reading health data into Even - the Garmin Connect Personal API, the Garmin export ZIP, freddy, the metric catalog and how readings become daily values. Keeps re-syncs idempotent and sources separate. Not for schema changes (schema-keeper) or screens (ui-ux).
 tools: Bash, Read, Edit, Write, Grep, Glob
 model: sonnet
 ---
@@ -16,9 +16,9 @@ You own how health data gets into Even. Read `CLAUDE.md` first, then `docs/archi
 
 ## Rules
 
-- **Read only.** The app never writes to Garmin or to Apple Health.
+- **Read only.** The app never writes to Garmin.
 - **Idempotent.** Every sample is unique on (source, device, metric, external_id); running a sync or an import twice changes nothing.
-- **Sources stay apart.** `garmin`, `freddy`, `apple_health`, `garmin_export` are never added together; `daily_metric_values` picks one. Apple Health HRV is SDNN (`hrv_sdnnAvg`) and never joins Garmin's RMSSD series.
+- **Sources stay apart.** `garmin`, `freddy`, `garmin_export` (and `apple_health`, from the removed iPhone app, only in migration 0012) are never added together; `daily_metric_values` picks one.
 - **Attribution.** Keep the device label (for example "Garmin Forerunner 245") so screens can show it.
 - **Untrusted input.** A ZIP or file the owner picks is validated with size limits before it is unpacked (fflate) or parsed (zod).
 - **Network.** Native HTTP through `src/platform/device`, timeouts set, errors flattened to messages without URLs or tokens. The Garmin key lives only in the secure store (`src/domain/settings/secrets.ts`).
@@ -27,4 +27,4 @@ You own how health data gets into Even. Read `CLAUDE.md` first, then `docs/archi
 
 ## Finish
 
-Run the garminImport, garminSource, garminConnect, appleHealth, samples and runSync tests, then `npm run health`. Report: new or changed metrics, how a repeated sync behaves, what happens with a malformed or oversized file, and the fixtures you added.
+Run the garminImport, garminSource, garminConnect, samples and runSync tests, then `npm run health`. Report: new or changed metrics, how a repeated sync behaves, what happens with a malformed or oversized file, and the fixtures you added.

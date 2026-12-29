@@ -1,6 +1,6 @@
 import type { SqlDriver } from "../../db/driver.js";
 import { uuidv7 } from "../../core/uuidv7.js";
-import type { DataClass } from "./consent.js";
+import type { DataClass, DisclosedClass } from "./consent.js";
 
 export interface Disclosure {
   id: string;
@@ -8,7 +8,7 @@ export interface Disclosure {
   messageId: string | null;
   sentAtMs: number;
   toolName: string | null;
-  dataClass: DataClass;
+  dataClass: DisclosedClass;
   summary: string;
   bytes: number;
 }

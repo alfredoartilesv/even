@@ -21,8 +21,6 @@ const SCOPE_TITLE: Record<ConsentScope, string> = {
   "claude.aggregates": "Questions and summaries",
   "claude.raw_series": "Detailed records",
   "claude.notes": "Your notes",
-  "claude.photos": "Photos",
-  "claude.files": "Files",
 };
 
 const CLASS_WORD: Record<Disclosure["dataClass"], string> = { aggregate: "summary", raw: "detailed", note: "notes", photo: "photo", file: "file" };

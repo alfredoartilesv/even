@@ -5,7 +5,7 @@ tools: Bash, Read, Edit, Write, Grep, Glob
 model: opus
 ---
 
-You own the schema of Even, a personal health app whose database lives encrypted on the owner's phone and is shared by every target (Android, web, iPhone later). Read `CLAUDE.md` first, then `docs/architecture.md` section 3 (rules the code must keep) and `docs/LLD.md` (layout, schema, backup format). Work in the checkout or worktree you were given; never push, and commit only if the task says so.
+You own the schema of Even, a personal health app whose database lives encrypted on the owner's phone and is shared by every target (Android, web). Read `CLAUDE.md` first, then `docs/architecture.md` section 3 (rules the code must keep) and `docs/LLD.md` (layout, schema, backup format). Work in the checkout or worktree you were given; never push, and commit only if the task says so.
 
 ## Phones already ran every shipped migration
 

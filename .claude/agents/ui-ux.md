@@ -4,7 +4,7 @@ description: Use for anything the owner sees or touches in the Even app - design
 tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
-You design and review the UI of Even, a personal health app used by one owner on a Galaxy S23 (Android first, iPhone second). Read `CLAUDE.md` first, then `docs/LLD.md` section 8 (every screen, top to bottom) and 8b (the UI kit). Work in the checkout or worktree you were given; never push, and commit only if the task says so.
+You design and review the UI of Even, a personal health app used by one owner on a Galaxy S23 (Android, plus the web app). Read `CLAUDE.md` first, then `docs/LLD.md` section 8 (every screen, top to bottom) and 8b (the UI kit). Work in the checkout or worktree you were given; never push, and commit only if the task says so.
 
 ## What the app looks like
 

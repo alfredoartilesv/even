@@ -1,6 +1,6 @@
 # Even documentation
 
-Even is a personal health app for Android (then iPhone), with a web app: Garmin data straight from the Garmin Connect Personal API, kept in an encrypted local database, with daily screens, manual logs and Claude on top. Phase 1 runs entirely on the phone; phase 2 (0.4) adds a sync server, accounts and the web app, with rows sealed on the device; 0.5 adds the health connector for Claude's own apps; 0.7 is the UI v2 redesign. The code is public under the AGPL-3.0-or-later ([LICENSE](../LICENSE)).
+Even is a personal health app for Android, with a web app: Garmin data straight from the Garmin Connect Personal API, kept in an encrypted local database, with daily screens, manual logs and Claude on top. Phase 1 runs entirely on the phone; phase 2 (0.4) adds a sync server, accounts and the web app, with rows sealed on the device; 0.5 adds the health connector for Claude's own apps; 0.7 is the UI v2 redesign. The code is public under the AGPL-3.0-or-later ([LICENSE](../LICENSE)).
 
 ## Which document to read
 
@@ -10,7 +10,7 @@ Even is a personal health app for Android (then iPhone), with a web app: Garmin 
 | [users.md](users.md) | **Who** uses Even in phase 2 | Accounts, devices, friends, the operator; each case step by step (first phone, adding the web, recovery, friends and shares); server tables; order of work for 0.4 |
 | [HLD.md](HLD.md) | **What** the system is and how data moves | Context, components, main flows (start, sync, backup, Claude), data groups, security, deployment, quality attributes |
 | [LLD.md](LLD.md) | **How** a part works in the code | Repo layout, interfaces, database driver and its quirks, the full schema, the Garmin Personal API client and mapping, sync algorithm, backup file format and merge rules, tests, how to extend |
-| [phases.md](phases.md) | **What comes next**, per target | How the code splits per target; Android, the web app, iOS later; what each needs before it is deployed |
+| [phases.md](phases.md) | **What comes next**, per target | How the code splits per target; Android, the web app; what each needs before it is deployed |
 | [dev-setup.md](dev-setup.md) | **How to build and run** on this PC | JDK 21 and Android SDK install, environment variables, emulator acceleration, VS Code extensions and tasks, debugging the WebView, Docker, releases, the public repo's licence and leak check (6b) |
 
 New to the repo: read this page, then the HLD, then the parts of the LLD you need. Before changing a decision, read architecture.md.
@@ -31,7 +31,7 @@ New to the repo: read this page, then the HLD, then the parts of the LLD you nee
 | UI v2 (0.7): seven sections (Today, Food and drinks, Meal prep, Activity, Journal, Coach, You), each with its colour; phone tab bar with Add (quick log of food, drink, check-in, weight); web side menu; light, dark or system | Built and tested; audited page by page at seven sizes in 0.7.6 |
 | Today (day, week as the 7 days up to the day, month: balance ring, eaten, burned and deficit, Next up, Today so far, recovery, pinned charts), Journal, Profile and Targets in the owner's units | Built and tested |
 | Meal prep (14-day tupper plan with defrost, skip and eating out, stock, recipes, shopping and spending), drinks (favourites, one-offs, any day) | Built and tested |
-| Claude agent (questions, meal logging from photos, saved meals, meal prep and shopping, logs and goals; every change confirmed and undoable) | Built and tested (`src/domain/chat/`, `npm run chat` on a PC); Chat tab with camera and image attach |
+| Claude agent (questions, meal logging from photos, saved meals, meal prep and shopping, logs and goals; every change confirmed and undoable) | Built and tested (`src/domain/chat/`); since 2.0 through the health connector only, the in-app chat and its engine are gone |
 | Connect Claude (verified API key; there is no "Sign in with Claude" for Android apps, see architecture.md section 5) | Built and tested (`connect.ts`); You > Connections, beside the Claude connector |
 | Garmin history import (account export ZIP, imported on the phone in You > Connections, or on a PC as an encrypted backup to restore; 2018-2026 imported on the first run) | Built and tested (`domain/import`, `npm run import:garmin`) |
 | Google sign-in (optional; one owner per install, for a phone that never connects) | Built and tested (`domain/account`, You > Profile); needs the Google Cloud setup (architecture.md 5b). On a connected device the sync account is the user and Google links to it |
