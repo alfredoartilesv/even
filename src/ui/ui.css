@@ -389,3 +389,25 @@ body:not(:has(.app-frame)) .wide-only {
 .viz-table thead th.num {
   white-space: normal;
 }
+
+/* One line of code with its copy button at the end: the connector address in Connections. */
+.code-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--v-track);
+}
+.code-copy code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  padding: 0;
+}
+.code-copy button {
+  flex: none;
+}
