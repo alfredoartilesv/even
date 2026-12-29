@@ -46,7 +46,6 @@ export function AboutSettings({ db }: { db: SqlDriver }) {
       <section className="card span-12 theme-pick" aria-label="Appearance">
         <span className="grow">
           <strong>Appearance</strong>
-          <span className="muted small block">Light is the look of the design; dark follows the same colours. System matches this device.</span>
         </span>
         <Segmented items={THEMES} value={theme} onChange={(t) => (saveTheme(t), setTheme(t))} label="Appearance" />
       </section>

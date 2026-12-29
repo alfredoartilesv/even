@@ -21,7 +21,8 @@ test("Profile reads like Targets: titled groups of rows, no cards or Save button
   assert.doesNotMatch(m.text(), /chat/i);
   const rows = [...m.el.querySelectorAll(".v-list li")];
   assert.ok(rows.at(-1)?.textContent?.startsWith("Suggested protein"), "Suggested protein is the last row");
-  assert.match(m.text(), /Suggested calories.*lose 0\.25 kg a week/, "a suggestion for the weight goal, not a target");
+  assert.match(m.text(), /Suggested calories[\d,]+ kcal/, "a suggestion, not a target");
+  assert.doesNotMatch(m.text(), /what your body burns|with your activity level/, "figures only, no notes");
   assert.doesNotMatch(m.text(), /Calorie target|\bAge\b/);
   assert.doesNotMatch(m.text(), /Mifflin|Sync & devices|Every field is optional/);
   await m.unmount();
@@ -61,11 +62,12 @@ test("Profile: the weight goal and weights read in pounds for an owner who weigh
   await m.unmount();
 });
 
-test("Profile's estimates say what to add when a figure cannot be made", async () => {
+test("Profile's estimates show a dash, and no note, when a figure cannot be made", async () => {
   layout("phone");
   const db = await demoDb();
   await saveProfile(db, { ...(await loadProfile(db)), birthDate: null, sex: null }, day());
   const m = await mount(profile(db));
-  assert.match(m.text(), /Add your birth date, sex to see every estimate/);
+  assert.match(m.text(), /Basal \(BMR\)–/);
+  assert.doesNotMatch(m.text(), /Add your/);
   await m.unmount();
 });

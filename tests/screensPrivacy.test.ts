@@ -5,7 +5,6 @@ import { SettingsScreen, type SettingsPage } from "../src/screens/settings/Setti
 import { memorySecretStore } from "../src/core/secretStore";
 import { deviceId } from "../src/db/settings";
 import { listDisclosures, recordDisclosure } from "../src/domain/claude/store";
-import { dataInventory } from "../src/domain/settings/dataInventory";
 
 const noop = () => {};
 const settings = (db: Awaited<ReturnType<typeof demoDb>>, page: SettingsPage) =>
@@ -50,14 +49,11 @@ test("About has no Where your data goes card; Privacy lists no sends to Claude, 
   await privacy.unmount();
 });
 
-test("what is stored lists the old Coach chats only while some remain", async () => {
+test("Privacy says how much is stored on one line, and the backup card has no explanation", async () => {
   const db = await demoDb();
-  const labels = async () => (await dataInventory(db)).map((r) => r.label);
-  assert.ok(!(await labels()).some((l) => /chats/i.test(l)), "no chats, no row");
-  await db.run("INSERT INTO chat_conversations (id, title, model, created_at, updated_at, origin_device_id) VALUES ('c1', 'Old', 'm', 1, 1, 'd')");
-  assert.ok((await labels()).includes("Coach chats from before 2.0"));
   const privacy = await mount(settings(db, "privacy"));
-  assert.doesNotMatch(privacy.text(), /claude chats/);
+  assert.match(privacy.text(), /In this browser\d+(\.\d)? (KB|MB)/);
+  assert.doesNotMatch(privacy.text(), /Health readings|encrypted database|An encrypted copy of everything/);
   await privacy.unmount();
 });
 

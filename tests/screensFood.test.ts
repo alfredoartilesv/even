@@ -13,7 +13,8 @@ test("Food on the phone shows the day's meals, and its ranges and panels open", 
   const db = await demoDb();
   const m = await mount(h(FoodHome, { db, version: 0, onChanged: noop }));
   assert.match(m.text(), /Greek yogurt, oats and berries/);
-  assert.match(m.text(), /left/);
+  // "left" shows only while the day is under its target, and the demo day is past it by the evening.
+  assert.match(m.text(), /Target [\d,]+/);
   for (const range of ["7 days", "4 weeks", "Year", "Day"]) {
     await click(find(m.el, range));
     await clickAround(m);

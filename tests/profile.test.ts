@@ -5,7 +5,7 @@ import { localDay } from "../src/core/tz";
 import { setSetting } from "../src/db/settings";
 import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import { upsertSamples } from "../src/domain/metrics/samples";
-import { dataInventory } from "../src/domain/settings/dataInventory";
+import { dataBytes, fmtBytes } from "../src/domain/settings/dataInventory";
 import { EMPTY_PROFILE, estimates, loadProfile, PROFILE_KEY, saveProfile } from "../src/domain/settings/profile";
 import { migratedDb } from "./helpers";
 
@@ -87,18 +87,28 @@ test("get_profile gives Claude age and estimates, never the name or birth date",
   assert.deepEqual(none.missing, ["birth date", "sex", "height", "activity level", "weight"]);
 });
 
-test("data inventory reads every table of the real schema", async () => {
+test("the data size grows with what is stored, and reads in KB or MB", async () => {
   const { db } = await migratedDb();
-  const empty = await dataInventory(db);
-  assert.ok(empty.length >= 8);
-  assert.ok(empty.every((r) => r.count === 0 && r.from === null));
+  const before = await dataBytes(db);
+  assert.ok(before > 0);
   const t = Date.UTC(2026, 9, 20, 10);
-  await upsertSamples(db, [
-    { source: "garmin", device: "", externalId: "a", metric: "daily_steps", startMs: t, endMs: t, offsetMin: 0, valueNum: 1 },
-    { source: "garmin", device: "", externalId: "b", metric: "daily_steps", startMs: t + 3 * 86_400_000, endMs: t, offsetMin: 0, valueNum: 2 },
-  ]);
-  const readings = (await dataInventory(db)).find((r) => r.label.startsWith("Health readings"))!;
-  assert.deepEqual(readings, { label: readings.label, count: 2, from: "2026-10-20", to: "2026-10-23" });
+  await upsertSamples(
+    db,
+    Array.from({ length: 400 }, (_, i) => ({
+      source: "garmin",
+      device: "",
+      externalId: `s${i}`,
+      metric: "daily_steps",
+      startMs: t + i,
+      endMs: t + i,
+      offsetMin: 0,
+      valueNum: i,
+    })),
+  );
+  assert.ok((await dataBytes(db)) > before);
+  assert.equal(fmtBytes(10), "1 KB");
+  assert.equal(fmtBytes(820 * 1024), "820 KB");
+  assert.equal(fmtBytes(1.45 * 1_048_576), "1.4 MB");
 });
 
 test("profile reads at the same moment share one query; a read after a save sees the save", async () => {
