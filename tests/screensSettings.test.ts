@@ -114,6 +114,25 @@ test("the logs page copies its report as text, on the phone too, and keeps no lo
   await m.unmount();
 });
 
+test("Debug logs: Clear is a button beside the title, and a second tap confirms it", async () => {
+  setLogLevel("info");
+  createLogger("test").info("a step");
+  setLogLevel("silent");
+  const head = document.createElement("span");
+  document.body.append(head);
+  const m = await mount(h(LogsScreen, { db: null, headSlot: head }));
+  await settle(10);
+  assert.equal(head.textContent, "Clear", "in the title's row");
+  assert.doesNotMatch(m.text(), /Clear/, "not in the page below");
+  await click([...head.querySelectorAll("button")][0]!);
+  assert.match(head.textContent ?? "", /^KeepClear \d+$/, "asks before clearing");
+  await click([...head.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Clear"))!);
+  await settle(10);
+  assert.match(m.text(), /Cleared/);
+  await m.unmount();
+  head.remove();
+});
+
 test("the web app's connect panel offers to sign in or create an account", async () => {
   layout("desk");
   const m = await mount(h(ConnectPanel, { secrets: memorySecretStore(), isNative: false, onConnected: noop }));

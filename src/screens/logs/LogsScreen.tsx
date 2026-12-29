@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { createLogger, format, getLogLevel, LEVELS, recentLogs, setLogLevel, type Level, type LogRecord, type Threshold } from "../../core/log";
 import type { SqlDriver } from "../../db/driver";
 import { copyText, isNative, platformName } from "../../platform/device";
@@ -25,7 +26,7 @@ const log = createLogger("logs");
  * Also shown when the database cannot open (db null): that is when the logs matter most. It then
  * shows this run's records in memory, and the level applies to this run only.
  */
-export function LogsScreen({ db }: { db: SqlDriver | null }) {
+export function LogsScreen({ db, headSlot }: { db: SqlDriver | null; headSlot?: HTMLElement | null }) {
   const [level, setLevel] = useState<Threshold>(getLogLevel());
   const [all, setAll] = useState<LogRecord[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
@@ -87,9 +88,25 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
     refresh();
   }
 
+  // Clear beside the page's title, as a button (the owner, 30 Dec 2026); a second tap confirms it.
+  const clearButton = confirmClear ? (
+    <span className="log-clear">
+      <button type="button" className="secondary small" onClick={() => setConfirmClear(false)}>
+        Keep
+      </button>
+      <button type="button" className="danger small" onClick={clear}>
+        Clear {all.length}
+      </button>
+    </span>
+  ) : (
+    <button type="button" className="secondary danger small log-clear" disabled={!all.length} onClick={() => setConfirmClear(true)}>
+      Clear
+    </button>
+  );
+
   return (
-    // Redone 29 Dec 2026 (the owner): one card with the count, what is recorded and Clear; the two
-    // ways out side by side; then the list.
+    // Redone 29 Dec 2026 (the owner): one card with the count and what is recorded; the two ways
+    // out side by side; then the list. Clear sits beside the title.
     <section className="stack">
       <div className="card log-summary">
         <div className="log-summary-row">
@@ -98,41 +115,31 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
           {warnings > 0 && <StatusBadge status="warning">{plural(warnings, "warning")}</StatusBadge>}
           {!errors && !warnings && all.length > 0 && <StatusBadge status="good">no problems</StatusBadge>}
         </div>
-        <label className="log-summary-row">
-          <span className="grow">Record</span>
-          <select
-            value={level}
-            onChange={async (e) => {
-              const l = e.target.value as Threshold;
-              if (db) await saveLogLevel(db, l);
-              else setLogLevel(l);
-              setLevel(l);
-              refresh();
-            }}
-          >
-            {LEVELS.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* Without the page's header (the database did not open, App.tsx), Clear stays in the card. */}
+        {!headSlot && <div className="log-summary-row">{clearButton}</div>}
+        {/* A div, not a label: a label stacks its words over the menu (styles.css), and this is one row. */}
         <div className="log-summary-row">
-          <span className="grow muted small">{confirmClear ? `Delete ${plural(all.length, "record")} from this device?` : "Kept on this device only"}</span>
-          {confirmClear ? (
-            <>
-              <button type="button" className="link small" onClick={() => setConfirmClear(false)}>
-                Keep
-              </button>
-              <button type="button" className="link small danger" onClick={clear}>
-                Clear
-              </button>
-            </>
-          ) : (
-            <button type="button" className="link small danger" disabled={!all.length} onClick={() => setConfirmClear(true)}>
-              Clear
-            </button>
-          )}
+          <span className="grow">Record</span>
+          <span className="log-select">
+            <select
+              aria-label="Record"
+              value={level}
+              onChange={async (e) => {
+                const l = e.target.value as Threshold;
+                if (db) await saveLogLevel(db, l);
+                else setLogLevel(l);
+                setLevel(l);
+                refresh();
+              }}
+            >
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron" size={16} />
+          </span>
         </div>
       </div>
 
@@ -144,6 +151,7 @@ export function LogsScreen({ db }: { db: SqlDriver | null }) {
           Copy as text
         </button>
       </div>
+      {headSlot && createPortal(clearButton, headSlot)}
       <MsgLine msg={msg} />
       {/* Only what the owner must know (audited 29 Dec 2026): the long explanation went. */}
       {!db && <p className="warning small">The database is not open: these are this run's records only. Export them before closing the app.</p>}
