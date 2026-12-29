@@ -8,12 +8,9 @@ import {
   bmr,
   calorieTarget,
   healthyWeightRange,
-  kcalFromMacros,
   maxHeartRate,
   mean,
-  proteinTarget,
   slopePerDay,
-  smoothed,
   standardDrinks,
   tdee,
 } from "../src/core/health";
@@ -47,15 +44,6 @@ test("BMR (Mifflin-St Jeor), TDEE and calorie target with the BMR floor", () => 
   assert.throws(() => bmr({ ...him, ageYears: 0 }), /Age/);
 });
 
-test("energy from macros", () => {
-  assert.equal(kcalFromMacros({ proteinG: 30, carbsG: 80, fatG: 20 }), 620);
-  assert.equal(kcalFromMacros({ proteinG: 30, carbsG: 80, fatG: 20, alcoholG: 10 }), 690);
-  assert.equal(kcalFromMacros({ proteinG: 10, carbsG: null }), 40);
-  assert.equal(kcalFromMacros({}), null);
-  assert.equal(proteinTarget(80), 128);
-  assert.equal(proteinTarget(80, 0.8), 64);
-});
-
 test("alcohol grams and standard drinks", () => {
   const beer = alcoholGrams(330, 5);
   assert.equal(Math.round(beer * 100) / 100, 13.02);
@@ -68,7 +56,7 @@ test("max heart rate (Tanaka)", () => {
   assert.equal(maxHeartRate(30), 187);
 });
 
-test("series: mean, slope over calendar days, smoothing", () => {
+test("series: mean, slope over calendar days", () => {
   assert.equal(mean([]), null);
   assert.equal(mean([1, 2, NaN, 3]), 2);
   assert.equal(
@@ -87,16 +75,4 @@ test("series: mean, slope over calendar days, smoothing", () => {
     ]),
     -0.5,
   );
-  assert.deepEqual(
-    smoothed(
-      [
-        { day: "a", value: 10 },
-        { day: "b", value: 20 },
-        { day: "c", value: 20 },
-      ],
-      0.5,
-    ).map((p) => p.value),
-    [10, 15, 17.5],
-  );
-  assert.throws(() => smoothed([], 0), /alpha/);
 });

@@ -4,7 +4,6 @@ import { deviceId } from "../../db/settings";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import { APP_VERSION, BUILD_TIME } from "../../platform/buildInfo";
 import { platformName } from "../../platform/device";
-import { CHAT_MODEL } from "../../domain/chat/model";
 import { SectionHeader, Segmented, type Choice } from "../../ui/layout";
 import { saveTheme, storedTheme, type Theme } from "../../ui/theme";
 import { Logo } from "../../ui/logo";
@@ -49,7 +48,6 @@ export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () 
     ],
     ["Platform", platform, true],
     ["Database schema", schema === null ? "–" : `v${schema}`],
-    ["Chat model", CHAT_MODEL],
     ["Device id", device ? `…${device.slice(-8)}` : "–"],
   ];
 

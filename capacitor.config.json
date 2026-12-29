@@ -7,11 +7,6 @@
       "androidIsEncryption": true,
       "androidBiometric": {
         "biometricAuth": false
-      },
-      "iosIsEncryption": true,
-      "iosKeychainPrefix": "app.health.personal",
-      "iosBiometric": {
-        "biometricAuth": false
       }
     }
   },

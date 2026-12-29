@@ -179,7 +179,7 @@ async function callTool(db: SqlDriver, conn: Connector, name: string, input: unk
       return text("The owner has not allowed changes through the connector (You > Connections > Claude connector). Nothing was saved.", true);
     let prepared;
     try {
-      prepared = await writer.prepare({ db, deviceId: conn.deviceId, now: nowMs, timeZone: tz, conversationId: "" }, input);
+      prepared = await writer.prepare({ db, deviceId: conn.deviceId, now: nowMs, timeZone: tz }, input);
     } catch (err) {
       return text(errorText(err), true);
     }

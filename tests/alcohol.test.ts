@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type Anthropic from "@anthropic-ai/sdk";
 import { alcoholKcal, weightWithoutKcal } from "../src/core/health";
 import { migrate } from "../src/db/migrate";
 import {
@@ -19,11 +18,10 @@ import {
   updateDrink,
   weightWithoutAlcohol,
 } from "../src/domain/alcohol/alcohol";
-import { undoAgentAction, listAgentActions } from "../src/domain/chat/actions";
-import { recordConsent } from "../src/domain/chat/consent";
-import { CHAT_MODEL, startConversation, type ChatDeps, type ClaudeCreate } from "../src/domain/chat/engine";
+import { undoAgentAction, listAgentActions, type ActionContext } from "../src/domain/chat/actions";
 import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
-import { memoryDriver, migratedDb, realMigrations } from "./helpers";
+import type { SqlDriver } from "../src/db/driver";
+import { applyTool, memoryDriver, migratedDb, realMigrations } from "./helpers";
 
 const TZ = "Europe/Madrid";
 const H = 3_600_000;
@@ -170,44 +168,13 @@ test("0006 keeps drinks logged before it, with estimated kcal and no price", asy
   assert.deepEqual({ ...row, calories: Math.round(row.calories) }, { drinks: 1, calories: 138, calories_estimated: 1, price: null, priced: 0 });
 });
 
-// ---- Chat: add drink types, log by type, read the impact ----
-
-type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
-type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
-const reply = (content: unknown[], stop_reason: string) =>
-  ({
-    id: "m",
-    type: "message",
-    role: "assistant",
-    model: CHAT_MODEL,
-    content,
-    stop_reason,
-    stop_sequence: null,
-    stop_details: null,
-    usage: { input_tokens: 1, output_tokens: 1 },
-  }) as unknown as BetaMessage;
-const call = (id: string, name: string, input: unknown) => ({ type: "tool_use", id, name, input });
-
-function oneRound(...calls: unknown[]) {
-  const sent: Anthropic.Beta.Messages.MessageCreateParamsNonStreaming[] = [];
-  const replies = [reply(calls, "tool_use"), reply([{ type: "text", text: "Done." }], "end_turn")];
-  const create: ClaudeCreate = async (p) => (sent.push(structuredClone(p)), replies.shift()!);
-  return { create, results: () => sent[1].messages.at(-1)!.content as ToolResult[] };
-}
+// ---- Claude, through the connector: add drink types, log by type, read the impact ----
 
 async function chatDb() {
   const { db } = await migratedDb();
-  await recordConsent(db, "claude.aggregates", true, "dev", NOW - 1000);
   return db;
 }
-const deps = (db: ChatDeps["db"], create: ClaudeCreate, proposals: string[]): ChatDeps => ({
-  db,
-  create,
-  deviceId: "dev",
-  now: () => NOW,
-  timeZone: TZ,
-  confirmAction: async (p) => (proposals.push(`${p.summary} | ${p.lines.join(" / ")}`), true),
-});
+const ctxOf = (db: SqlDriver): ActionContext => ({ db, deviceId: "dev", now: NOW, timeZone: TZ });
 const drinkType = (name: string, volume_ml: number, abv_percent: number, calories: number | null, price: number | null) => ({
   name,
   volume_ml,
@@ -229,28 +196,36 @@ const drink = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-test("chat adds drink types, fills only missing values, logs by type, and every step undoes", async () => {
+test("Claude adds drink types, fills only missing values, logs by type, and every step undoes", async () => {
   const db = await chatDb();
   await saveDrinkType(db, { name: "Rioja", volumeMl: 150, abvPercent: 13.5, calories: 125, price: null }, { nowMs: NOW });
-  const proposals: string[] = [];
-  const api = oneRound(
-    call("a", "add_drink_type", drinkType("Mahou 33 cl", 330, 5.5, null, 1.2)),
-    call("b", "add_drink_type", drinkType("rioja", 150, 13.5, 999, 2.5)), // kcal already set: only the price is filled
-    call("c", "add_drink_type", drinkType("Rioja", 150, 13.5, 100, 3)), // nothing left to fill
-    call("d", "log_drink", drink({ drink_type: "Mahou 33 cl", count: 3 })),
-    call("e", "log_drink", drink({ drink_type: "Unknown" })),
-    call("f", "log_drink", drink({ name: "Gin tonic", volume_ml: 200, abv_percent: 10, calories: 180, price: 8 })),
+  const said = async (name: string, input: unknown) => {
+    try {
+      const { proposal } = await applyTool(ctxOf(db), name, input);
+      return `${proposal.summary} | ${proposal.lines.join(" / ")}`;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  };
+  const out = [
+    await said("add_drink_type", drinkType("Mahou 33 cl", 330, 5.5, null, 1.2)),
+    await said("add_drink_type", drinkType("rioja", 150, 13.5, 999, 2.5)), // kcal already set: only the price is filled
+    await said("add_drink_type", drinkType("Rioja", 150, 13.5, 100, 3)), // nothing left to fill
+    await said("log_drink", drink({ drink_type: "Mahou 33 cl", count: 3 })),
+    await said("log_drink", drink({ drink_type: "Unknown" })),
+    await said("log_drink", drink({ name: "Gin tonic", volume_ml: 200, abv_percent: 10, calories: 180, price: 8 })),
+  ];
+  assert.deepEqual(
+    [out[0], out[1], out[3], out[5]],
+    [
+      "Save drink type Mahou 33 cl | Mahou 33 cl: 330 ml, 5.5% ABV, about 100 kcal (from the alcohol), 1.2",
+      "Fill in price for Rioja | Rioja: price 2.5",
+      "Log 3 x Mahou 33 cl (43 g alcohol, 300 kcal, 3.6) | 2026-10-25 20:00: 3 x Mahou 33 cl, 330 ml, 5.5% ABV, about 100 kcal each, 1.2 each",
+      "Log 1 x Gin tonic (15.8 g alcohol, 180 kcal, 8) | 2026-10-25 20:00: 1 x Gin tonic, 200 ml, 10% ABV, 180 kcal each, 8 each",
+    ],
   );
-  await startConversation(deps(db, api.create, proposals), "I had three Mahous and a gin tonic");
-  assert.deepEqual(proposals, [
-    "Save drink type Mahou 33 cl | Mahou 33 cl: 330 ml, 5.5% ABV, about 100 kcal (from the alcohol), 1.2",
-    "Fill in price for Rioja | Rioja: price 2.5",
-    "Log 3 x Mahou 33 cl (43 g alcohol, 300 kcal, 3.6) | 2026-10-25 20:00: 3 x Mahou 33 cl, 330 ml, 5.5% ABV, about 100 kcal each, 1.2 each",
-    "Log 1 x Gin tonic (15.8 g alcohol, 180 kcal, 8) | 2026-10-25 20:00: 1 x Gin tonic, 200 ml, 10% ABV, 180 kcal each, 8 each",
-  ]);
-  const r = api.results();
-  assert.match(String(r[2].content), /already exists .* Nothing to fill in/);
-  assert.match(String(r[4].content), /No drink type called Unknown/);
+  assert.match(out[2], /already exists .* Nothing to fill in/);
+  assert.match(out[4], /No drink type called Unknown/);
 
   const rioja = (await findDrinkType(db, "Rioja"))!;
   assert.deepEqual([rioja.calories, rioja.price], [125, 2.5], "the owner's kcal is untouched");
@@ -269,7 +244,7 @@ test("chat adds drink types, fills only missing values, logs by type, and every 
   assert.equal((await findDrinkType(db, "Rioja"))!.calories, 125);
 });
 
-test("chat read tools: drink types with currency, and the alcohol impact with expected weight", async () => {
+test("Claude's read tools: drink types with currency, and the alcohol impact with expected weight", async () => {
   const db = await chatDb();
   await setCurrency(db, "EUR");
   const id = await saveDrinkType(db, { ...MAHOU, calories: 154 }, { nowMs: NOW });

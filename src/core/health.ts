@@ -109,26 +109,6 @@ export function calorieTarget(p: Person, activity: ActivityLevel, kgPerWeek: num
 
 // ---- Nutrition ----
 
-interface MacroGrams {
-  proteinG?: number | null;
-  carbsG?: number | null;
-  fatG?: number | null;
-  alcoholG?: number | null;
-}
-
-/** Energy from macros, kcal. Null when no macro is known. */
-export function kcalFromMacros(m: MacroGrams): number | null {
-  const parts: [number | null | undefined, number][] = [
-    [m.proteinG, KCAL_PER_G.protein],
-    [m.carbsG, KCAL_PER_G.carbs],
-    [m.fatG, KCAL_PER_G.fat],
-    [m.alcoholG, KCAL_PER_G.alcohol],
-  ];
-  const known = parts.filter(([g]) => g != null && Number.isFinite(g));
-  if (!known.length) return null;
-  return known.reduce((s, [g, k]) => s + (g as number) * k, 0);
-}
-
 /** Daily protein in grams at g/kg body weight. 0.8 is the adult minimum, 1.6 a common training figure. */
 export function proteinTarget(weightKg: number, gPerKg = 1.6): number {
   return round(positive(weightKg, "Weight") * positive(gPerKg, "g/kg"));
@@ -201,17 +181,4 @@ export function slopePerDay(points: DayPoint[]): number {
     den += (xs[i] - mx) ** 2;
   });
   return den === 0 ? 0 : num / den;
-}
-
-/**
- * Exponentially smoothed trend (the "trend weight" idea): each day moves alpha of the way
- * towards the new reading, so one salty dinner barely moves it. Points must be sorted by day.
- */
-export function smoothed(points: DayPoint[], alpha = 0.1): DayPoint[] {
-  if (!(alpha > 0 && alpha <= 1)) throw new RangeError("alpha must be in (0, 1]");
-  let t: number | null = null;
-  return points.map((p) => {
-    t = t === null ? p.value : t + alpha * (p.value - t);
-    return { day: p.day, value: t };
-  });
 }

@@ -5,13 +5,11 @@ import {
   DEFAULT_MEAL_PREP,
   deleteBatch,
   deleteMealPrep,
-  getPortionsPerDay,
   listMealPreps,
   loadStock,
   logBatch,
   normalizeTag,
   saveMealPrep,
-  setPortionsPerDay,
   undoMove,
 } from "../src/domain/mealprep/mealPrep";
 import { addRecipesToShopping, addShoppingItem, formatQuantity, listShopping, normalizeUnit, setShoppingChecked } from "../src/domain/mealprep/shopping";
@@ -152,16 +150,6 @@ test("stock filters by tag, survives recipe deletion, and a deleted batch takes 
   assert.equal((await db.all("SELECT 1 FROM food_entries WHERE deleted_at IS NULL")).length, 0);
   await assert.rejects(logBatch(db, { mealPrepId: id, timeZone: TZ }), /no longer exists/);
   await assert.rejects(logBatch(db, { mealPrepId: lunch, frozen: 9, timeZone: TZ }), /cannot freeze 9/);
-});
-
-test("portions per day are kept per tag, default 1", async () => {
-  const { db } = await migratedDb();
-  assert.equal(await getPortionsPerDay(db), 1);
-  await setPortionsPerDay(db, 2, null, NOW);
-  await setPortionsPerDay(db, 0, "Dinner", NOW);
-  assert.equal(await getPortionsPerDay(db), 2);
-  assert.equal(await getPortionsPerDay(db, "dinner"), 0);
-  await assert.rejects(setPortionsPerDay(db, 1.5), /whole number/);
 });
 
 test("units fold into a base unit and print back readably", () => {

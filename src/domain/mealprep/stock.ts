@@ -1,7 +1,7 @@
-import { addDays, localDay } from "../../core/tz.js";
+import { addDays } from "../../core/tz.js";
 
 /**
- * Meal prep stock, folded from a batch and its portion moves, plus the defrost planner.
+ * Meal prep stock, folded from a batch and its portion moves.
  * Pure functions: the data layer (./mealPrep.ts) loads rows and calls these.
  */
 
@@ -153,31 +153,6 @@ export function available(stock: BatchStock, kind: MoveKind, fromLoc: Location):
   return stock.fridgeCount;
 }
 
-type Alert =
-  | { kind: "expired"; batchId: string; name: string; portions: number; eatBy: string }
-  | { kind: "eat_soon"; batchId: string; name: string; portions: number; eatBy: string }
-  | { kind: "freezer_old"; batchId: string; name: string; portions: number; bestBefore: string }
-  | { kind: "thawing"; batchId: string; name: string; portions: number; readyAtMs: number };
-
-/** Things to act on now: food past its eat-by day, due today or tomorrow, old in the freezer, or still defrosting. */
-export function stockAlerts(stocks: BatchStock[], today: string, nowMs: number): Alert[] {
-  const out: Alert[] = [];
-  const tomorrow = addDays(today, 1);
-  for (const s of stocks) {
-    const { id: batchId, name } = s.batch;
-    for (const l of s.fridge) {
-      if (l.eatBy < today) out.push({ kind: "expired", batchId, name, portions: l.portions, eatBy: l.eatBy });
-      else if (l.eatBy <= tomorrow) out.push({ kind: "eat_soon", batchId, name, portions: l.portions, eatBy: l.eatBy });
-      if (l.readyAtMs > nowMs) out.push({ kind: "thawing", batchId, name, portions: l.portions, readyAtMs: l.readyAtMs });
-    }
-    for (const l of s.freezer) {
-      if (l.bestBefore < today) out.push({ kind: "freezer_old", batchId, name, portions: l.portions, bestBefore: l.bestBefore });
-    }
-  }
-  const rank = { expired: 0, eat_soon: 1, thawing: 2, freezer_old: 3 };
-  return out.sort((a, b) => rank[a.kind] - rank[b.kind]);
-}
-
 export interface ThawAdvice {
   /** Day to take the portions out of the freezer and put them in the fridge. */
   day: string;
@@ -188,137 +163,4 @@ export interface ThawAdvice {
   portions: number;
   /** The right day to start was already past: defrost now, they will be ready late. */
   late: boolean;
-}
-
-interface WasteRisk {
-  batchId: string;
-  name: string;
-  portions: number;
-  eatBy: string;
-}
-
-/** A planned meal: which batch is eaten that day, and where it comes from. */
-interface PlannedMeal {
-  day: string;
-  batchId: string;
-  name: string;
-  portions: number;
-  /** "fridge": cooked and kept in the fridge. "thawed": out of the freezer for this day. */
-  from: "fridge" | "thawed";
-  /** Fridge: the last day it is good to eat. Thawed: the day it comes out of the freezer. */
-  eatBy: string | null;
-  thawDay: string | null;
-}
-
-export interface Plan {
-  thaw: ThawAdvice[];
-  /** Day by day, what the plan eats, in the order it is eaten. */
-  meals: PlannedMeal[];
-  /** Days in the horizon when fridge and freezer together cannot cover the planned portions. */
-  short: { day: string; missing: number }[];
-  /** Last day of the unbroken run (from today) that is fully covered, or null if today is short. */
-  coveredThrough: string | null;
-  /** Fridge portions the plan will not reach before their eat-by day: freeze them now or eat extra. */
-  waste: WasteRisk[];
-  /** Fridge portions ready to eat now and portions in the freezer. */
-  fridgeNow: number;
-  freezerNow: number;
-}
-
-interface PlanOptions {
-  today: string;
-  nowMs: number;
-  timeZone: string;
-  /** Prep portions eaten per day, for example 1 for dinners or 2 for lunch and dinner. */
-  portionsPerDay: number;
-  /** Portions already eaten today, subtracted from today's need. */
-  eatenToday?: number;
-  /**
-   * Tuppers not eaten on a day (./skips.ts): skipped by hand, or a meal they are for logged as
-   * something else (eaten out). Subtracted from that day's need, so the rest move on a day.
-   */
-  skips?: Map<string, number>;
-  horizonDays?: number;
-}
-
-/**
- * Simulate the next days, eating portionsPerDay a day from the fridge (the lot that goes off
- * first), and when the fridge cannot cover a day, defrost just enough from the freezer
- * (the lot that is oldest in quality terms), starting thaw_hours before that day.
- */
-export function planDefrost(stocks: BatchStock[], opts: PlanOptions): Plan {
-  const horizon = opts.horizonDays ?? 7;
-  const perDay = Math.max(0, Math.trunc(opts.portionsPerDay));
-  type FLot = { batch: BatchInfo; portions: number; readyDay: string; eatBy: string; thawed: boolean };
-  type ZLot = { batch: BatchInfo; portions: number; bestBefore: string; frozenDay: string };
-
-  const fridge: FLot[] = [];
-  const freezer: ZLot[] = [];
-  for (const s of stocks) {
-    for (const l of s.fridge) {
-      // Ready during the day counts for that day (meals are later than the thaw finishing, usually).
-      const readyDay = l.readyAtMs <= opts.nowMs ? opts.today : localDay(l.readyAtMs, opts.timeZone);
-      fridge.push({ batch: s.batch, portions: l.portions, readyDay, eatBy: l.eatBy, thawed: l.thawed });
-    }
-    for (const l of s.freezer) freezer.push({ batch: s.batch, portions: l.portions, bestBefore: l.bestBefore, frozenDay: l.frozenDay });
-  }
-  fridge.sort((a, b) => (a.eatBy < b.eatBy ? -1 : a.eatBy > b.eatBy ? 1 : 0));
-  freezer.sort((a, b) => (a.bestBefore < b.bestBefore ? -1 : a.bestBefore > b.bestBefore ? 1 : a.frozenDay < b.frozenDay ? -1 : 1));
-
-  const plan: Plan = {
-    thaw: [],
-    meals: [],
-    short: [],
-    coveredThrough: null,
-    waste: [],
-    fridgeNow: fridge.filter((l) => l.readyDay === opts.today && l.eatBy >= opts.today).reduce((s, l) => s + l.portions, 0),
-    freezerNow: freezer.reduce((s, l) => s + l.portions, 0),
-  };
-  let unbroken = true;
-
-  for (let i = 0; i < horizon; i++) {
-    const day = addDays(opts.today, i);
-    let need = Math.max(0, perDay - (i === 0 ? (opts.eatenToday ?? 0) : 0) - (opts.skips?.get(day) ?? 0));
-
-    for (const l of fridge) {
-      if (need === 0) break;
-      if (l.portions === 0 || l.readyDay > day || l.eatBy < day) continue;
-      const k = Math.min(l.portions, need);
-      l.portions -= k;
-      need -= k;
-      plan.meals.push({ day, batchId: l.batch.id, name: l.batch.name, portions: k, from: l.thawed ? "thawed" : "fridge", eatBy: l.eatBy, thawDay: null });
-    }
-
-    for (const z of freezer) {
-      if (need === 0) break;
-      if (z.portions === 0) continue;
-      const k = Math.min(z.portions, need);
-      z.portions -= k;
-      need -= k;
-      const ideal = addDays(day, -thawDays(z.batch.thawHours));
-      const late = ideal < opts.today;
-      const start = late ? opts.today : ideal;
-      plan.meals.push({ day, batchId: z.batch.id, name: z.batch.name, portions: k, from: "thawed", eatBy: null, thawDay: start });
-      const same = plan.thaw.find((t) => t.day === start && t.forDay === day && t.batchId === z.batch.id);
-      if (same) same.portions += k;
-      else plan.thaw.push({ day: start, forDay: day, batchId: z.batch.id, name: z.batch.name, portions: k, late });
-    }
-
-    if (need > 0) {
-      plan.short.push({ day, missing: need });
-      unbroken = false;
-    } else if (unbroken) {
-      plan.coveredThrough = day;
-    }
-
-    // Lots already past their day before the plan started are alerts (stockAlerts), not waste risks.
-    for (const l of fridge) {
-      if (l.portions > 0 && l.eatBy === day) {
-        plan.waste.push({ batchId: l.batch.id, name: l.batch.name, portions: l.portions, eatBy: l.eatBy });
-        l.portions = 0;
-      }
-    }
-  }
-  plan.thaw.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  return plan;
 }

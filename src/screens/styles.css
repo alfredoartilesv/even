@@ -210,11 +210,7 @@ button.link {
 .actions button {
   flex: 1 1 auto;
 }
-label.inline {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-}
+
 input.qty {
   width: 4.5rem;
 }
@@ -267,13 +263,7 @@ input.qty.wide {
 .thumb.empty {
   background: var(--line);
 }
-.meter-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.75rem;
-  margin-bottom: 0.5rem;
-}
+
 .hero strong {
   font-size: 2.25rem;
   font-variant-numeric: tabular-nums;
@@ -283,17 +273,6 @@ input.qty.wide {
   gap: 0.5rem;
   overflow-x: auto;
   padding-bottom: 0.25rem;
-}
-.suggestion {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  text-align: left;
-  flex: none;
-  max-width: 15rem;
-}
-.suggestion.dim {
-  opacity: 0.7;
 }
 
 .file-button {
@@ -436,11 +415,6 @@ body::before {
   padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 1.5rem);
 }
 
-button.small-button {
-  min-height: 36px;
-  padding: 0.25rem 0.7rem;
-  font-size: 0.85rem;
-}
 .center {
   text-align: center;
   display: flex;
@@ -562,7 +536,6 @@ h2 {
 .card,
 .viz-tile,
 figure.viz,
-.meter-card,
 .totals > div {
   box-shadow: var(--shadow);
 }
@@ -656,42 +629,6 @@ button:active:not(:disabled) {
   }
 }
 
-/* Quick actions on the Dashboard */
-.quick-actions {
-  display: grid;
-  /* As many equal columns as actions: four with the Chat tab, three without. */
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 0.5rem;
-  margin: 0 0 1rem;
-}
-.quick-action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.7rem 0.25rem;
-  min-height: 0;
-  background: var(--surface);
-  color: var(--fg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  font-size: 0.78rem;
-  line-height: 1.15;
-  text-align: center;
-}
-.quick-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
 .rings {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -747,70 +684,6 @@ button:active:not(:disabled) {
 }
 .ring-label {
   font-weight: 600;
-}
-
-/* Settings menu: grouped rows that open a page */
-.menu-group {
-  margin-bottom: 1.1rem;
-}
-.menu-title {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin: 0 0 0.4rem 0.25rem;
-}
-.menu-group ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-.menu-group li + li {
-  border-top: 1px solid var(--line);
-}
-.menu-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.7rem 0.75rem;
-  min-height: 60px;
-  background: transparent;
-  color: var(--fg);
-  border: none;
-  border-radius: 0;
-  text-align: left;
-}
-.menu-row:active:not(:disabled) {
-  transform: none;
-  background: var(--accent-soft);
-}
-.menu-row > .icon {
-  color: var(--muted);
-}
-.menu-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  flex: none;
-}
-.menu-label {
-  display: block;
-  font-weight: 600;
-}
-.menu-desc {
-  display: block;
 }
 
 /* Sub-tabs read as one light control, under the segmented bar */
@@ -1477,15 +1350,6 @@ ol.steps li::marker {
   font-weight: 500;
 }
 
-/* Settings: where each page stands under its row, the backup nudge, and the facts of About. */
-.menu-hint {
-  display: block;
-  color: var(--accent);
-}
-.menu-row.active {
-  background: var(--accent-soft);
-}
-
 dl.facts {
   display: grid;
   /* Two side by side while each has room; one a row with a large phone font, instead of breaking words. */
@@ -1736,37 +1600,7 @@ button {
 .balance-ring .macro.over .macro-fill {
   stroke: var(--warning);
 }
-/* Under the ring, one column per macro: its dot and name, then the grams against the target. */
-.macro-legend {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-}
-.macro-legend li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-.macro-legend strong {
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
-.macro-legend .over strong {
-  color: var(--warning);
-}
-.macro-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 0.35rem;
-  border-radius: 50%;
-  background: var(--warning);
-  vertical-align: 1px;
-}
+
 .balance-ring .big {
   font-size: 38px;
   font-weight: 700;
@@ -1839,11 +1673,6 @@ button {
 .suggest.column {
   flex-direction: column;
   align-items: stretch;
-}
-.suggest.column .suggestion {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
 }
 
 /* Tiles share the row, however many there are. */
@@ -1956,9 +1785,7 @@ button:active:not(:disabled) {
     stroke-dasharray: 1400;
     animation: ev-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.15s backwards;
   }
-  .viz-plot .viz-area {
-    animation: ev-fade 0.9s ease-out 0.4s backwards;
-  }
+
   .balance-ring .fill,
   .balance-ring .macro-fill {
     animation: ev-fade 0.6s ease-out backwards;
@@ -2055,16 +1882,6 @@ button:active:not(:disabled) {
 .quick-num {
   font-weight: 600;
 }
-.quick-unknown {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background: var(--area-wash, var(--bg));
-}
 .quick-total {
   display: flex;
   justify-content: space-between;
@@ -2119,12 +1936,6 @@ button:active:not(:disabled) {
   flex-direction: column;
   gap: 0.35rem;
   margin-bottom: 0.75rem;
-}
-
-/* In a column (Food's log beside the meals), each suggestion is a full-width row, no empty space beside it. */
-.suggest.column .suggestion {
-  max-width: none;
-  min-height: 56px;
 }
 
 .today .segmented {

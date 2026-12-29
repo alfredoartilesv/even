@@ -15,7 +15,6 @@ const TXN = /^(BEGIN|COMMIT|END|ROLLBACK)(\s+TRANSACTION)?\s*;?$/i;
  *   and map BEGIN/COMMIT/ROLLBACK onto the plugin's transaction calls.
  * - Android's execute() splits statements on ";\n" and runs each one alone, so CRLF input
  *   (a Windows checkout) would collapse into one statement and silently drop the rest.
- * - iOS query() may prepend a { ios_columns: [...] } row.
  */
 export function capacitorDriver(conn: PluginConnection): SqlDriver {
   return {
@@ -35,8 +34,7 @@ export function capacitorDriver(conn: PluginConnection): SqlDriver {
     },
     async all<T>(sql: string, params: SqlValue[] = []) {
       const res = await conn.query(sql, params);
-      const rows = (res.values ?? []) as Record<string, unknown>[];
-      return (rows[0] && "ios_columns" in rows[0] ? rows.slice(1) : rows) as T[];
+      return (res.values ?? []) as T[];
     },
   };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SecretStore } from "../../core/secretStore";
-import { deviceFetch, platformName } from "../../platform/device";
+import { deviceFetch } from "../../platform/device";
 import { keepNothing } from "../../platform/idb";
 import { failed, MsgLine, type Msg } from "../../ui/common";
 import { SecretInput, Switch } from "../../ui/controls";
@@ -21,8 +21,7 @@ interface Props {
 /** Where the sync server is: the same origin on the web (Vercel, or the dev server's proxy); typed on the phone. */
 const DEFAULT_SERVER = (import.meta.env?.VITE_SYNC_URL as string | undefined)?.trim() ?? "";
 
-const thisDevice = (isNative: boolean) =>
-  ({ name: isNative ? (platformName === "ios" ? "iPhone" : "Android phone") : browserName(), kind: isNative ? "phone" : "web" }) as const;
+const thisDevice = (isNative: boolean) => ({ name: isNative ? "Android phone" : browserName(), kind: isNative ? "phone" : "web" }) as const;
 
 function browserName(): string {
   const ua = navigator.userAgent;

@@ -7,10 +7,9 @@ out/
 *.log
 .DS_Store
 
-# Capacitor native projects (regenerate with `npx cap add android|ios`)
-# Remove these two lines if you decide to commit the native projects.
+# Capacitor native projects (regenerate with `npx cap add android`)
+# Remove this line if you decide to commit the native projects.
 /android/
-/ios/
 
 # Keep the committed template
 !.env.example

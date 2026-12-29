@@ -4,10 +4,10 @@ import { configureLogging, consoleSink, getLogLevel, recentLogs, setLogLevel, ty
 import { memorySecretStore } from "../src/core/secretStore";
 import { withTransaction } from "../src/db/tx";
 import { exportBackup } from "../src/domain/backup/backup";
-import { logFood, saveEntryAsMeal, setCalorieGoal } from "../src/domain/food/food";
+import { logFood, saveMeal, setCalorieGoal } from "../src/domain/food/food";
 import { addMove, DEFAULT_MEAL_PREP, logBatch, saveMealPrep } from "../src/domain/mealprep/mealPrep";
 import { applyStoredLogLevel, loadLogLevel, saveLogLevel } from "../src/domain/settings/logLevel";
-import { saveClaudeKey, saveGarminKey } from "../src/domain/settings/secrets";
+import { saveGarminKey } from "../src/domain/settings/secrets";
 import { migratedDb } from "./helpers";
 
 const TZ = "Europe/Madrid";
@@ -60,8 +60,7 @@ test("logs from real flows carry no health values, food names, notes, URLs or ke
   const records = capture();
   const secrets = memorySecretStore();
   await saveGarminKey(secrets, "garmin-key-XYZ-0123456789");
-  await saveClaudeKey(secrets, "sk-ant-ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-  const id = await logFood(db, {
+  await logFood(db, {
     name: "Grandma's lasagne",
     meal: "dinner",
     calories: 1234.5,
@@ -72,7 +71,20 @@ test("logs from real flows carry no health values, food names, notes, URLs or ke
     atMs: NOW,
     timeZone: TZ,
   });
-  await saveEntryAsMeal(db, id, { mime: "image/jpeg", dataB64: "/9j/4AAQ", width: 1, height: 1 }, NOW + 1);
+  await saveMeal(
+    db,
+    {
+      name: "Grandma's lasagne",
+      meal: "dinner",
+      calories: 1234.5,
+      proteinG: 56.5,
+      carbsG: null,
+      fatG: null,
+      notes: null,
+      photo: { mime: "image/jpeg", dataB64: "/9j/4AAQ", width: 1, height: 1 },
+    },
+    NOW + 1,
+  );
   await setCalorieGoal(db, 2345, "2026-10-20", NOW + 2);
   const prep = await saveMealPrep(db, { ...DEFAULT_MEAL_PREP, name: "Secret chili", calories: 777.25, notes: "family recipe" }, NOW);
   const batch = await logBatch(db, { mealPrepId: prep, cookedAtMs: NOW, timeZone: TZ });

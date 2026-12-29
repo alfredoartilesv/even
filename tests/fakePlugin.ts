@@ -7,7 +7,7 @@ import type { SqlValue } from "../src/db/driver";
  * strips "--" comments and runs each piece as ONE statement (like execSQL), and both
  * execute() and run() open their own transaction unless told not to.
  */
-export function fakePlugin(opts: { iosColumns?: boolean } = {}) {
+export function fakePlugin() {
   const raw = new DatabaseSync(":memory:");
   const calls: string[] = [];
   const firstStatement = (sql: string) => {
@@ -52,7 +52,7 @@ export function fakePlugin(opts: { iosColumns?: boolean } = {}) {
         .prepare(statement)
         .all(...((values ?? []) as SqlValue[]))
         .map((r) => ({ ...r }));
-      return { values: opts.iosColumns ? [{ ios_columns: Object.keys(rows[0] ?? {}) }, ...rows] : rows };
+      return { values: rows };
     },
     async beginTransaction() {
       calls.push("begin");

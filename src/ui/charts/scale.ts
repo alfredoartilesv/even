@@ -85,13 +85,6 @@ export function labelIndexes(count: number, plotWidth: number, minGap = 48): num
   return out;
 }
 
-/** Index of the slot nearest to pixel x, for a band of `count` equal slots starting at `left`. */
-export function nearestIndex(x: number, left: number, width: number, count: number): number {
-  if (count <= 1) return 0;
-  const i = Math.round(((x - left) / width) * (count - 1));
-  return Math.min(count - 1, Math.max(0, i));
-}
-
 /** Runs of consecutive non-null values, so a line breaks at missing days instead of bridging them. */
 /** The points that have a value, as [index, value], for a line drawn straight across the gaps. */
 export function present(values: (number | null)[]): [number, number][] {

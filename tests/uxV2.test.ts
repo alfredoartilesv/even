@@ -8,7 +8,6 @@ import { byMonth, listWorkouts, trainingEffectLabel, weeklyVolume, weekOf, type 
 import { upsertCatalog } from "../src/domain/metrics/catalog";
 import { upsertSamples } from "../src/domain/metrics/samples";
 import type { SampleInput } from "../src/domain/sync/types";
-import { budgetText } from "../src/ui/nutrition";
 import { migratedDb } from "./helpers";
 
 /**
@@ -84,15 +83,7 @@ test("an entry moves to another time and day when edited; a meal prep portion ke
   assert.equal((await loadStock(db))[0].fridgeCount, 4);
 });
 
-test("budget text: left, over, still to go for protein, and the amount alone without a target", () => {
-  assert.deepEqual(budgetText(1500, 2000, "kcal"), { big: "500", small: "kcal left · 1,500 of 2,000", over: false });
-  assert.deepEqual(budgetText(2300, 2000, "kcal"), { big: "300", small: "kcal over · 2,300 of 2,000", over: true });
-  assert.deepEqual(budgetText(90, 150, "g", true), { big: "60", small: "g to go · 90 of 150", over: false });
-  assert.deepEqual(budgetText(170, 150, "g", true), { big: "170", small: "g · target met", over: false });
-  assert.deepEqual(budgetText(42, null, "g"), { big: "42", small: "g eaten · no target", over: false });
-});
-
-test("dashboard recovery: resting HR, sleep, HRV (Apple's when Garmin has none), Body Battery, stress, intensity minutes", async () => {
+test("dashboard recovery: resting HR, sleep, HRV, Body Battery, stress, intensity minutes", async () => {
   const { db } = await migratedDb();
   await upsertCatalog(db, "garmin", [{ metric: "daily_restingHeartRateInBeatsPerMinute" }, { metric: "sleep_durationInSeconds" }], 1);
   await upsertSamples(db, [
@@ -102,7 +93,7 @@ test("dashboard recovery: resting HR, sleep, HRV (Apple's when Garmin has none),
     daily("sleep_durationInSeconds", "2026-10-21", 7 * 3600),
     daily("sleep_overallSleepScore", "2026-10-21", 81),
     daily("hrv_lastNightAvg", "2026-10-21", 48),
-    { ...daily("hrv_sdnnAvg", "2026-10-20", 40), source: "apple_health" },
+    daily("hrv_lastNightAvg", "2026-10-20", 40),
     daily("dailyBodyBattery_highestValue", "2026-10-21", 90),
     daily("dailyBodyBattery_lowestValue", "2026-10-21", 15),
     daily("daily_averageStressLevel", "2026-10-21", 28),

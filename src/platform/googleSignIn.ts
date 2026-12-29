@@ -25,8 +25,7 @@ function init(webClientId: string): Promise<void> {
 }
 
 /**
- * True when the button can be shown: the Android app with a client id in the build. Not on iOS yet:
- * it needs its own iOS OAuth client and URL scheme, so the button stays hidden there.
+ * True when the button can be shown: the Android app with a client id in the build.
  */
 export const googleSignInAvailable = platformName === "android" && googleWebClientId !== null;
 

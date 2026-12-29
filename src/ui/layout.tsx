@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 /**
@@ -86,36 +86,6 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-/** The views of one tab, as a row that scrolls sideways when it does not fit. The open view is aria-current. */
-export function SubTabs<T extends string>({ items, value, onChange, label }: { items: Choice<T>[]; value: T; onChange: (id: T) => void; label: string }) {
-  // On a narrow phone the row scrolls: keep the open view in sight, not cut off at the edge.
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const nav = ref.current;
-    const on = nav?.querySelector<HTMLElement>("button.active");
-    if (!nav || !on) return;
-    const n = nav.getBoundingClientRect();
-    const b = on.getBoundingClientRect();
-    if (b.left < n.left) nav.scrollLeft -= n.left - b.left + 8;
-    else if (b.right > n.right) nav.scrollLeft += b.right - n.right + 8;
-  }, [value]);
-  return (
-    <nav ref={ref} className="tabs sub" aria-label={label}>
-      {items.map((it) => (
-        <button
-          key={it.id}
-          type="button"
-          className={value === it.id ? "active" : ""}
-          aria-current={value === it.id ? "page" : undefined}
-          onClick={() => onChange(it.id)}
-        >
-          {it.label}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
 /** One of a few equal options (Day / Week / Month), as a radio group in one bar. */
 export function Segmented<T extends string>({ items, value, onChange, label }: { items: Choice<T>[]; value: T; onChange: (id: T) => void; label: string }) {
   return (
@@ -136,29 +106,6 @@ export function Segmented<T extends string>({ items, value, onChange, label }: {
   );
 }
 
-interface QuickAction {
-  id: string;
-  label: string;
-  icon: IconName;
-  onClick: () => void;
-}
-
-/** The few things done most often, as big icon buttons in one row (Log food, Log a drink, Ask Claude). */
-export function QuickActions({ actions, label = "Quick actions" }: { actions: QuickAction[]; label?: string }) {
-  return (
-    <div className="quick-actions" role="group" aria-label={label}>
-      {actions.map((a) => (
-        <button key={a.id} type="button" className="quick-action" onClick={a.onClick}>
-          <span className="quick-icon">
-            <Icon name={a.icon} size={22} />
-          </span>
-          <span>{a.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export interface MenuItem<T extends string> {
   id: T;
   label: string;
@@ -168,52 +115,4 @@ export interface MenuItem<T extends string> {
   icon: IconName;
   /** Shown in place of the icon, e.g. the profile picture. */
   picture?: ReactNode;
-}
-
-/**
- * Rows that open a page: icon, title, a line on what is inside, where it stands, and a chevron.
- * Groups get a small heading. The open page (beside the menu on a wide screen) is aria-current.
- */
-export function MenuList<T extends string>({
-  groups,
-  onOpen,
-  current = null,
-}: {
-  groups: { title?: string; items: MenuItem<T>[] }[];
-  onOpen: (id: T) => void;
-  current?: T | null;
-}) {
-  return (
-    <div className="menu">
-      {groups.map((g, i) => (
-        <section key={g.title ?? i} className="menu-group">
-          {g.title && <h2 className="menu-title">{g.title}</h2>}
-          <ul>
-            {g.items.map((it) => (
-              <li key={it.id}>
-                <button
-                  type="button"
-                  className={it.id === current ? "menu-row active" : "menu-row"}
-                  aria-current={it.id === current ? "page" : undefined}
-                  onClick={() => onOpen(it.id)}
-                >
-                  {it.picture ?? (
-                    <span className="menu-icon">
-                      <Icon name={it.icon} size={20} />
-                    </span>
-                  )}
-                  <span className="grow">
-                    <span className="menu-label">{it.label}</span>
-                    {it.description && <span className="menu-desc muted small">{it.description}</span>}
-                    {it.hint && <span className="menu-hint small">{it.hint}</span>}
-                  </span>
-                  <Icon name="chevron" size={18} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
 }

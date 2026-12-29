@@ -1,5 +1,5 @@
 /**
- * Where secrets live (Garmin key, Claude key). Implemented by the Keystore/Keychain
+ * Where secrets live (Garmin key, Claude key). Implemented by the Keystore
  * adapter in src/platform/secureStore.ts (and an IndexedDB one in the browser); tests use the memory store.
  */
 export interface SecretStore {

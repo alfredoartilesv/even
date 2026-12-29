@@ -68,7 +68,7 @@ flowchart TB
     repo[Data access<br/>samples, catalog, settings, queries]
     migrate[Migration runner]
     secretsApi[Secrets API<br/>SecretStore]
-    chat[Agent engine<br/>tools, consent, confirmed writes]
+    chat[Claude tools<br/>consent, confirmed writes]
   end
   subgraph platform[Platform adapters - Capacitor]
     driver[SqlDriver on<br/>capacitor-community/sqlite]
@@ -99,7 +99,6 @@ flowchart TB
 | App shell | Opens the DB, runs migrations, triggers sync on launch, the five sections (Dashboard, Chat, Meal prep, Alcohol, Settings), shown by each target: a tab bar at the bottom on Android, a side menu on the web app | `src/shell/App.tsx`, `src/shell/tabs.ts`, `src/apps/android/TabBar.tsx`, `src/apps/web/SideNav.tsx`, `src/platform/openDatabase.ts` |
 | Dashboard tab | A greeting with the profile picture (opens the profile) and sync; quick actions (log food or a drink, ask Claude, the check-in); Day / Week / Month with rings for calories eaten against the target and steps against the goal, burned, balance, protein and the calories split by macro; the check-in and latest weight; energy, workouts, alcohol and meal prep as the day's numbers or daily averages and totals; charts per day, and for a single day the two weeks before it; every synced number of a day | `src/domain/dashboard/` |
 | Journal (from the Dashboard) | Daily check-in (mood and energy 1 to 5, a note) with 30 days of history and a trend; manual measurements (weight, body fat, waist, blood pressure, resting heart rate, glucose, supplements, symptoms) with a trend per kind | `src/domain/journal/` |
-| Chat tab | Conversations with Claude: typed or dictated messages, camera or gallery photos, PDF and text files, quick prompts, consent and change confirmation in line, changes with undo, history | `src/screens/chat/ChatScreen.tsx` |
 | Meal prep tab | Two groups: *Food log* (today, history, saved meals) and *Meal prep* (the tupper plan for the next 14 days, stock, recipes, shopping list, supermarket spending per month and per supermarket) | `src/screens/mealprep/`, `src/screens/food/` |
 | UI kit and palette | Shared components (charts, figures, controls, `PageHeader`, `SubTabs`, `Segmented`, `Icon`) and the one color palette (`palette.css`), checked by tests. Screens: `docs/screens/index.html` | `src/ui/` |
 | Alcohol tab | One-tap drink logging first, then drinks per period, their kcal and cost, weight without alcohol | `src/screens/alcohol/` |
@@ -120,7 +119,7 @@ flowchart TB
 | Cloud sync (phase 2) | Push the outbox and pull newer rows, sealed with the account's key; sign-up, sign-in, pairing, friends; one sync at a time | `src/domain/cloudsync/`, `src/screens/cloudsync/` |
 | Sync server (phase 2) | Hono app on Postgres: accounts, devices, sealed rows, friends, admin, the admin MCP server behind OAuth 2.1. Runs in the `sync` container and as the Vercel function `api/index.ts` | `server/`, `api/` |
 | Web app (phase 2) | The shared shell behind a connect gate and a side menu; sql.js in memory, sealed in IndexedDB, kept 30 days without use or only for the tab on a shared computer | `src/apps/web/`, `src/platform/webDatabase.ts`, `src/platform/idb.ts` |
-| Agent engine | Tool-use loop with Claude: read tools with consent per data class, confirmed write tools (through `food.ts`, `mealPrep.ts`, `shopping.ts`, `logs.ts`) with undo, photos, disclosure log, conversation store | `src/domain/chat/` |
+| Claude tools | What the health connector runs: read tools with consent per data class, write and edit tools (through `food.ts`, `mealPrep.ts`, `shopping.ts`, `alcohol.ts`) with undo, the disclosure log and the action log | `src/domain/chat/` |
 
 **Code layout:** `apps/<target>/` (one entry per target: Android, web), `shell/` (the app frame they share for now), `screens/<name>/` (shared screens), `domain/<name>/` (logic and data access per feature, shared by every target), `ui/`, `platform/` (every Capacitor adapter), `db/`, `core/` (pure helpers). See [LLD section 1](LLD.md#1-repository-layout) and the rules in [architecture.md section 3](architecture.md#3-rules-the-code-must-keep).
 
@@ -198,33 +197,25 @@ flowchart LR
 
 ### 4.4 Claude agent
 
-Example: the owner sends a photo of lunch and asks to log it.
+Since 2.0 Claude reaches the data only through the health connector (`server/healthMcp.ts`): the owner asks in Claude's own apps, and Claude calls Even's tools. Example: the owner sends Claude a photo of lunch and asks to log it.
 
 ```mermaid
 sequenceDiagram
-  participant UI as Chat screen
-  participant E as Agent engine
-  participant DB as SQLite
-  participant C as Claude API
-  UI->>E: askClaude("Log this lunch", photo)
-  E->>DB: consent for summaries and photos? (ask the owner if missing)
-  E->>DB: append user message (photo, text, clock), log the photo as sent
-  E->>C: history + 26 tool definitions (native HTTP, cached prefix, fallback on)
-  C-->>E: estimate + tool_use log_food (2 entries, portions, kcal, macros)
-  E->>DB: append assistant reply verbatim
-  E->>E: validate (dates, limits) and describe the change
-  E->>UI: confirmAction("Log 2 food entries (590 kcal)", lines)
-  UI-->>E: owner confirms
-  E->>DB: logFood (same as the Food screen), mark created_by assistant, log the action
-  E->>DB: append tool_result "saved"
-  E->>C: history again
-  C-->>E: "Logged: 590 kcal..."
-  E-->>UI: text, actions (undo ids), tools used, tokens
+  participant C as Claude (claude.ai, the Claude app)
+  participant M as Health connector (server/healthMcp.ts)
+  participant DB as The owner's rows
+  C->>M: get_context, then log_food (2 entries, portions, kcal, macros)
+  M->>DB: connector on? consent for this kind of change?
+  M->>M: validate (dates, limits) and describe the change
+  M->>C: the owner approves the call in Claude
+  M->>DB: logFood (same as the Food screen), mark created_by assistant, log the action
+  M-->>C: saved, with the entry ids
+  DB-->>DB: synced to the phone, where Assistant activity can undo it
 ```
 
-Reads work the same way without the confirmation: each read tool needs the consent for its data class (summaries, detailed records, notes), and every result sent is logged in `ai_disclosures`. A tool without consent is not run, and Claude is told to answer without it. Only tool results and attached photos leave the phone, never the database.
+Reads work the same way without the confirmation: each read tool needs the consent for its data class (summaries, detailed records, notes), and every result sent is logged in `ai_disclosures`. A tool without consent is not run, and Claude is told to answer without it. Only tool results leave the owner's data, never the database.
 
-The agent writes through the same functions as the Food and Meal prep screens, so its entries, recipes, batches and shopping lines behave like the owner's. What it can change is limited in code: additive only, hard input limits, owner confirmation for every change, a log of every proposal, and an undo for each saved one. See [architecture.md section 5](architecture.md#5-claude-integration-phase-1) and [LLD.md section 9b.7](LLD.md#9b7-write-tools-security-model-undo).
+The agent writes through the same functions as the Food and Meal prep screens, so its entries, recipes, batches and shopping lines behave like the owner's. What it can change is limited in code: additive only, hard input limits, owner confirmation for every change, a log of every proposal, and an undo for each saved one. See [architecture.md section 5](architecture.md#5-claude-integration-phase-1) and [LLD.md section 9b.7](LLD.md#9b3-write-tools-security-model-undo).
 
 ## 5. Data
 
@@ -232,9 +223,9 @@ One local SQLite database (`health`), encrypted with SQLCipher. Main groups:
 
 | Group | Tables | Written by |
 |---|---|---|
-| Synced data | `health_samples`, `metric_catalog`, `sync_state`, `sync_runs` | Sync (source `garmin`), Apple Health on the iPhone (`apple_health`), Garmin export import (`garmin_export`); older rows from freddy (`freddy`) |
+| Synced data | `health_samples`, `metric_catalog`, `sync_state`, `sync_runs` | Sync (source `garmin`), Garmin export import (`garmin_export`); older rows from freddy (`freddy`) |
 | Logs written by the owner | `food_entries`, `drink_entries`, `manual_measurements`, `day_notes`, `goals`, `shopping_trips` | UI (Meal prep, Alcohol, Journal, profile) and the agent |
-| Claude | `chat_conversations`, `chat_messages`, `ai_disclosures`, `consents`, `agent_actions` | Agent engine (Chat tab) |
+| Claude | `ai_disclosures`, `consents`, `agent_actions`; `chat_conversations` and `chat_messages` hold the Coach chat's history from before 2.0 | The health connector |
 | Settings | `app_settings` (non-secret) | UI |
 | Read models | Views `daily_metric_values`, `daily_nutrition`, `daily_alcohol` | Derived |
 
@@ -244,7 +235,7 @@ Full columns and constraints: [LLD.md section 4](LLD.md#4-schema).
 
 | Asset | Protection |
 |---|---|
-| Database at rest | SQLCipher. Random 32-byte passphrase per install, kept by the SQLite plugin in Keystore-backed storage (Android) / Keychain (iOS) |
+| Database at rest | SQLCipher. Random 32-byte passphrase per install, kept by the SQLite plugin in Keystore-backed storage |
 | Garmin personal API key, Claude API key | Keystore / Keychain via secure storage. Never in SQLite, so never in a backup. Memory only in the browser build. The Garmin access token lives in memory only |
 | Data in transit | HTTPS only (Garmin and Anthropic endpoints are fixed `https://` URLs; a sync server address typed without a scheme gets `https://`) |
 | Cloud sync (phase 2) | Rows sealed on the device (AES-256-GCM, key derived from the account's secret, which the server never has); per-device bearer tokens stored as hashes; the web copy sealed with a non-extractable browser key |
@@ -264,7 +255,6 @@ Threats not covered in phase 1: a rooted or unlocked phone in an attacker's hand
 | Android (S23) | `npm run android:sync` (build, `cap sync`, hardening script), then `gradlew assembleDebug` or the VS Code tasks; or `npm run docker:apk` (pinned toolchain, also in CI). `npm run test:device` checks the installed build | Passes on a Galaxy S23-shaped Android 16 emulator (27 Oct 2026); not yet on the phone |
 | CI | `.github/workflows/release.yml` (push to `master`) and `secrets.yml` (every PR and push: licence, private files, commit emails, gitleaks). PR test CI (`ci.yml`) and the release emulator job removed to save Actions minutes | Added 27 Oct 2026, cut 30 Oct 2026; leak check 9 Nov 2026 |
 | Release | `.github/workflows/release.yml` on a push to `master` (merging `develop`): signed release APK in Docker, checked (`scripts/release-check.mjs`), then tag `v<version>` and a GitHub release with the APK. Release key outside the repo, in GitHub secrets for CI (dev-setup.md section 6) | Added 27 Oct 2026 |
-| iOS (iPhone 14) | Same code; built and run in the iOS Simulator on GitHub macOS runners (`ios.yml`, parked out of CI for now, dev-setup section 7). Device install needs an Apple Developer account | Simulator build, 27 Oct 2026 |
 | Source | Public on GitHub under the AGPL-3.0-or-later; no secret, key or health data in any commit (dev-setup.md 6b) | Public, Nov 2026 |
 | Web app and sync server | Vercel Hobby (the function in Paris, next to Neon, inside the EU): the web build (`npm run build:web`) as static files and the sync API as one function (`api/index.ts`; `vercel.json` rewrites `/v1/*`, `/health`, `/mcp`, `/oauth/*` to it). Neon free Postgres; `npm run vercel-build` migrates it. Locally the same in Docker (`db`, `sync`, `web`) or `npm run dev:web` | Deployed with 0.4 (Oct 2026) |
 | Browser | `npm run dev`, UI only, no database | Development aid |

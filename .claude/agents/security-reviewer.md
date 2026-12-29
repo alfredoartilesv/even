@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Use before merging any change in the Even repo that touches encryption, the database open, secrets or keys, backups and restore, logging, the Claude integration (consent, disclosures, what is sent), network calls, Android/iOS hardening, the release workflow or signing. Reviews the diff read-only and reports concrete findings with severity; never edits files.
+description: Use before merging any change in the Even repo that touches encryption, the database open, secrets or keys, backups and restore, logging, the Claude integration (consent, disclosures, what is sent), network calls, Android hardening, the release workflow or signing. Reviews the diff read-only and reports concrete findings with severity; never edits files.
 tools: Bash, Read, Grep, Glob
 ---
 
@@ -11,7 +11,7 @@ Start from the diff you were pointed at (a PR number: `gh pr diff <n>`; a branch
 ## The security model to hold the change against
 
 - **Database**: SQLCipher, opened in `src/platform/openDatabase.ts`; the passphrase is random per install and lives in the SQLite plugin's secure store, never in JS state that outlives the open, never logged. Changing the key format or KDF means re-encrypting existing databases (`rekey`): treat it as high risk, it needs a backup-first plan and the owner's approval.
-- **Secrets** (Garmin and Claude API keys): only in the Keystore/Keychain through `src/domain/settings/secrets.ts` and `src/platform/secureStore`. Never in SQLite, `app_settings`, logs, error messages, backups, the repo, URLs or query strings. A key is checked with its service before it is saved (`connectClaude`, `connectGarmin`); error text shown to the owner must not contain it.
+- **Secrets** (Garmin and Claude API keys): only in the Keystore through `src/domain/settings/secrets.ts` and `src/platform/secureStore`. Never in SQLite, `app_settings`, logs, error messages, backups, the repo, URLs or query strings. A key is checked with its service before it is saved (`connectGarmin`; the Claude key is no longer saved, only read and forgotten); error text shown to the owner must not contain it.
 - **Leaving the phone**: Garmin is read only. Health data goes only to Claude, only for the kinds the owner allowed (`src/domain/chat/consent.ts`, scopes `claude.aggregates`, `claude.raw_series`, `claude.notes`, `claude.photos`), and every send is recorded in `ai_disclosures`. Look for any new path that sends data without a consent check or a disclosure row, and for data a tool returns that is wider than its scope.
 - **Backups**: encrypted with the owner's password (PBKDF2-SHA256, 600,000 iterations in real exports, AES-GCM with the header as additional data; `src/domain/backup/backup.ts`). Every table is in `BACKUP_TABLES`; secrets are not in any table. Restore is a merge in one transaction and refuses a backup from another Google account or a newer schema. Android auto-backup and device transfer stay off (`scripts/android-harden.mjs`, checked by `scripts/release-check.mjs`).
 - **Logs**: `createLogger` only; fields are sanitised (`src/core/log.ts`) but the rule is to never pass health values, food or recipe names, notes, chat text, URLs or keys in the first place. `tests/logging.test.ts` checks real flows.

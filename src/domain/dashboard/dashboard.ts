@@ -33,16 +33,14 @@ const DASH_METRICS = {
 } as const;
 
 /**
- * Recovery and body numbers from the watch, as the Garmin sync, the export and Apple Health store
- * them. HRV is Garmin's overnight average, else Apple's SDNN; intensity minutes count vigorous
- * twice, as Garmin does.
+ * Recovery and body numbers from the watch, as the Garmin sync and the export store them. HRV is
+ * Garmin's overnight average; intensity minutes count vigorous twice, as Garmin does.
  */
 const BODY_METRICS = {
   restingHr: "daily_restingHeartRateInBeatsPerMinute",
   sleep: "sleep_durationInSeconds",
   sleepScore: "sleep_overallSleepScore",
   hrv: "hrv_lastNightAvg",
-  hrvSdnn: "hrv_sdnnAvg",
   bodyBatteryHigh: "dailyBodyBattery_highestValue",
   bodyBatteryLow: "dailyBodyBattery_lowestValue",
   stress: "daily_averageStressLevel",
@@ -198,7 +196,7 @@ export async function loadDashboardRange(db: SqlDriver, span: LoadSpan, from: st
     restingHr: (d) => m("restingHr").get(d) ?? null,
     sleep: (d) => m("sleep").get(d) ?? null,
     sleepScore: (d) => m("sleepScore").get(d) ?? null,
-    hrv: (d) => m("hrv").get(d) ?? m("hrvSdnn").get(d) ?? null,
+    hrv: (d) => m("hrv").get(d) ?? null,
     bodyBatteryHigh: (d) => m("bodyBatteryHigh").get(d) ?? null,
     bodyBatteryLow: (d) => m("bodyBatteryLow").get(d) ?? null,
     stress: (d) => m("stress").get(d) ?? null,

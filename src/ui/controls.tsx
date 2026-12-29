@@ -48,21 +48,6 @@ export function ChipGroup<T extends string | number>({
   );
 }
 
-/** One row of presets, above every chart it scopes (never inside a chart card). */
-export function RangePicker({
-  value,
-  onChange,
-  options = RANGES,
-  label = "Range",
-}: {
-  value: number;
-  onChange: (days: number) => void;
-  options?: RangeOption[];
-  label?: string;
-}) {
-  return <ChipGroup options={options.map((o) => ({ id: o.days, label: o.label }))} value={value} onChange={onChange} label={label} />;
-}
-
 /**
  * − n + for counts (portions) and, with a step and a format, for amounts (height, weight, a
  * daily target). Buttons are 44px targets; the value is announced on change.

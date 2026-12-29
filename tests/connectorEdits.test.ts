@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listAgentActions, logAgentAction, undoAgentAction, type ActionContext, type PreparedAction } from "../src/domain/chat/actions";
+import { listAgentActions, undoAgentAction, type ActionContext } from "../src/domain/chat/actions";
 import { EDIT_TOOLS_BY_NAME } from "../src/domain/chat/editActions";
 import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
 import { dayFood, logFood } from "../src/domain/food/food";
 import { listDrinks, listDrinkTypes, logDrink, saveDrinkType } from "../src/domain/alcohol/alcohol";
-import { migratedDb } from "./helpers";
+import { applyTool, migratedDb } from "./helpers";
 
 // The connector's edit and delete tools (src/domain/chat/editActions.ts): same functions as the screens,
 // every change logged with what it touched, and undone only while the row is as the action left it.
@@ -15,27 +15,11 @@ const DEV = "device-1";
 
 async function setup() {
   const { db } = await migratedDb();
-  const ctx: ActionContext = { db, deviceId: DEV, now: NOW, timeZone: TZ, conversationId: "" };
+  const ctx: ActionContext = { db, deviceId: DEV, now: NOW, timeZone: TZ };
   return { db, ctx };
 }
 
-/** What the connector does: prepare, apply, log. Returns the logged action's id and its proposal. */
-async function run(ctx: ActionContext, name: string, input: unknown, now = ctx.now): Promise<{ id: string; proposal: PreparedAction }> {
-  const c = { ...ctx, now };
-  const proposal = await EDIT_TOOLS_BY_NAME.get(name)!.prepare(c, input);
-  const applied = await proposal.apply();
-  const id = await logAgentAction(c.db, {
-    conversationId: null,
-    tool: name,
-    summary: proposal.summary,
-    input,
-    status: "applied",
-    rows: applied.rows,
-    deviceId: DEV,
-    now,
-  });
-  return { id, proposal };
-}
+const run = (ctx: ActionContext, name: string, input: unknown, now = ctx.now) => applyTool(ctx, name, input, now);
 
 const eatenAt = (day: string, hhmm: string) => Date.parse(`${day}T${hhmm}:00+01:00`);
 
