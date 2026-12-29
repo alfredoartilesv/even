@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround, find, click } from "./dom";
+import { layout, mount, demoDb, h, clickAround, find, findAll, click } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TodayScreen } from "../src/screens/today/TodayScreen";
@@ -55,5 +55,30 @@ test("the bell lists a failed sync and the notices", async () => {
   const m = await mount(h(NotificationBell, { db, status: failed, configured: true, syncing: false, nowMs: 3 * 86_400_000, onSync: noop, onPrep: noop }));
   await clickAround(m, undefined, 10);
   assert.ok(m.el.querySelector("button"), "the bell is a button");
+  await m.unmount();
+});
+
+test("a day opened in 7 days fills each bar to its target: at or over it the bar is full, under it the share of the target", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(h(TodayScreen, props(db)));
+  await click(find(m.el, "7 days"));
+  let checked = 0;
+  let full = 0;
+  for (const day of findAll(m.el, /eaten [\d,]+, burned/)) {
+    await click(day);
+    for (const bar of m.el.querySelectorAll<HTMLElement>(".v-avg-cmp")) {
+      const nums = /([\d,]+)\s*\/\s*([\d,]+)/.exec(bar.parentElement!.querySelector(".v-macro-top b")!.textContent ?? "");
+      if (!nums) continue;
+      const [v, goal] = [Number(nums[1]!.replaceAll(",", "")), Number(nums[2]!.replaceAll(",", ""))];
+      const width = parseFloat(bar.querySelector("i")!.style.width);
+      if (v >= goal) {
+        assert.equal(width, 100, `${v} of ${goal} fills the bar`);
+        full++;
+      } else assert.ok(Math.abs(width - (v / goal) * 100) < 1.5, `${v} of ${goal} is ${width}%`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 7 && full >= 1, `bars checked: ${checked}, full: ${full}`);
   await m.unmount();
 });

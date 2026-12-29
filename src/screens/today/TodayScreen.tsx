@@ -542,7 +542,7 @@ function RangeView({
   );
 }
 
-/** A day opened in 7 days: its ring, and each macro beside the 7-day average (the grey tick). */
+/** A day opened in 7 days: its ring, and each macro with the 7-day average; its bar is full at or over the target, as on Today (29 Dec 2026). */
 function DayOpen({ x, d, drinks, drinksGoal }: { x: DashDay; d: Dashboard; drinks: number; drinksGoal: number | null }) {
   const t = d.targets;
   const food = (x.eatenKcal ?? 0) - (x.drinkKcal ?? 0);
@@ -558,7 +558,7 @@ function DayOpen({ x, d, drinks, drinksGoal }: { x: DashDay; d: Dashboard; drink
         <Ring food={food} drinks={x.drinkKcal ?? 0} target={t.kcal} label={`${int(x.eatenKcal ?? 0)} kcal eaten on ${fmtShort(x.day)}`} />
         <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
           {mac.map((m) => {
-            const top = Math.max(1, m.v ?? 0, m.a ?? 0, m.goal ?? 0) * 1.04;
+            const pct = Math.min(100, ((m.v ?? 0) / (m.goal || Math.max(1, m.v ?? 0, m.a ?? 0))) * 100);
             return (
               <div key={m.name}>
                 <div className="v-macro-top">
@@ -574,7 +574,7 @@ function DayOpen({ x, d, drinks, drinksGoal }: { x: DashDay; d: Dashboard; drink
                   </div>
                 )}
                 <div className="v-avg-cmp">
-                  <i style={{ width: `${((m.v ?? 0) / top) * 100}%` }} />
+                  <i style={{ width: `${pct}%` }} />
                 </div>
               </div>
             );
