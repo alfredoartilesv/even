@@ -200,7 +200,7 @@ export function App({ target }: { target: Target }) {
       if (cloud && cloudSync) {
         await cloudSync.syncNow(db, cloud, { fetchFn, today: today(), onProgress: show }).catch((err) => log.warn("cloud sync failed", { err }));
         // The backup due at the owner's frequency goes to the account, encrypted with their saved password.
-        await (await import("../domain/backup/accountBackups")).autoBackupIfDue(db, secretStore, cloud, { fetchFn });
+        await (await import("../domain/backup/accountBackups")).autoBackupIfDue(db, cloud, { fetchFn });
       }
     } finally {
       setSyncing(false);

@@ -221,3 +221,23 @@ test("Admin: Debug logs and Invite someone are dark buttons with their words cen
   }
   await m.unmount();
 });
+
+test("Privacy and data with an account: Back up now keeps a copy in the account, and Restore lists it and restores it without a password", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "privacy", session));
+  await settle(10);
+  const press = async (label: string) => {
+    [...m.el.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.trim() === label)!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await settle(12);
+  };
+  assert.doesNotMatch(m.text(), /password|as a file/i);
+  await press("Back up now");
+  assert.match(m.text(), /Backed up to your Even account/);
+  await press("Restore a backup");
+  const copy = m.el.querySelector<HTMLElement>(".v-list-btn")!;
+  copy.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await settle(12);
+  assert.match(m.text(), /Restored [\d,]+ rows/);
+  await m.unmount();
+});

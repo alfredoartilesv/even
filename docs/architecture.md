@@ -78,7 +78,7 @@ Logging (26 Oct 2026):
 Privacy and security:
 - Secrets only in the Keystore/Keychain. Never in SQLite, logs, error messages or the repo.
 - Error messages from the network layer never contain a URL, key or token.
-- The phone only reads from Garmin. Health data leaves the phone only to Claude, with recorded consent and a disclosure log, and in backup files the owner shares.
+- The phone only reads from Garmin. Health data leaves the phone only to Claude, with recorded consent and a disclosure log, and in backups kept in the owner's Even account, sealed on the device (decision 29 Dec 2026 below); before that, also in backup files the owner shares.
 - Cloud sync (phase 2) sends rows **sealed on the phone** (AES-256-GCM with a key the server never has, section 6). The server sees table names, opaque row keys, updated_at and ciphertext; nothing it stores is readable health data. Any server feature that needs plaintext (search, the MCP server) is a new decision here first. So far: the web app's Garmin calls pass through in plain form, never stored (section 6c), and the health connector opens an owner's rows in memory for a live grant the owner made (section 5, decision 31 Oct 2026).
 
 ## 4. Open risks and spikes
@@ -244,6 +244,12 @@ The owner picked a new design on the design canvas (23 Dec 2026), then the web's
 - **Hanken Grotesk** and the 2.0 kit (`src/ui/kit.tsx`, `src/ui/desk.tsx`), with the same palette rules.
 - Every range is Today, 7 days, 4 weeks or Year; 7 days and 4 weeks end on today (2.10.1); a finger along a line chart picks a point (2.4.0).
 - **29 Dec 2026, clean-up (2.10.2, 2.10.3):** what 2.0 left unused went from the code (the chat engine and SDK, Quick add, the dev gallery, the plan before 2.0), and so did the iPhone target and Apple Health, which never ran on a phone.
+
+### 6g. Decision 29 Dec 2026: backups in the account only, without a password
+
+The owner asked for backups to go only to their Even account and to need no password. A backup is still the encrypted backup file (LLD section 9), now sealed with a secret derived from the account data key (`accountBackupSecret`, an HMAC under the ADK): only the account's devices hold the ADK, so the server keeps bytes it cannot open, and any device of the account restores without typing. There is no file to save or restore any more, and no backup password to set. A backup made before keeps its old backup password: the one an older version saved on the phone is tried, and only if that fails is it asked for.
+
+Trade-off, accepted by the owner: the account's password is now the only way back. Losing every device and the password loses the backups too, where a separate backup password used to be a second way in.
 
 ## 7. Rejected options and why
 

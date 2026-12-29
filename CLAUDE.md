@@ -28,7 +28,7 @@ Read first when the task needs it: `docs/architecture.md` (decisions and **secti
 - **Logging**: `createLogger(scope)`, never `console.*` in `src/`. Log ids, counts, kinds, durations; never health values, food names, notes, chat text, URLs or keys.
 - **Secrets** only in the Keystore: never in SQLite, logs, error messages, the repo or a backup.
 - **The repo is public** (AGPL-3.0-or-later, `docs/dev-setup.md` 6b): no secret, real key, `.env`, database, data export or real health data in any commit, test or capture; commit emails are GitHub noreply only. `npm run public:check` (CI `secrets.yml`, pre-push hook) must pass; fake keys in tests go in the `.gitleaks.toml` allowlist.
-- **Health data leaves the phone only** to Claude (consent per kind, every send in the disclosure log) and in encrypted backup files the owner shares. Garmin is read only.
+- **Health data leaves the phone only** to Claude (consent per kind, every send in the disclosure log) and in encrypted backups kept in the owner's Even account (sealed with the account's key, 29 Dec 2026). Garmin is read only.
 - **Sources** (`garmin`, `freddy`, `garmin_export`; `apple_health` only in migration 0012) are never added together; `daily_metric_values` picks one per metric and day.
 - **Server imports**: in everything the Vercel function loads (`api/index.ts` and what it reaches in `server/` and `src/core/`), relative imports name the `.js` file and there are no TypeScript parameter properties, or the Vercel function fails to load (`tests/vercelFunction.test.ts`).
 - **Start-up path** stays small: every screen but Today is lazy (`src/shell/screens.tsx`), and modules on Today's path use `zod/mini`; `npm run budget` checks the start-up bundle.
