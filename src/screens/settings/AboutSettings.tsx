@@ -15,17 +15,9 @@ const THEMES: Choice<Theme>[] = [
   { id: "dark", label: "Dark" },
 ];
 
-/** Where the owner's data goes, one line each. */
-const FLOWS: [string, string][] = [
-  ["Stays here", "An encrypted database on this phone."],
-  ["Garmin", "Read only, when you sync."],
-  ["Claude", "Only what you allow for each kind of data, every send listed in Privacy and data."],
-  ["Backups and debug logs", "Only when you export them."],
-];
-
 /**
- * Which app this is: version, build, where it runs, the facts a bug report needs, where data goes
- * and what is stored.
+ * Which app this is: version, build, where it runs, the facts a bug report needs, and what is stored.
+ * Its "Where your data goes" card went on 29 Dec 2026, at the owner's ask.
  */
 export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void }) {
   const [theme, setTheme] = useState<Theme>(storedTheme);
@@ -78,17 +70,6 @@ export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () 
             </div>
           ))}
         </dl>
-      </section>
-      <section className="card span-12 about-flows">
-        <h3>Where your data goes</h3>
-        <ul className="plain flows">
-          {FLOWS.map(([k, v]) => (
-            <li key={k}>
-              <strong>{k}</strong>
-              <span className="muted small">{v}</span>
-            </li>
-          ))}
-        </ul>
       </section>
       <section className="card span-12">
         <SectionHeader title="On this phone" action="Privacy" onAction={onPrivacy} />

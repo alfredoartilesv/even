@@ -16,9 +16,10 @@ const PAGES: SettingsPage[] = ["profile", "targets", "sync", "friends", "connect
 // The sync server runs in this process (PGlite); the screens reach it through fetch, as in a browser.
 let server: Awaited<ReturnType<typeof testServer>>;
 let session: SyncSession;
+let email: string;
 before(async () => {
   server = await testServer();
-  const email = `${crypto.randomUUID()}@example.com`;
+  email = `${crypto.randomUUID()}@example.com`;
   const phone = await firstPhone(server, await server.stores.accounts.createInvite(email), email, "a");
   await server.pg.query("update accounts set is_admin = true where id = $1", [phone.session.accountId]);
   session = { ...phone.session, serverUrl: server.base };
@@ -98,5 +99,29 @@ test("the web app's connect panel offers to sign in or create an account", async
   const m = await mount(h(ConnectPanel, { secrets: memorySecretStore(), isNative: false, onConnected: noop }));
   assert.ok(m.text().length > 10);
   await clickAround(m, undefined, 20);
+  await m.unmount();
+});
+
+test("Claude connector in Connections lists its sign-ins, not what Claude added", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "connections", session));
+  await settle(10);
+  assert.doesNotMatch(m.text(), /Added by Claude/);
+  await m.unmount();
+});
+
+test("Admin shows each account with the invite it came from, and lists only the invites not used yet", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const pending = `${crypto.randomUUID()}@example.com`;
+  await server.stores.accounts.createInvite(pending);
+  const m = await mount(settings(db, "admin", session));
+  await settle(10);
+  const invites = [...m.el.querySelectorAll("section")].find((x) => x.querySelector("h2")?.textContent === "Invites")!;
+  assert.match(invites.textContent ?? "", new RegExp(pending), "an open invite is listed");
+  assert.doesNotMatch(invites.textContent ?? "", new RegExp(email), "a used invite shows on its account instead");
+  const accounts = [...m.el.querySelectorAll("section")].find((x) => x.querySelector("h2")?.textContent === "Accounts")!;
+  assert.match(accounts.textContent ?? "", /invited .+, joined /);
   await m.unmount();
 });

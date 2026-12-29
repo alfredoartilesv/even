@@ -24,7 +24,7 @@ Code moved into `apps/`, `shell/`, `screens/`, `domain/`; moves only, no behavio
 ### Step B: on the real phone
 
 - `npm run test:device` on the S23. Backup export, share and restore by hand. One UI battery settings ([architecture.md section 9](architecture.md#9-next-steps)).
-- The health connector from the Claude app on the phone: consents, Assistant activity and undo in Even.
+- The health connector from the Claude app on the phone: consents, and its entries in Food.
 - Settings > Sync and devices against the sync server (users.md section 2.1).
 
 ### Step C: Android-specific work

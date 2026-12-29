@@ -545,18 +545,6 @@ body:has(.app-frame) {
   vertical-align: middle;
 }
 
-/* About, wide: where the data goes as four short columns across the full width. */
-@media (min-width: 64rem) {
-  .app-frame .about-flows ul.flows {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: 0 1.25rem;
-  }
-  .app-frame .about-flows ul.flows li {
-    border-bottom: none;
-  }
-}
-
 /* You, signed in: the account's email as its label, cut with an ellipsis when long. */
 .sidenav-you-email {
   display: block;
