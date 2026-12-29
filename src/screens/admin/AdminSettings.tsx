@@ -1,11 +1,11 @@
+import { Svg } from "../../ui/kit";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { StatTile } from "../../ui/charts";
-import type { AdminAccount, AdminDevice, AdminInvite, McpGrant, ServiceHealth } from "../../core/syncWire";
+import type { AdminAccount, AdminDevice, AdminInvite, ServiceHealth } from "../../core/syncWire";
 import { sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { deviceFetch, shareText } from "../../platform/device";
 import { failed, MsgLine, plural, type Msg } from "../../ui/common";
 import { StatusBadge, type Status } from "../../ui/controls";
-import { GrantList } from "../cloudsync/ConnectorSettings";
 
 /**
  * You > Admin (docs/users.md section 2.6), shown to admin accounts only. Invites, accounts,
@@ -13,6 +13,17 @@ import { GrantList } from "../cloudsync/ConnectorSettings";
  * and when, never anyone's data: the server cannot read it either.
  */
 
+/** "Dec 29, 7:54 PM", the year only when it is not this one: one line on a phone. */
+const seen = (ms: number | null) =>
+  ms
+    ? new Date(ms).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        ...(new Date(ms).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "never";
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 const mb = (bytes: number) => (bytes >= 1_073_741_824 ? `${(bytes / 1_073_741_824).toFixed(1)} GB` : `${(bytes / 1_048_576).toFixed(1)} MB`);
 const QUOTAS_MB = [100, 200, 500, 1_024];
@@ -25,16 +36,14 @@ export function AdminSettings({ session }: { session: SyncSession }) {
   const [health, setHealth] = useState<ServiceHealth | null>(null);
   const [invites, setInvites] = useState<AdminInvite[]>([]);
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
-  const [grants, setGrants] = useState<McpGrant[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
     try {
-      const [h, i, a, g] = await Promise.all([api.health(), api.invites(), api.accounts(), api.mcpGrants()]);
+      const [h, i, a] = await Promise.all([api.health(), api.invites(), api.accounts()]);
       setHealth(h);
       setInvites(i);
       setAccounts(a);
-      setGrants(g);
     } catch (err) {
       setMsg(failed(err, "admin"));
     }
@@ -83,11 +92,6 @@ export function AdminSettings({ session }: { session: SyncSession }) {
           ))}
         </ul>
       </section>
-      <ClaudeConnector
-        url={`${session.serverUrl || location.origin}/mcp`}
-        grants={grants}
-        onDisconnect={(g) => void act(() => api.revokeMcpGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to manage Even.`)}
-      />
     </>
   );
 }
@@ -98,6 +102,7 @@ function NewInvite({ api, serverUrl, onMade }: { api: AdminApi; serverUrl: strin
   const [made, setMade] = useState<{ email: string; code: string } | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -119,9 +124,22 @@ function NewInvite({ api, serverUrl, onMade }: { api: AdminApi; serverUrl: strin
   const message = made
     ? `You're invited to Even. Open ${serverUrl || location.origin}, choose "Sign up", and use the email ${made.email} with the invite code ${made.code}. It works once.`
     : "";
+  // A row like Debug logs until it is tapped (the owner's ask, 29 Dec 2026): the form opens under it.
+  if (!open && !made)
+    return (
+      <button type="button" className="v-row-btn" style={{ marginBottom: 12 }} aria-expanded={false} onClick={() => setOpen(true)}>
+        <span className="v-grow">Invite someone</span>
+        <span className="v-chev">{Svg.chev}</span>
+      </button>
+    );
   return (
     <section className="card">
-      <h2>Invite someone</h2>
+      <div className="card-head">
+        <h2>Invite someone</h2>
+        <button type="button" className="link small" onClick={() => (setOpen(false), setMade(null), setMsg(null))}>
+          Close
+        </button>
+      </div>
       <p className="muted small">An invite makes one account, for the email it was made for. The code is shown once: send it now.</p>
       <form onSubmit={submit} className="stack">
         <label>
@@ -217,7 +235,7 @@ function AccountRow({
   const showDevices = async () => setDevices(open ? null : await api.devices(a.id));
 
   return (
-    <li className="stack">
+    <li className="stack tight">
       <div className="row">
         <span className="grow">
           <strong>{a.displayName}</strong> {a.isAdmin && <StatusBadge status="info">admin</StatusBadge>}{" "}
@@ -225,7 +243,7 @@ function AccountRow({
           <br />
           <span className="muted small">
             {/* Only when it was last seen (the owner's ask, 29 Dec 2026): Manage lists its devices. */}
-            last seen {when(a.lastSeenAt)}
+            last seen {seen(a.lastSeenAt)}
           </span>
         </span>
         <button type="button" className="secondary" onClick={() => void showDevices()} aria-expanded={open}>
@@ -297,22 +315,5 @@ function AccountRow({
         </div>
       )}
     </li>
-  );
-}
-
-/** The admin MCP server for Claude: where to add it, and the sign-ins it holds. */
-function ClaudeConnector({ url, grants, onDisconnect }: { url: string; grants: McpGrant[]; onDisconnect: (g: McpGrant) => void }) {
-  return (
-    <section className="card">
-      <h2>Claude admin connector</h2>
-      <p className="muted small">
-        Let Claude manage invites, accounts and devices for you: in Claude, Settings &gt; Connectors &gt; Add custom connector, with this address. It asks you
-        to sign in here as an admin. Claude never sees anyone's health data: these tools cannot reach it.
-      </p>
-      <p>
-        <code>{url}</code>
-      </p>
-      <GrantList grants={grants} onDisconnect={onDisconnect} />
-    </section>
   );
 }
