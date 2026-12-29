@@ -8,14 +8,10 @@ import {
   bmr,
   calorieTarget,
   healthyWeightRange,
-  heartRateZones,
   kcalFromMacros,
-  kgPerWeekFromBalance,
-  macroSplit,
   maxHeartRate,
   mean,
   proteinTarget,
-  rollingAverage,
   slopePerDay,
   smoothed,
   standardDrinks,
@@ -48,17 +44,14 @@ test("BMR (Mifflin-St Jeor), TDEE and calorie target with the BMR floor", () => 
   assert.deepEqual(calorieTarget(him, "moderate", -0.5), { kcal: 2210, floored: false });
   assert.deepEqual(calorieTarget(him, "moderate", 0), { kcal: 2760, floored: false });
   assert.deepEqual(calorieTarget(him, "moderate", -2), { kcal: 1780, floored: true });
-  assert.equal(kgPerWeekFromBalance(-550), -0.5);
   assert.throws(() => bmr({ ...him, ageYears: 0 }), /Age/);
 });
 
-test("energy from macros and the split", () => {
+test("energy from macros", () => {
   assert.equal(kcalFromMacros({ proteinG: 30, carbsG: 80, fatG: 20 }), 620);
   assert.equal(kcalFromMacros({ proteinG: 30, carbsG: 80, fatG: 20, alcoholG: 10 }), 690);
   assert.equal(kcalFromMacros({ proteinG: 10, carbsG: null }), 40);
   assert.equal(kcalFromMacros({}), null);
-  assert.deepEqual(macroSplit({ proteinG: 25, carbsG: 50, fatG: 0 }), { protein: 33.3, carbs: 66.7, fat: 0, alcohol: 0 });
-  assert.equal(macroSplit({}), null);
   assert.equal(proteinTarget(80), 128);
   assert.equal(proteinTarget(80, 0.8), 64);
 });
@@ -71,18 +64,11 @@ test("alcohol grams and standard drinks", () => {
   assert.throws(() => alcoholGrams(330, 120), /ABV/);
 });
 
-test("max heart rate (Tanaka) and zones, with and without resting rate", () => {
+test("max heart rate (Tanaka)", () => {
   assert.equal(maxHeartRate(30), 187);
-  const pct = heartRateZones(187);
-  assert.deepEqual(pct[0], { zone: 1, minBpm: 94, maxBpm: 112 });
-  assert.deepEqual(pct[4], { zone: 5, minBpm: 168, maxBpm: 187 });
-  const karvonen = heartRateZones(187, 60);
-  assert.deepEqual(karvonen[0], { zone: 1, minBpm: 124, maxBpm: 136 });
-  assert.equal(karvonen[4].maxBpm, 187);
-  assert.throws(() => heartRateZones(187, 190), /below/);
 });
 
-test("series: mean, slope over calendar days, rolling average with gaps, smoothing", () => {
+test("series: mean, slope over calendar days, smoothing", () => {
   assert.equal(mean([]), null);
   assert.equal(mean([1, 2, NaN, 3]), 2);
   assert.equal(
@@ -100,17 +86,6 @@ test("series: mean, slope over calendar days, rolling average with gaps, smoothi
       { day: "2026-10-26", value: 79 },
     ]),
     -0.5,
-  );
-  assert.deepEqual(
-    rollingAverage(
-      [
-        { day: "2026-10-20", value: 1 },
-        { day: "2026-10-21", value: 3 },
-        { day: "2026-10-25", value: 5 },
-      ],
-      3,
-    ).map((p) => p.value),
-    [1, 2, 5],
   );
   assert.deepEqual(
     smoothed(

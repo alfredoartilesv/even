@@ -157,7 +157,7 @@ export function ChartFrame({
   );
 }
 
-export interface TooltipRow {
+interface TooltipRow {
   label: string;
   value: string;
   color: string;

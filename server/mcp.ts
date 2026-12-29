@@ -32,7 +32,7 @@ async function answer(fn: () => Promise<unknown>) {
   }
 }
 
-export function adminMcpServer(admin: AdminStore, actor: Actor): McpServer {
+function adminMcpServer(admin: AdminStore, actor: Actor): McpServer {
   const server = new McpServer(
     { name: "even-admin", version: "1.0.0" },
     {

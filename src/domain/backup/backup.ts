@@ -309,7 +309,7 @@ function fromB64(b64: string): Uint8Array<ArrayBuffer> {
 
 // ---- When the last backup was saved (shown on the privacy page) ----
 
-export const LAST_BACKUP_KEY = "backup.last_saved_ms";
+const LAST_BACKUP_KEY = "backup.last_saved_ms";
 
 /** Record that a backup file was saved (call after the share sheet or download, not on export). */
 export async function markBackupSaved(db: SqlDriver, nowMs: number = Date.now()): Promise<void> {

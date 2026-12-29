@@ -16,7 +16,7 @@ const log = createLogger("cloudsync.friends");
  * the rows behind it. Each (owner, friend, kind) has its own share key, wrapped with the ECDH key
  * of the two accounts' identity keys, so either account's devices can open it and nobody else.
  */
-export interface KindField {
+interface KindField {
   key: string;
   label: string;
   unit: string;
@@ -68,7 +68,7 @@ export const KIND_LABEL: Record<ShareKind, string> = {
   alcohol: "Alcohol",
 };
 
-export type DaySummary = Record<string, number>;
+type DaySummary = Record<string, number>;
 
 /** One kind's summaries, from..to (inclusive). Days with nothing are left out. */
 export async function summaries(db: SqlDriver, kind: ShareKind, from: string, to: string): Promise<Map<string, DaySummary>> {

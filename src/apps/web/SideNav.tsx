@@ -37,7 +37,7 @@ export interface SideNavState {
  * The menu's state for the shell: a drawer on a phone held upright, docked beside the page on a
  * wider screen. Docked, it shows icons only until the screen is roomy, unless the owner chose.
  */
-export function useSideNav(): SideNavState {
+function useSideNav(): SideNavState {
   const docked = useMedia(DOCKED);
   const roomy = useMedia(ROOMY);
   const [open, setOpen] = useState(false);

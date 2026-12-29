@@ -15,7 +15,7 @@ import { lastSync } from "./runSync";
 const log = createLogger("sync.garmin.connect");
 
 /** Throws a message safe to show when Garmin refuses the key or cannot be reached. */
-export type VerifyGarminKey = (apiKey: string) => Promise<void>;
+type VerifyGarminKey = (apiKey: string) => Promise<void>;
 
 export const garminKeyVerifier =
   (doFetch?: typeof fetch): VerifyGarminKey =>

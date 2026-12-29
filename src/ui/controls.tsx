@@ -6,7 +6,7 @@ import { Icon } from "./icons";
  * scopes, a number stepper, status badges, on/off switches, and password / key fields.
  */
 
-export interface RangeOption {
+interface RangeOption {
   days: number;
   label: string;
 }

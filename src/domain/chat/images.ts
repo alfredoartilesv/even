@@ -6,7 +6,7 @@ export interface ImageAttachment {
 
 export const MAX_IMAGES_PER_MESSAGE = 4;
 /** The API's limit per image is 5 MB. Photos are resized before this (camera.ts), so this is a backstop. */
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MEDIA_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export function imageBytes(base64: string): number {
@@ -29,14 +29,6 @@ export function toAttachment(input: string, mediaType?: string): ImageAttachment
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Error("The photo data is not valid base64");
   if (imageBytes(data) > MAX_IMAGE_BYTES) throw new Error("The photo is larger than 5 MB");
   return { mediaType: type as ImageAttachment["mediaType"], data };
-}
-
-/**
- * A photo from the app's own picker (src/screens/food/photo.ts downscalePhoto: JPEG, at most
- * 1024 px, EXIF dropped) as a chat attachment. The same photo can then be kept with a saved meal.
- */
-export function attachmentFromPhoto(p: { mime: "image/jpeg" | "image/webp"; dataB64: string }): ImageAttachment {
-  return toAttachment(p.dataB64, p.mime);
 }
 
 export function validateAttachments(images: ImageAttachment[]): ImageAttachment[] {

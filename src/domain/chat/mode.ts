@@ -1,5 +1,3 @@
-import type { SqlDriver } from "../../db/driver";
-import { getSetting, setSetting } from "../../db/settings";
 import { loadClaudeKey, type SecretStore } from "../settings/secrets";
 
 /**
@@ -10,25 +8,4 @@ import { loadClaudeKey, type SecretStore } from "../settings/secrets";
  */
 export async function chatAvailable(secrets: SecretStore): Promise<boolean> {
   return Boolean(await loadClaudeKey(secrets));
-}
-
-/**
- * Coach switched off on this device (the switch in You > Connections and in first-run Connect):
- * it disappears from the whole app and nothing goes to Claude from it. The key stays saved, so
- * turning it back on needs nothing more. Device-local: app_settings syncs only the profile.
- */
-export const COACH_OFF_KEY = "coach.off";
-
-export async function coachSwitchedOff(db: SqlDriver): Promise<boolean> {
-  return (await getSetting(db, COACH_OFF_KEY)) === "1";
-}
-
-export async function setCoachSwitchedOff(db: SqlDriver, off: boolean): Promise<void> {
-  await setSetting(db, COACH_OFF_KEY, off ? "1" : "0");
-}
-
-/** Coach is in the app: a key is saved and the owner has not switched it off. */
-export async function coachOn(db: SqlDriver, secrets: SecretStore): Promise<boolean> {
-  const [key, off] = await Promise.all([chatAvailable(secrets), coachSwitchedOff(db)]);
-  return key && !off;
 }

@@ -2,21 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import Anthropic from "@anthropic-ai/sdk";
 import { CONSENT_POLICY_VERSION, recordConsent } from "../src/domain/chat/consent";
-import {
-  askClaude,
-  CHAT_MODEL,
-  ChatApiError,
-  ConsentRequiredError,
-  continueConversation,
-  startConversation,
-  type ChatDeps,
-  type ClaudeCreate,
-} from "../src/domain/chat/engine";
+import { askClaude, CHAT_MODEL, ChatApiError, ConsentRequiredError, startConversation, type ChatDeps, type ClaudeCreate } from "../src/domain/chat/engine";
 import { SYSTEM_PROMPT } from "../src/domain/chat/prompt";
-import { deleteConversation, listConversations, listDisclosures, loadMessages } from "../src/domain/chat/store";
+import { listDisclosures, loadMessages } from "../src/domain/chat/store";
 import { upsertSamples } from "../src/domain/metrics/samples";
 import { localDayStart } from "../src/core/tz";
-import { migratedDb } from "./helpers";
+import { migratedDb, conversations } from "./helpers";
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
@@ -95,7 +86,7 @@ test("without consent nothing is stored or sent; asking records the decision eit
   const api = scripted(reply([text("hi")], "end_turn"));
   await assert.rejects(startConversation(deps(db, api.create), "How did I sleep?"), ConsentRequiredError);
   assert.equal(api.calls.length, 0);
-  assert.equal((await listConversations(db)).length, 0);
+  assert.equal((await conversations(db)).length, 0);
 
   const asked: string[] = [];
   await assert.rejects(startConversation(deps(db, api.create, { askConsent: async (scope) => (asked.push(scope), false) }), "Q"), ConsentRequiredError);
@@ -238,7 +229,7 @@ test("tool loop: parallel calls answered in one message, history replayed verbat
   assert.equal(disclosures.length, 2);
   assert.ok(disclosures.every((d) => d.dataClass === "aggregate" && d.messageId === stored[2].id && d.bytes > 0));
   assert.ok(disclosures.some((d) => d.summary === "Summary of daily_steps, 2026-10-19 to 2026-10-24"));
-  const [conv] = await listConversations(db);
+  const [conv] = await conversations(db);
   assert.equal(conv.title, "How many steps this week?");
 });
 
@@ -332,7 +323,7 @@ test("fallback and refusal are reported; a cut-off tool call is closed so the hi
   );
 });
 
-test("API errors become ChatApiError with safe messages, and continueConversation retries", async () => {
+test("API errors become ChatApiError with safe messages", async () => {
   const db = await consented();
   const rate = new Anthropic.RateLimitError(429, { type: "error" }, "rate limited", new Headers());
   const auth = new Anthropic.AuthenticationError(401, { type: "error" }, "invalid x-api-key", new Headers());
@@ -343,29 +334,21 @@ test("API errors become ChatApiError with safe messages, and continueConversatio
   assert.equal(err.kind, "rate_limit");
   assert.equal(err.retryable, true);
 
-  const [conv] = await listConversations(db);
-  const resumed = await continueConversation(deps(db, api.create), conv.id);
-  assert.equal(resumed.text, "Back");
-  await assert.rejects(continueConversation(deps(db, api.create), conv.id), /Nothing to continue/);
-
+  const [conv] = await conversations(db);
+  await askClaude(deps(db, api.create), conv.id, "Q again");
   const e2 = await askClaude(deps(db, api.create), conv.id, "Q2").catch((e) => e);
   assert.equal(e2.kind, "auth");
   assert.equal(e2.retryable, false);
   assert.match(e2.message, /rejected the API key/);
 });
 
-test("conversations list newest first and soft-delete", async () => {
+test("conversations are kept newest first, titled from the question", async () => {
   const db = await consented();
   const a = await startConversation(deps(db, scripted(reply([text("a")], "end_turn")).create, { now: () => NOW }), "First");
   const b = await startConversation(deps(db, scripted(reply([text("b")], "end_turn")).create, { now: () => NOW + 1000 }), "Second ".repeat(20));
   assert.deepEqual(
-    (await listConversations(db)).map((c) => c.id),
+    (await conversations(db)).map((c) => c.id),
     [b.conversationId, a.conversationId],
   );
-  assert.equal((await listConversations(db))[0].title!.length, 60);
-  await deleteConversation(db, b.conversationId, NOW + 2000);
-  assert.deepEqual(
-    (await listConversations(db)).map((c) => c.id),
-    [a.conversationId],
-  );
+  assert.equal((await conversations(db))[0].title!.length, 60);
 });

@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** Where the sync server is: the same origin on the web (Vercel, or the dev server's proxy); typed on the phone. */
-export const DEFAULT_SERVER = (import.meta.env?.VITE_SYNC_URL as string | undefined)?.trim() ?? "";
+const DEFAULT_SERVER = (import.meta.env?.VITE_SYNC_URL as string | undefined)?.trim() ?? "";
 
 const thisDevice = (isNative: boolean) =>
   ({ name: isNative ? (platformName === "ios" ? "iPhone" : "Android phone") : browserName(), kind: isNative ? "phone" : "web" }) as const;

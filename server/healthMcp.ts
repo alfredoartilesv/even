@@ -121,7 +121,7 @@ const CONTEXT_TOOL: Tool = {
 };
 
 /** The tools, as Claude sees them: the in-app chat's tools with the same names, schemas and descriptions. */
-export const HEALTH_TOOLS: Tool[] = [
+const HEALTH_TOOLS: Tool[] = [
   CONTEXT_TOOL,
   ...CHAT_TOOLS.map((t) => ({
     name: t.definition.name,
@@ -237,7 +237,7 @@ async function callTool(db: SqlDriver, conn: Connector, name: string, input: unk
   }
 }
 
-export function healthMcpServer(sync: SyncStore, conn: Connector): Server {
+function healthMcpServer(sync: SyncStore, conn: Connector): Server {
   const server = new Server({ name: "even", version: "1.0.0" }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS });
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: HEALTH_TOOLS }));
   server.setRequestHandler(CallToolRequestSchema, async (req) => {

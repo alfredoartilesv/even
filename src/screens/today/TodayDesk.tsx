@@ -53,7 +53,7 @@ function Stat({ name, value, sub }: { name: string; value: string; sub?: string 
 
 // ---- Today A ----
 
-export interface DayDeskData {
+interface DayDeskData {
   d: Dashboard;
   usual: Dashboard | null;
   food: FoodEntry[];

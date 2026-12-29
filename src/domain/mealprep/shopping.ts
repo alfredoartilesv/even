@@ -31,9 +31,6 @@ const UNITS: Record<string, [base: string, factor: number]> = {
   liter: ["ml", 1000],
 };
 
-/** The units offered in pickers (shopping list, recipe ingredients), weight and volume first. Stored as written here. */
-export const UNIT_CHOICES = ["g", "kg", "ml", "l", "pcs", "pack", "can", "jar", "bottle", "bag", "bunch", "dozen", "tbsp", "tsp", "cup"] as const;
-
 /** Base unit and scaled quantity. Unknown units are trimmed and lower-cased. */
 export function normalizeUnit(quantity: number | null, unit: string | null): { quantity: number | null; unit: string | null } {
   const u = unit?.trim().toLowerCase() || null;
@@ -51,17 +48,6 @@ export function formatQuantity(quantity: number | null, unit: string | null): st
   if (unit === "g" && quantity >= 1000) return `${round(quantity / 1000)} kg`;
   if (unit === "ml" && quantity >= 1000) return `${round(quantity / 1000)} l`;
   return unit ? `${round(quantity)} ${unit}` : `${round(quantity)}`;
-}
-
-/** Plain text for the share sheet or the clipboard: open items only. */
-export function listAsText(items: ShoppingItem[]): string {
-  return items
-    .filter((i) => !i.checked)
-    .map((i) => {
-      const q = formatQuantity(i.quantity, i.unit);
-      return q ? `- ${i.name} (${q})` : `- ${i.name}`;
-    })
-    .join("\n");
 }
 
 export async function listShopping(db: SqlDriver): Promise<ShoppingItem[]> {
@@ -139,14 +125,4 @@ export async function setShoppingChecked(db: SqlDriver, id: string, checked: boo
 
 export async function removeShoppingItem(db: SqlDriver, id: string, nowMs: number = Date.now()): Promise<void> {
   await db.run("UPDATE shopping_list_items SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", [nowMs, nowMs, id]);
-}
-
-/** Remove the ticked items, or everything with all = true. */
-export async function clearShopping(db: SqlDriver, opts: { all?: boolean } = {}, nowMs: number = Date.now()): Promise<void> {
-  await db.run(`UPDATE shopping_list_items SET deleted_at = ?, updated_at = ? WHERE deleted_at IS NULL AND (? = 1 OR checked = 1)`, [
-    nowMs,
-    nowMs,
-    opts.all ? 1 : 0,
-  ]);
-  log.info(opts.all ? "shopping list emptied" : "ticked items cleared");
 }

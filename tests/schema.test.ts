@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { migrate } from "../src/db/migrate";
-import { dayValues, latestSampleDay } from "../src/domain/metrics/queries";
+import { dayValues } from "../src/domain/metrics/queries";
 import { sampleLocalDay, upsertSamples } from "../src/domain/metrics/samples";
 import type { SampleInput } from "../src/domain/sync/types";
 import { memoryDriver, migratedDb, realMigrations } from "./helpers";
@@ -76,7 +76,6 @@ test("daily_metric_values offers every aggregate, flags partial days, and dayVal
      VALUES ('garmin', 'body_weightInGrams', 'Weight', 'body', 'min', 1, ?)`,
     [NOW],
   );
-  assert.equal(await latestSampleDay(db), "2026-10-24");
   const values = await dayValues(db, "2026-10-24");
   assert.deepEqual(
     values.map((v) => [v.label, v.value, v.partial]),

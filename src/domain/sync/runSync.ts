@@ -9,7 +9,7 @@ import { localDay } from "../../core/tz";
 
 const log = createLogger("sync");
 
-export interface SyncOutcome {
+interface SyncOutcome {
   status: "ok" | "error";
   samplesWritten: number;
   warnings: string[];

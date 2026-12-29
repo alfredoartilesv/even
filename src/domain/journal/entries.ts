@@ -1,7 +1,7 @@
 // zod/mini: this module is on the Dashboard's start-up path.
 import { z } from "zod/mini";
 import { createLogger } from "../../core/log";
-import { addDays, tzOffsetMinutes } from "../../core/tz";
+import { tzOffsetMinutes } from "../../core/tz";
 import { uuidv7 } from "../../core/uuidv7";
 import type { SqlDriver } from "../../db/driver";
 import { deviceId } from "../../db/settings";
@@ -19,9 +19,9 @@ const log = createLogger("journal.entries");
 // ---- Measurements ----
 
 /** How a kind is entered: one number, a pair (blood pressure), or words (a supplement taken). */
-export type KindShape = "number" | "pair" | "text";
+type KindShape = "number" | "pair" | "text";
 
-export interface KindPreset {
+interface KindPreset {
   kind: string;
   label: string;
   shape: KindShape;
@@ -36,7 +36,7 @@ export interface KindPreset {
 }
 
 /** The kinds offered first. Any lower_snake_case kind works (the chat may add others). */
-export const KIND_PRESETS: KindPreset[] = [
+const KIND_PRESETS: KindPreset[] = [
   { kind: "weight", label: "Weight", shape: "number", unit: "kg", min: 20, max: 400 },
   { kind: "body_fat", label: "Body fat", shape: "number", unit: "%", min: 2, max: 75 },
   { kind: "waist", label: "Waist", shape: "number", unit: "cm", min: 30, max: 250 },
@@ -56,7 +56,7 @@ export function presetFor(kind: string): KindPreset {
 
 export const kindLabel = (kind: string) => PRESET.get(kind)?.label ?? (kind.charAt(0).toUpperCase() + kind.slice(1)).replace(/_/g, " ");
 
-export interface Measurement {
+interface Measurement {
   id: string;
   kind: string;
   day: string;
@@ -69,15 +69,7 @@ export interface Measurement {
   createdBy: CreatedBy;
 }
 
-/** "81.4 kg", "128/82 mmHg", "Vitamin D 2000 IU". */
-export function fmtMeasurement(m: Pick<Measurement, "value" | "value2" | "text" | "unit">): string {
-  const n = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 });
-  const num = m.value === null ? null : m.value2 !== null ? `${n(m.value)}/${n(m.value2)}` : n(m.value);
-  const unit = m.unit ? (m.unit === "%" ? "%" : ` ${m.unit}`) : "";
-  return [num && `${num}${unit}`, m.text].filter(Boolean).join(" · ") || "–";
-}
-
-export interface NewMeasurement {
+interface NewMeasurement {
   kind: string;
   value?: number | null;
   value2?: number | null;
@@ -164,40 +156,6 @@ export async function listMeasurements(db: SqlDriver, from: string, to: string, 
     [from, to, kind ?? null, kind ?? null],
   );
   return rows.map(toMeasurement);
-}
-
-export interface KindSummary {
-  kind: string;
-  count: number;
-  latest: Measurement;
-}
-
-/** Every kind logged, the most recently used first, with its latest entry. */
-export async function measurementKinds(db: SqlDriver): Promise<KindSummary[]> {
-  const rows = await db.all<MeasurementRow & { n: number }>(
-    `SELECT m.id, m.kind, m.local_day, m.measured_at_ms, m.value_num, m.value_num2, m.value_text, m.unit, m.notes, m.created_by,
-            (SELECT COUNT(*) FROM manual_measurements c WHERE c.kind = m.kind AND c.deleted_at IS NULL) AS n
-     FROM manual_measurements m
-     WHERE m.deleted_at IS NULL AND m.id = (SELECT l.id FROM manual_measurements l WHERE l.kind = m.kind AND l.deleted_at IS NULL
-                                             ORDER BY l.measured_at_ms DESC, l.id DESC LIMIT 1)
-     ORDER BY m.measured_at_ms DESC`,
-  );
-  return rows.map((r) => ({ kind: r.kind, count: r.n, latest: toMeasurement(r) }));
-}
-
-/** One point per day (the day's last entry) for a numeric kind, from..to inclusive, nulls where nothing was logged. */
-export async function measurementSeries(
-  db: SqlDriver,
-  kind: string,
-  from: string,
-  to: string,
-): Promise<{ days: string[]; values: (number | null)[]; values2: (number | null)[] }> {
-  const rows = (await listMeasurements(db, from, to, kind)).filter((m) => m.value !== null);
-  const last = new Map<string, Measurement>();
-  for (const m of rows) if (!last.has(m.day)) last.set(m.day, m); // rows are newest first
-  const days: string[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-  return { days, values: days.map((d) => last.get(d)?.value ?? null), values2: days.map((d) => last.get(d)?.value2 ?? null) };
 }
 
 export async function deleteMeasurement(db: SqlDriver, id: string, nowMs: number = Date.now()): Promise<void> {

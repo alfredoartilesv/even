@@ -16,7 +16,7 @@ export const connectorKeys = z.object({ mac: raw32, enc: raw32, timeZone: z.stri
 export type ConnectorKeys = z.infer<typeof connectorKeys>;
 
 /** What a sealed copy is for: it opens only as that kind of secret. */
-export type KeyHolder = "code" | "access" | "refresh";
+type KeyHolder = "code" | "access" | "refresh";
 
 async function holderKey(secret: string, serverSecret: string, holder: KeyHolder): Promise<CryptoKey> {
   const enc = new TextEncoder();

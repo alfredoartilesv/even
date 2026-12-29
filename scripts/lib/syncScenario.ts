@@ -31,7 +31,7 @@ export interface Server {
 }
 
 /** Where the device keeps its database (in memory unless a file is given) and what it calls today. */
-export interface DeviceOpts {
+interface DeviceOpts {
   dbPath?: string;
   today?: () => string;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { burnedLine, clockOf, intradayEnergy } from "../src/domain/dashboard/intraday";
+import { burnedLine, intradayEnergy } from "../src/domain/dashboard/intraday";
 import { localDayStart } from "../src/core/tz";
 
 const TZ = "UTC";
@@ -37,8 +37,6 @@ test("today ends at now, burned reaching the watch's total so far there; no watc
   assert.equal(intradayEnergy("2026-11-13", TZ, [], null, now)[3].burned, null);
   const early = intradayEnergy("2026-11-13", TZ, [], 1000, at(20, 7)).map((p) => p.minute);
   assert.deepEqual(early.slice(-2), [19 * 60, 20 * 60 + 7], "a now 7 minutes past the hour takes that hour's place");
-  assert.equal(clockOf(930), "15:30");
-  assert.equal(clockOf(1440), "00:00");
 });
 
 test("a past day's burned line ends at midnight on the day's final total, even when its last sync was in the evening", () => {

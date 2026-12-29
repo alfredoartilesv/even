@@ -4,7 +4,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { listAgentActions, undoAgentAction, type ActionProposal } from "../src/domain/chat/actions";
 import { recordConsent } from "../src/domain/chat/consent";
 import { CHAT_MODEL, ConsentRequiredError, startConversation, type ChatDeps, type ClaudeCreate } from "../src/domain/chat/engine";
-import { attachmentFromPhoto, MAX_IMAGES_PER_MESSAGE, toAttachment, validateAttachments } from "../src/domain/chat/images";
+import { MAX_IMAGES_PER_MESSAGE, toAttachment, validateAttachments } from "../src/domain/chat/images";
 import { listDisclosures, loadMessages } from "../src/domain/chat/store";
 import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
 import { capacitorDriver } from "../src/platform/sqlite";
@@ -294,7 +294,7 @@ test("save a favourite with the chat photo, then log it scaled; undo removes it"
   const db = await setup();
   const meal = { name: "Poke bowl", meal: "lunch", calories: 620, protein_g: 35, carbs_g: 70, fat_g: 20, notes: null, use_chat_photo: true };
   const res = await startConversation(deps(db, oneRound(call("a", "save_meal", meal)).create, { confirmAction: yes }), "Save this", {
-    images: [attachmentFromPhoto({ mime: "image/jpeg", dataB64: IMG })],
+    images: [{ mediaType: "image/jpeg", data: IMG }],
   });
   const [saved] = await listSavedMeals(db);
   assert.equal(saved.name, "Poke bowl");
@@ -436,7 +436,6 @@ test("energy_needs calculates from the owner's numbers without reading the datab
 
 test("attachments: data URLs and app photos accepted, wrong types, bad base64 and too many photos refused", () => {
   assert.deepEqual(toAttachment(`data:image/jpeg;base64,${IMG}`), { mediaType: "image/jpeg", data: IMG });
-  assert.deepEqual(attachmentFromPhoto({ mime: "image/webp", dataB64: IMG }), { mediaType: "image/webp", data: IMG });
   assert.throws(() => toAttachment(IMG, "image/heic"), /JPEG, PNG, WebP or GIF/);
   assert.throws(() => toAttachment("not base64!!", "image/png"), /not valid base64/);
   assert.throws(() => toAttachment("A".repeat(7_000_000), "image/png"), /larger than 5 MB/);

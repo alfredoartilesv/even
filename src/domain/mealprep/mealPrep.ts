@@ -19,7 +19,7 @@ export interface Ingredient {
   unit: string | null;
 }
 
-export interface MealPrepInput {
+interface MealPrepInput {
   /** Omit to create. */
   id?: string;
   name: string;
@@ -166,7 +166,7 @@ export async function deleteMealPrep(db: SqlDriver, id: string, nowMs: number = 
 }
 
 /** A recipe's own fields in their stored, snake_case names: a meal_preps row, or the chat tool's input. */
-export type PrepColumns = Omit<PrepRow, "id">;
+type PrepColumns = Omit<PrepRow, "id">;
 
 /** Those fields in the app's names (MealPrepInput without id, tags and ingredients). */
 export function prepFromColumns(p: PrepColumns) {
@@ -242,16 +242,7 @@ export async function listMealPreps(db: SqlDriver, tag?: string | null): Promise
   }));
 }
 
-/** Every tag in use on a live recipe, with how many recipes carry it. */
-export async function listTags(db: SqlDriver): Promise<{ tag: string; recipes: number }[]> {
-  return db.all(
-    `SELECT t.tag, COUNT(*) AS recipes FROM meal_prep_tags t
-     JOIN meal_preps p ON p.id = t.meal_prep_id AND p.deleted_at IS NULL
-     WHERE t.deleted_at IS NULL GROUP BY t.tag ORDER BY t.tag`,
-  );
-}
-
-export interface LogBatchInput {
+interface LogBatchInput {
   mealPrepId: string;
   /** Defaults to the recipe's portions. */
   portions?: number;
@@ -390,7 +381,7 @@ export async function loadStock(db: SqlDriver, opts: { tag?: string | null; batc
   });
 }
 
-export interface MoveInput {
+interface MoveInput {
   batchId: string;
   kind: MoveKind;
   /** Only needed for discard; freeze, eat come from the fridge and thaw from the freezer. */
@@ -496,19 +487,6 @@ export async function undoMove(db: SqlDriver, moveId: string, nowMs: number = Da
     }
   });
   log.info("move undone", { id: moveId, foodEntry: row.food_entry_id });
-}
-
-/** Prep portions eaten on a local day, optionally only recipes with a tag. */
-export async function portionsEatenOn(db: SqlDriver, day: string, tag?: string | null): Promise<number> {
-  const t = tag ? normalizeTag(tag) : null;
-  const [r] = await db.all<{ n: number | null }>(
-    `SELECT SUM(m.portions) AS n FROM meal_prep_moves m
-     JOIN meal_prep_batches b ON b.id = m.batch_id AND b.deleted_at IS NULL
-     WHERE m.deleted_at IS NULL AND m.kind = 'eat' AND m.local_day = ?
-       AND (? IS NULL OR EXISTS (SELECT 1 FROM meal_prep_tags t WHERE t.meal_prep_id = b.meal_prep_id AND t.tag = ? AND t.deleted_at IS NULL))`,
-    [day, t, t],
-  );
-  return r?.n ?? 0;
 }
 
 /**

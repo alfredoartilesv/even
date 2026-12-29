@@ -18,13 +18,10 @@ type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam;
 type ToolResultBlockParam = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 type ToolUseBlock = Anthropic.Beta.Messages.BetaToolUseBlock;
 
-/**
- * Claude Haiku 5.5: about 40x cheaper than Opus 5.5 per token ($0.10 / $0.50 per MTok up to 100K
- * prompt tokens), and strong at tool use, which is most of what this chat does. The context
- * snapshot (context.ts) saves the extra lookup rounds a small model would otherwise make.
- */
-export const CHAT_MODEL = "claude-haiku-5-5";
-export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+import { CHAT_MODEL } from "./model";
+
+export { CHAT_MODEL };
+type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 /**
  * medium, Haiku 5.5's own default, set explicitly so an upstream change does not move cost
  * silently. low skips lookups and checks in long tool loops (meal prep plans, logging after
@@ -60,7 +57,7 @@ export interface ChatDeps {
   maxToolRounds?: number;
 }
 
-export interface ToolCallReport {
+interface ToolCallReport {
   name: string;
   dataClass: DataClass | null;
   /** false when consent was missing; nothing was sent. */
@@ -68,7 +65,7 @@ export interface ToolCallReport {
   error?: string;
 }
 
-export interface ActionReport {
+interface ActionReport {
   /** agent_actions id: pass to undoAgentAction. */
   id: string;
   tool: string;
@@ -77,7 +74,7 @@ export interface ActionReport {
   error?: string;
 }
 
-export interface ChatTurnResult {
+interface ChatTurnResult {
   conversationId: string;
   /**
    * ok: answered. refusal: declined even after the fallback model. max_tokens: answer cut off.
@@ -95,7 +92,7 @@ export interface ChatTurnResult {
   usage: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; requests: number };
 }
 
-export interface AskOptions {
+interface AskOptions {
   /** Photos to send with the question (needs the claude.photos consent). */
   images?: ImageAttachment[];
   /** PDFs and text files to send with the question (needs the claude.files consent). */
@@ -116,7 +113,7 @@ export class ConsentRequiredError extends Error {
   }
 }
 
-export type ChatErrorKind = "auth" | "billing" | "rate_limit" | "overloaded" | "network" | "bad_request" | "server" | "unknown";
+type ChatErrorKind = "auth" | "billing" | "rate_limit" | "overloaded" | "network" | "bad_request" | "server" | "unknown";
 
 /** A failed API call, with a message safe to show. The conversation stays valid: retry with continueConversation(). */
 export class ChatApiError extends Error {
@@ -247,17 +244,6 @@ export async function askClaude(deps: ChatDeps, conversationId: string, text: st
       bytes,
     });
   }
-  return runLoop(deps, conversationId);
-}
-
-/**
- * Resume after a ChatApiError: the stored history already ends with the owner's question
- * (or tool results), so this only re-runs the loop.
- */
-export async function continueConversation(deps: ChatDeps, conversationId: string): Promise<ChatTurnResult> {
-  await requireConsents(deps, {});
-  const history = await loadMessages(deps.db, conversationId);
-  if (history.at(-1)?.role !== "user") throw new Error("Nothing to continue: the last message is already an answer");
   return runLoop(deps, conversationId);
 }
 

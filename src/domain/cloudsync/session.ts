@@ -43,7 +43,7 @@ export interface SyncSession {
   identityPrivate: JsonWebKey;
 }
 
-export const SESSION_KEY = "cloudsync.session";
+const SESSION_KEY = "cloudsync.session";
 
 export async function loadSession(store: SecretStore): Promise<SyncSession | null> {
   const raw = await store.get(SESSION_KEY);
@@ -59,7 +59,7 @@ const saveSession = (store: SecretStore, s: SyncSession) => store.set(SESSION_KE
 
 export const sessionApi = (s: SyncSession, fetchFn?: typeof fetch): SyncApi => syncApi(s.serverUrl, fetchFn, s.token);
 
-export class ConnectError extends Error {
+class ConnectError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ConnectError";
@@ -88,7 +88,7 @@ async function joinedSession(
   };
 }
 
-export interface NewAccount {
+interface NewAccount {
   inviteCode: string;
   email: string;
   displayName: string;
@@ -199,7 +199,7 @@ export async function startPairing(
  * What a pairing QR code holds: the code behind a prefix, so a scan of some other QR (a menu, a
  * Wi-Fi code) is told apart from a pairing code instead of being sent to the server.
  */
-export const PAIRING_QR_PREFIX = "even-pair:";
+const PAIRING_QR_PREFIX = "even-pair:";
 export const pairingQrText = (code: string) => `${PAIRING_QR_PREFIX}${code}`;
 
 /** The pairing id and key fingerprint from a typed code or a scanned QR, or null when it is neither. */

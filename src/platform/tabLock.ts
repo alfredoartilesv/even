@@ -4,13 +4,13 @@
  * instead of closing it, and a frozen tab keeps its lock, so the owner can be a tab nobody sees:
  * the tab in front can take the lock over ("Use Even here"), and the old one stops.
  */
-export const TAB_LOCK = "even-db";
+const TAB_LOCK = "even-db";
 /** sessionStorage flag (this tab only, no data): the reload after "Use Even here" takes the lock. */
 const TAKE_OVER_KEY = "even.db.takeOver";
 
 type Locks = Pick<LockManager, "request">;
 
-export interface TabLock {
+interface TabLock {
   /** False when another tab owns the database. */
   held: boolean;
 }

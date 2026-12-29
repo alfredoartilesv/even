@@ -24,7 +24,7 @@ interface Options {
   retryMs?: number;
 }
 
-export interface PersistedLogs {
+interface PersistedLogs {
   stop: () => void;
   /** Writes what is waiting now; resolves when written, or when a transaction or error makes it wait. */
   flush: () => Promise<void>;

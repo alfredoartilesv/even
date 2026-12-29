@@ -1,20 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type Anthropic from "@anthropic-ai/sdk";
-import { toBubble } from "../src/domain/chat/bubbles";
 import { recordConsent, type ConsentScope } from "../src/domain/chat/consent";
 import { CONTEXT_TOOLS, contextSnapshot } from "../src/domain/chat/context";
-import { dictationError, dictationLanguage, withDictation } from "../src/domain/chat/dictation";
-import {
-  askClaude,
-  CHAT_MODEL,
-  ChatApiError,
-  ConsentRequiredError,
-  DEFAULT_EFFORT,
-  startConversation,
-  type ChatDeps,
-  type ClaudeCreate,
-} from "../src/domain/chat/engine";
+import { askClaude, CHAT_MODEL, ConsentRequiredError, DEFAULT_EFFORT, startConversation, type ChatDeps, type ClaudeCreate } from "../src/domain/chat/engine";
 import { cleanFileName, fileKind, MAX_FILES_PER_MESSAGE, MAX_TEXT_CHARS, toFileAttachment, validateFiles, type FileAttachment } from "../src/domain/chat/files";
 import { listDisclosures, loadMessages } from "../src/domain/chat/store";
 import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
@@ -25,8 +14,7 @@ import { upsertSamples } from "../src/domain/metrics/samples";
 import type { SampleInput } from "../src/domain/sync/types";
 import { listMeasurements } from "../src/domain/journal/entries";
 import { migratedDb } from "./helpers";
-import { addCameraPermission, addRecognitionQuery } from "../scripts/android-manifest.mjs";
-import { MICROPHONE_USAGE, patchInfoPlist, SPEECH_USAGE } from "../scripts/ios-project.mjs";
+import { addCameraPermission } from "../scripts/android-manifest.mjs";
 
 type BetaMessage = Anthropic.Beta.Messages.BetaMessage;
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
@@ -215,20 +203,6 @@ test("a PDF goes as a document block before the question, needs its own consent,
   assert.ok(!row.payload_json.includes(PDF));
 });
 
-test("a CSV goes as a plain-text document, and a file alone (no question) starts a chat named after it", async () => {
-  const db = await phone(["claude.aggregates", "claude.files"]);
-  const csv: FileAttachment = { kind: "text", name: "glucose.csv", mediaType: "text/plain", data: "\uFEFFday,mg/dL\n2026-10-27,96\n" };
-  const api = scripted(reply([text("One reading, 96 mg/dL.")], "end_turn"));
-  const res = await startConversation(deps(db, api.create), "", { files: [csv] });
-  const [doc] = firstContent(api.calls[0]);
-  assert.deepEqual(doc, { type: "document", title: "glucose.csv", source: { type: "text", media_type: "text/plain", data: "day,mg/dL\n2026-10-27,96\n" } });
-  const [conv] = await db.all<{ title: string }>("SELECT title FROM chat_conversations WHERE id = ?", [res.conversationId]);
-  assert.equal(conv.title, "glucose.csv");
-  const stored = await loadMessages(db, res.conversationId);
-  assert.deepEqual(toBubble(stored[0])?.files, ["glucose.csv"]);
-  assert.deepEqual(toBubble(stored[0])?.texts, [], "the app's own lines stay hidden");
-});
-
 test("files are checked before anything is stored: not a PDF, too long, too many, odd names", async () => {
   assert.throws(() => toFileAttachment({ ...pdf(), data: Buffer.from("hello").toString("base64") }), /is not a PDF/);
   assert.throws(() => toFileAttachment({ ...pdf(), data: "not base64!" }), /not valid base64/);
@@ -396,55 +370,9 @@ test("a refusal comes back as status refusal (Haiku has no fallback model to ret
   assert.deepEqual(res.refusal, { category: "bio", explanation: "declined" });
 });
 
-test("a dictated question with a misheard word is sent as typed; a failed request keeps the question for Try again", async () => {
-  const db = await phone();
-  const api = scripted(new ChatApiError("network", "Could not reach Claude.", true));
-  const question = withDictation("", "cuantas calorías comí oi");
-  const err = await startConversation(deps(db, api.create), question).catch((e) => e);
-  assert.ok(err instanceof ChatApiError && err.conversationId);
-  const [q] = (api.calls[0].messages[0].content as Block[]).filter((b) => b.type === "text");
-  assert.deepEqual(q, { type: "text", text: "Cuantas calorías comí oi" });
-  assert.equal((await loadMessages(db, err.conversationId!)).length, 1);
-});
-
 // ---- Dictation ----
 
-test("dictation follows what was typed and replaces its own running text", () => {
-  assert.equal(withDictation("", "hola"), "Hola");
-  assert.equal(withDictation("Log ", "two eggs"), "Log two eggs");
-  assert.equal(withDictation("Log", "  two   eggs "), "Log two eggs");
-  assert.equal(withDictation("Typed", ""), "Typed", "nothing heard leaves the box as it was");
-  // Each update is the whole text so far: applying them in turn never duplicates words.
-  let box = "";
-  for (const heard of ["how", "how did", "how did I sleep"]) box = withDictation("", heard);
-  assert.equal(box, "How did I sleep");
-});
-
-test("dictation language comes from the phone, with a safe default; errors worth showing are explained", () => {
-  assert.equal(dictationLanguage("es-ES"), "es-ES");
-  assert.equal(dictationLanguage("en"), "en");
-  assert.equal(dictationLanguage(undefined), "en-US");
-  assert.equal(dictationLanguage("<script>"), "en-US");
-  assert.match(dictationError("permission")!, /microphone/);
-  assert.match(dictationError("not-allowed")!, /microphone/);
-  assert.match(dictationError("9")!, /microphone/);
-  assert.equal(dictationError("7"), null, "nothing heard is not an error");
-  assert.equal(dictationError("no-speech"), null);
-  assert.equal(dictationError(undefined), null);
-  assert.match(dictationError("network")!, /connection/);
-  assert.match(dictationError("12")!, /Try again/, "an unknown code is not mistaken for a known one");
-});
-
 // ---- Native setup for dictation ----
-
-test("Android: the speech service is declared visible once, so the recognizer is found on Android 11+", () => {
-  const generated = `<?xml version="1.0" encoding="utf-8"?>\n<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="Even" />\n</manifest>\n`;
-  const once = addRecognitionQuery(generated);
-  assert.match(once, /<queries>\s*<intent>\s*<action android:name="android\.speech\.RecognitionService" \/>/);
-  assert.ok(once.indexOf("<queries>") < once.indexOf("</manifest>"));
-  assert.equal(addRecognitionQuery(once), once, "idempotent");
-  assert.throws(() => addRecognitionQuery("<manifest>"), /no <\/manifest>/);
-});
 
 test("Android: the camera is declared once for the pairing scanner, and optional so devices without one still install", () => {
   const generated = `<?xml version="1.0" encoding="utf-8"?>
@@ -457,16 +385,6 @@ test("Android: the camera is declared once for the pairing scanner, and optional
   assert.match(once, /<uses-feature android:name="android\.hardware\.camera" android:required="false" \/>/);
   assert.equal(addCameraPermission(once), once, "idempotent");
   assert.throws(() => addCameraPermission("<manifest>"), /no <\/manifest>/);
-});
-
-test("iOS: the microphone and speech recognition texts are in Info.plist, once", () => {
-  const plist = `<plist><dict>\n\t<key>CFBundleDisplayName</key>\n\t<string>x</string>\n</dict></plist>`;
-  const once = patchInfoPlist(plist, "Even");
-  assert.match(once, /<key>NSMicrophoneUsageDescription<\/key>\s*<string>[^<]*not kept or sent to Claude/);
-  assert.match(once, /<key>NSSpeechRecognitionUsageDescription<\/key>/);
-  assert.match(once, /<key>NSCameraUsageDescription<\/key>\s*<string>[^<]*pairing QR/);
-  assert.equal(patchInfoPlist(once, "Even"), once);
-  assert.ok(MICROPHONE_USAGE.length > 20 && SPEECH_USAGE.length > 20);
 });
 
 test("a chat from before 0.3.0 with an Opus fallback block is replayed unchanged, under the beta that knows the block", async () => {

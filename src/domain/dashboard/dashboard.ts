@@ -22,10 +22,10 @@ export type Span = "day" | "week" | "month";
  * chart stood empty. "last7" stays as the name the day view's charts use. A month is the 30 days
  * up to the anchor for the same reason (the owner's choice, 14 Nov 2026).
  */
-export type LoadSpan = Span | "last7";
+type LoadSpan = Span | "last7";
 
 /** Synced daily metrics the dashboard reads (the Garmin sync and the Garmin export import use the same names). */
-export const DASH_METRICS = {
+const DASH_METRICS = {
   steps: "daily_steps",
   /** Everything burned: resting (BMR) plus active. */
   burned: "daily_totalKilocalories",
@@ -37,7 +37,7 @@ export const DASH_METRICS = {
  * them. HRV is Garmin's overnight average, else Apple's SDNN; intensity minutes count vigorous
  * twice, as Garmin does.
  */
-export const BODY_METRICS = {
+const BODY_METRICS = {
   restingHr: "daily_restingHeartRateInBeatsPerMinute",
   sleep: "sleep_durationInSeconds",
   sleepScore: "sleep_overallSleepScore",
@@ -51,15 +51,15 @@ export const BODY_METRICS = {
   distance: "daily_distanceInMeters",
 } as const;
 
-export type BodyKey = "restingHr" | "sleep" | "sleepScore" | "hrv" | "bodyBatteryHigh" | "bodyBatteryLow" | "stress" | "intensityMin" | "distance";
+type BodyKey = "restingHr" | "sleep" | "sleepScore" | "hrv" | "bodyBatteryHigh" | "bodyBatteryLow" | "stress" | "intensityMin" | "distance";
 
 /** A body number over the span (total and daily average), and one value a day for its trend line. */
-export interface BodyFigure extends Figure {
+interface BodyFigure extends Figure {
   trend: (number | null)[];
 }
 
 /** Days of trend a single day shows: the two weeks up to it. */
-export const DAY_TREND_DAYS = 14;
+const DAY_TREND_DAYS = 14;
 
 export interface DashDay {
   day: string;
@@ -78,7 +78,7 @@ export interface DashDay {
   workoutS: number;
 }
 
-export interface Figure {
+interface Figure {
   total: number | null;
   /** Total over days with data. */
   avg: number | null;
@@ -128,20 +128,6 @@ const SPAN_DAYS = { week: 7, last7: 7, month: 30 } as const;
 export function spanRange(span: LoadSpan, anchor: string): { from: string; to: string } {
   if (span === "day") return { from: anchor, to: anchor };
   return { from: addDays(anchor, 1 - SPAN_DAYS[span]), to: anchor };
-}
-
-/**
- * The day to pin the Dashboard to, or null when that day's span is the current one: null follows
- * today, so the screen moves on by itself after midnight; a past span stays where the owner put it.
- */
-export function pinnedAnchor(span: Span, day: string, today: string): string | null {
-  const r = spanRange(span, day);
-  return r.from <= today && today <= r.to ? null : day;
-}
-
-/** The anchor of the previous (-1) or next (+1) span. */
-export function shiftSpan(span: Span, anchor: string, dir: 1 | -1): string {
-  return addDays(anchor, (span === "day" ? 1 : SPAN_DAYS[span]) * dir);
 }
 
 /** Total and per-day average of the non-null values. */

@@ -58,7 +58,7 @@ export async function idbReset(): Promise<void> {
 }
 
 /** The key everything here is sealed with: made once per browser profile, never extractable. */
-export async function deviceKey(): Promise<CryptoKey> {
+async function deviceKey(): Promise<CryptoKey> {
   const existing = await idbGet<CryptoKey>("device-key");
   if (existing) return existing;
   const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);

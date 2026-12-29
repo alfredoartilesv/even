@@ -24,8 +24,8 @@ export class AuthError extends Error {
 const DAY = 86_400_000;
 export const SUSPENDED = "This account is suspended. Ask the person who invited you.";
 export const INVITE_DAYS = 14;
-export const PAIRING_MS = 5 * 60_000;
-export const RECOVERY_ITERATIONS = 600_000;
+const PAIRING_MS = 5 * 60_000;
+const RECOVERY_ITERATIONS = 600_000;
 
 /** Codes people type: no 0/O or 1/I/L. */
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";

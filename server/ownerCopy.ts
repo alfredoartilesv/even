@@ -17,7 +17,7 @@ import type { PlainRow } from "../src/domain/cloudsync/seal.js";
 const PAGE = 5_000;
 
 /** seal.ts open(), synchronous: base64(iv || ciphertext || tag), the table and key as additional data. */
-export function openSync(enc: Buffer, tbl: string, key: string, blob: string): PlainRow {
+function openSync(enc: Buffer, tbl: string, key: string, blob: string): PlainRow {
   const b = Buffer.from(blob, "base64");
   const d = createDecipheriv("aes-256-gcm", enc, b.subarray(0, 12));
   d.setAAD(Buffer.from(`${tbl}:${key}`));

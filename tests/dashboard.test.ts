@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { logDrink } from "../src/domain/alcohol/alcohol";
-import { DEFAULT_PINS, loadPins, PINS_KEY, savePins } from "../src/domain/dashboard/pins";
-import { setSetting } from "../src/db/settings";
-import { figure, loadDashboard, pinnedAnchor, shiftSpan, spanRange } from "../src/domain/dashboard/dashboard";
+import { figure, loadDashboard, spanRange } from "../src/domain/dashboard/dashboard";
 import { newestOnly } from "../src/core/newest";
 import { logFood, setCalorieGoal } from "../src/domain/food/food";
 import { insertGoal } from "../src/domain/journal/journal";
@@ -33,11 +31,6 @@ test("dashboard spans: the seven days up to a day, calendar months, and moving b
   assert.deepEqual(spanRange("month", "2026-11-14"), { from: "2026-10-16", to: "2026-11-14" });
   assert.deepEqual(spanRange("month", "2028-03-01"), { from: "2028-02-01", to: "2028-03-01" }, "a leap February counts 29 days");
   assert.deepEqual(spanRange("month", "2026-03-01"), { from: "2026-01-31", to: "2026-03-01" });
-  assert.equal(shiftSpan("day", "2026-10-01", -1), "2026-09-30");
-  assert.equal(shiftSpan("week", "2026-10-22", 1), "2026-10-29");
-  assert.equal(shiftSpan("week", "2026-10-22", -1), "2026-10-15");
-  assert.equal(shiftSpan("month", "2026-11-14", -1), "2026-10-15");
-  assert.equal(shiftSpan("month", "2026-10-15", 1), "2026-11-14");
 });
 
 test("dashboard figures: total, and the average over days with data only", () => {
@@ -165,16 +158,6 @@ test("dashboard: steps, burned, eaten with drinks, balance, per day and for the 
   assert.deepEqual(day.activityTrend.burned.slice(-2), [2500, 2700]);
 });
 
-test("the current period follows today (the app can stay open overnight); a past one stays pinned", () => {
-  const today = "2026-10-27"; // a Tuesday
-  assert.equal(pinnedAnchor("day", today, today), null);
-  assert.equal(pinnedAnchor("day", "2026-10-26", today), "2026-10-26");
-  assert.equal(pinnedAnchor("week", today, today), null, "the seven days up to today follow today");
-  assert.equal(pinnedAnchor("week", "2026-10-26", today), "2026-10-26", "the seven days up to yesterday stay put");
-  assert.equal(pinnedAnchor("month", today, today), null, "the 30 days up to today follow today");
-  assert.equal(pinnedAnchor("month", "2026-10-26", today), "2026-10-26", "the 30 days up to yesterday stay put");
-});
-
 test("overlapping loads: only the newest answer is applied, whatever order they finish in", async () => {
   const begin = newestOnly();
   const shown: string[] = [];
@@ -217,23 +200,4 @@ test("the last 7 days end on the anchor, so a Monday still shows a full week", (
   // 9 Nov 2026 is a Monday: its calendar week is that day alone so far.
   assert.deepEqual(spanRange("last7", "2026-11-09"), { from: "2026-11-03", to: "2026-11-09" });
   assert.deepEqual(spanRange("week", "2026-11-09"), { from: "2026-11-03", to: "2026-11-09" });
-});
-
-test("pinned charts keep the order they were pinned in", async () => {
-  const { db } = await migratedDb();
-  assert.deepEqual(await loadPins(db), DEFAULT_PINS);
-  await savePins(db, ["sleep", "calories", "heart"]);
-  assert.deepEqual(await loadPins(db), ["sleep", "calories", "heart"]);
-  // Unpinning one keeps the others where they were; pinning again puts it last.
-  await savePins(db, ["sleep", "heart", "calories"]);
-  assert.deepEqual(await loadPins(db), ["sleep", "heart", "calories"]);
-});
-
-test("pinned charts saved before eaten vs burned was a chart get it pinned once, last", async () => {
-  const { db } = await migratedDb();
-  await setSetting(db, PINS_KEY, "sleep,calories");
-  assert.deepEqual(await loadPins(db), ["sleep", "calories", "intraday"]);
-  // Unpinned afterwards, it stays unpinned.
-  await savePins(db, ["sleep", "calories"]);
-  assert.deepEqual(await loadPins(db), ["sleep", "calories"]);
 });

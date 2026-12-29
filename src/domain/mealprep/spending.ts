@@ -23,7 +23,7 @@ export interface Trip {
   createdBy: "user" | "assistant";
 }
 
-export interface NewTrip {
+interface NewTrip {
   shop: string;
   amount: number | null;
   /** Local day it was paid; today by default. */
@@ -120,7 +120,7 @@ export async function knownShops(db: SqlDriver, limit = 8): Promise<string[]> {
   return rows.map((r) => r.shop);
 }
 
-export interface ShopTotal {
+interface ShopTotal {
   shop: string;
   total: number;
   trips: number;
@@ -153,8 +153,6 @@ export async function spending(db: SqlDriver, from: string, to: string): Promise
 
 // ---- Months ("2026-10") ----
 
-export const monthOf = (day: string) => day.slice(0, 7);
-
 export function addMonths(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);
   const i = y * 12 + (m - 1) + n;
@@ -166,16 +164,4 @@ export function monthRange(month: string): { from: string; to: string } {
   const [y, m] = month.split("-").map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
-}
-
-/** Total paid per month, oldest first, for the n months ending with the given one. */
-export async function monthlySpending(db: SqlDriver, lastMonth: string, n: number): Promise<{ month: string; total: number }[]> {
-  const first = addMonths(lastMonth, -(n - 1));
-  const rows = await db.all<{ month: string; total: number }>(
-    `SELECT substr(local_day, 1, 7) AS month, SUM(amount) AS total FROM shopping_trips
-     WHERE deleted_at IS NULL AND local_day BETWEEN ? AND ? GROUP BY month`,
-    [monthRange(first).from, monthRange(lastMonth).to],
-  );
-  const by = new Map(rows.map((r) => [r.month, Math.round(r.total * 100) / 100]));
-  return Array.from({ length: n }, (_, i) => addMonths(first, i)).map((month) => ({ month, total: by.get(month) ?? 0 }));
 }

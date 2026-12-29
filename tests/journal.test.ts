@@ -6,13 +6,10 @@ import {
   addMeasurement,
   deleteDayNote,
   deleteMeasurement,
-  fmtMeasurement,
   getDayNote,
   kindLabel,
   listDayNotes,
   listMeasurements,
-  measurementKinds,
-  measurementSeries,
   presetFor,
   restoreMeasurement,
   saveDayNote,
@@ -68,29 +65,6 @@ test("measurements: saved in the owner's zone with the kind's unit; listed, summ
   const supp = all.find((m) => m.kind === "supplement")!;
   assert.deepEqual([supp.value, supp.text, supp.unit], [null, "Vitamin D 2000 IU", null], "a text kind keeps no number");
   assert.equal(all.find((m) => m.id === late)!.day, "2026-10-25");
-
-  assert.equal(fmtMeasurement(w), "81.6 kg");
-  assert.equal(fmtMeasurement(all.find((m) => m.kind === "blood_pressure")!), "128/82 mmHg");
-  assert.equal(fmtMeasurement(supp), "Vitamin D 2000 IU");
-  assert.equal(fmtMeasurement({ value: 18.5, value2: null, text: null, unit: "%" }), "18.5%");
-
-  const kinds = await measurementKinds(db);
-  assert.deepEqual(
-    kinds.map((k) => [k.kind, k.count, k.latest.value ?? k.latest.text]),
-    [
-      ["weight", 3, 81.6],
-      ["supplement", 1, "Vitamin D 2000 IU"],
-      ["glucose", 1, 5.4],
-      ["blood_pressure", 1, 128],
-    ],
-    "most recently used first, with the latest entry",
-  );
-
-  const s = await measurementSeries(db, "weight", "2026-10-23", TODAY);
-  assert.deepEqual(s.days, ["2026-10-23", "2026-10-24", "2026-10-25", "2026-10-26"]);
-  assert.deepEqual(s.values, [null, 82.4, null, 81.6], "the day's last entry, gaps as null");
-  const bp = await measurementSeries(db, "blood_pressure", "2026-10-25", "2026-10-25");
-  assert.deepEqual([bp.values, bp.values2], [[128], [82]]);
 
   // A weight logged here is the one the alcohol screen and the profile use.
   assert.deepEqual(await latestWeight(db, TODAY), { kg: 81.6, day: TODAY, source: "manual" });

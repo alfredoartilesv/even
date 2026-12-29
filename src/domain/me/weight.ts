@@ -7,8 +7,6 @@ import type { SqlDriver } from "../../db/driver.js";
  * sync, which writes the synced row again. Everything that reads weight goes through here.
  */
 
-export const WEIGHT_METRICS = ["body_weightInGrams", "weight", "body_weight"] as const;
-
 export interface WeighIn {
   /** "m:" and the measurement id, or "s:" and the synced sample key as JSON. */
   key: string;

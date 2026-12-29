@@ -4,7 +4,7 @@ import type { LogRecord } from "../../core/log";
  * The filter chips on the Debug logs page (handoff 0.7, Logs): what part of the app wrote a
  * record, from its scope, and whether it needs attention. Pure.
  */
-export type LogKind = "sync" | "coach" | "data" | "app";
+type LogKind = "sync" | "coach" | "data" | "app";
 export type LogFilter = "all" | LogKind | "problems";
 
 export const LOG_KIND_LABEL: Record<LogKind, string> = { sync: "Sync", coach: "Coach", data: "Data", app: "App" };

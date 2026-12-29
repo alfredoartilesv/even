@@ -6,7 +6,7 @@ import { getSetting, setSetting } from "../../db/settings";
  * (Debug logs) offline, when the logs matter most. Only a hint for this install's own menu: the
  * server checks the role on every /v1/admin request, and nothing here opens anything remote.
  */
-export const ADMIN_ACCOUNT_KEY = "admin.account";
+const ADMIN_ACCOUNT_KEY = "admin.account";
 
 export async function wasAdmin(db: SqlDriver, accountId: string): Promise<boolean> {
   return (await getSetting(db, ADMIN_ACCOUNT_KEY)) === accountId;
