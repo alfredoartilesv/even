@@ -26,6 +26,22 @@ export function paceAxis(paces: number[]): { lo: number; hi: number; at: (p: num
   return { lo, hi, at: (p) => Math.min(hi, Math.max(lo, p)), out: (p) => p < lo || p > hi };
 }
 
+/** One run in Activities' list; picking it opens its card under the chart, alone (the owner's ask, 29 Dec 2026). */
+export function RunRow({ w, onPick }: { w: Workout; onPick: (w: Workout) => void }) {
+  return (
+    <button type="button" className="v-run-row" onClick={() => onPick(w)}>
+      <span>
+        {fmtWeekday(w.day)} {fmtDM(w.day)}
+        <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
+          Run, {w.durationS ? fmtDur(w.durationS) : ""} at {fmtPace(pace(w)!)}
+        </span>
+      </span>
+      <b>{(w.distanceM! / 1000).toFixed(1)} km</b>
+      <span className="v-chev">{Svg.chev}</span>
+    </button>
+  );
+}
+
 export function RunCard({ w, onClose }: { w: Workout; onClose: () => void }) {
   const p = pace(w);
   return (
