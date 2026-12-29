@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
+import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import { logFood } from "../src/domain/food/food";
 import { insertGoal, insertMeasurement } from "../src/domain/journal/journal";
 import { fmtGoalValue, GOAL_TEMPLATES } from "../src/domain/me/goalTemplates";

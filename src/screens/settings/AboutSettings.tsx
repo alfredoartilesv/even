@@ -27,7 +27,7 @@ const FLOWS: [string, string][] = [
  * Which app this is: version, build, where it runs, the facts a bug report needs, where data goes
  * and what is stored.
  */
-export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void; tabBar?: boolean }) {
+export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void }) {
   const [theme, setTheme] = useState<Theme>(storedTheme);
   const [schema, setSchema] = useState<number | null>(null);
   const [device, setDevice] = useState<string | null>(null);

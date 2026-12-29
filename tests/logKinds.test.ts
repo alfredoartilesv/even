@@ -9,7 +9,8 @@ test("log kinds: sync, Coach and data come from the scope, everything else is th
   assert.equal(logKind("sync.garmin"), "sync");
   assert.equal(logKind("cloudsync.session"), "sync");
   assert.equal(logKind("import.garmin"), "sync");
-  assert.equal(logKind("chat.consent"), "coach");
+  assert.equal(logKind("claude.consent"), "claude");
+  assert.equal(logKind("chat.consent"), "claude", "logs from before the rename");
   assert.equal(logKind("db.migrate"), "data");
   assert.equal(logKind("backup"), "data");
   assert.equal(logKind("mealprep"), "app");

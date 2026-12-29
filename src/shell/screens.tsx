@@ -25,8 +25,6 @@ export const MealPrepScreen = screen(() => import("../screens/mealprep/MealPrepS
 export const FoodHome = screen(() => import("../screens/food/FoodHome").then((m) => m.FoodHome));
 export const MeHome = screen(() => import("../screens/me/MeHome").then((m) => m.MeHome));
 export const FeelScreen = screen(() => import("../screens/feel/FeelScreen").then((m) => m.FeelScreen));
-/** Quick add: the phone's Add sheet and Today's bar on a wide screen (screens/add). */
-export const QuickAdd = screen(() => import("../screens/add/QuickAdd").then((m) => m.QuickAdd));
 /** First run: connect the data and Coach, then units, body and targets (screens/start). */
 export const FirstRun = screen(() => import("../screens/start/FirstRun").then((m) => m.FirstRun));
 export const SettingsScreen = screen(() => import("../screens/settings/SettingsScreen").then((m) => m.SettingsScreen));

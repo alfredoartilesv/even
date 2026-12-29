@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bmr, calorieTarget, tdee } from "../src/core/health";
 import { localDay } from "../src/core/tz";
 import { setSetting } from "../src/db/settings";
-import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
+import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import { upsertSamples } from "../src/domain/metrics/samples";
 import { dataInventory } from "../src/domain/settings/dataInventory";
 import { EMPTY_PROFILE, estimates, loadProfile, PROFILE_KEY, saveProfile } from "../src/domain/settings/profile";

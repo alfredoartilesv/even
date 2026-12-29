@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
+import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import { upsertCatalog } from "../src/domain/metrics/catalog";
 import { upsertSamples } from "../src/domain/metrics/samples";
 import { localDayStart } from "../src/core/tz";

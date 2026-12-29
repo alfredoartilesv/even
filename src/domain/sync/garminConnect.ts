@@ -1,6 +1,5 @@
 import { createLogger } from "../../core/log";
 import type { SqlDriver } from "../../db/driver";
-import type { ConnectionStatus } from "../chat/connect";
 import { clearGarminKey, loadGarminKey, normalizeGarminKey, saveGarminKey, type SecretStore } from "../settings/secrets";
 import { GARMIN_SOURCE, GarminApi, KEY_REJECTED } from "./garmin";
 import { lastSync } from "./runSync";
@@ -21,6 +20,9 @@ export const garminKeyVerifier =
   (doFetch?: typeof fetch): VerifyGarminKey =>
   (apiKey) =>
     new GarminApi({ apiKey, fetch: doFetch }).verify();
+
+/** Where a key-based connection stands: Garmin's, and the Claude key the old Coach saved (../claude/connect.ts). */
+export type ConnectionStatus = "not_connected" | "connected" | "needs_attention";
 
 export interface GarminConnection {
   status: ConnectionStatus;

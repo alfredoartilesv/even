@@ -72,7 +72,7 @@ A phone instead of the emulator: enable Developer options > USB debugging, plug 
 | `npm run format:check` | Prettier style (`.prettierrc.json`: print width 160, LF). `npm run format` fixes it. Line endings are LF in the repo whatever the checkout (`.gitattributes`). |
 | `npm run lint` | oxlint (`.oxlintrc.json`): correctness, React Hooks, TypeScript and import rules, no warnings allowed. typescript-eslint does not support TypeScript 7 yet; oxlint does not need the TypeScript package. |
 | `npm run typecheck` | the app (`tsconfig.json`) and the tests and scripts (`tsconfig.node.json`). |
-| `npm run dupes` | copied blocks of 8+ lines in `src/` and `scripts/` (`scripts/dupes.mjs`), at most 1%. Tests are left out on purpose. |
+| `npm run dupes` | copied blocks of 8+ lines in `src/` and `scripts/` (`scripts/dupes.mjs`), at most 0.5% (0% on 29 Dec 2026). Tests are left out on purpose. |
 | `npm test` | every Node test. |
 | `npm run audit` | known vulnerabilities in runtime dependencies (network, so not in `health`). |
 

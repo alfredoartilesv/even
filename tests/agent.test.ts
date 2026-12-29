@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listAgentActions, undoAgentAction, type ActionContext } from "../src/domain/chat/actions";
-import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
+import { listAgentActions, undoAgentAction, type ActionContext } from "../src/domain/claude/actions";
+import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import { capacitorDriver } from "../src/platform/sqlite";
 import { dayFood, listSavedMeals } from "../src/domain/food/food";
 import { listMealPreps, loadStock } from "../src/domain/mealprep/mealPrep";
@@ -11,7 +11,7 @@ import { addShoppingItem, listShopping } from "../src/domain/mealprep/shopping";
 import { fakePlugin } from "./fakePlugin";
 import { applyTool, memoryDriver, migratedDb, proposeTool, realMigrations } from "./helpers";
 
-// The write tools Claude reaches through the health connector (src/domain/chat/actions.ts): each one
+// The write tools Claude reaches through the health connector (src/domain/claude/actions.ts): each one
 // checks its input before anything is asked, saves through the app's own functions, and undoes cleanly.
 const NOW = Date.UTC(2026, 9, 25, 18, 0, 0); // Sunday 25 Oct 2026, 19:00 in Madrid (+01:00 after DST ended)
 const TZ = "Europe/Madrid";

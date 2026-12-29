@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listAgentActions, undoAgentAction, type ActionContext } from "../src/domain/chat/actions";
-import { EDIT_TOOLS_BY_NAME } from "../src/domain/chat/editActions";
-import { TOOLS_BY_NAME } from "../src/domain/chat/tools";
+import { listAgentActions, undoAgentAction, type ActionContext } from "../src/domain/claude/actions";
+import { EDIT_TOOLS_BY_NAME } from "../src/domain/claude/editActions";
+import { TOOLS_BY_NAME } from "../src/domain/claude/tools";
 import { dayFood, logFood } from "../src/domain/food/food";
 import { listDrinks, listDrinkTypes, logDrink, saveDrinkType } from "../src/domain/alcohol/alcohol";
 import { applyTool, migratedDb } from "./helpers";
 
-// The connector's edit and delete tools (src/domain/chat/editActions.ts): same functions as the screens,
+// The connector's edit and delete tools (src/domain/claude/editActions.ts): same functions as the screens,
 // every change logged with what it touched, and undone only while the row is as the action left it.
 const NOW = Date.UTC(2026, 10, 22, 18, 0, 0); // Sunday 22 Nov 2026, 19:00 in Madrid
 const TZ = "Europe/Madrid";

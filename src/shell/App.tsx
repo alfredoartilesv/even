@@ -16,14 +16,13 @@ import {
   MeHome,
   MeScreen,
   preloadScreens,
-  QuickAdd,
   SettingsScreen,
   TargetsPage,
   TodayScreen,
   forgetTodayView,
 } from "./screens";
 import { NoticeProvider } from "../ui/kit";
-import type { AddActions, Target } from "./target";
+import type { Target } from "./target";
 import { disconnect, loadSession, sessionApi, type SyncSession } from "../domain/cloudsync/session";
 import { today } from "../ui/common";
 import { loadGarminKey, removeLegacySecrets } from "../domain/settings/secrets";
@@ -38,7 +37,7 @@ import { createLogger, recentLogs } from "../core/log";
 import { throttle } from "../core/throttle";
 import { persistLogs } from "../domain/logs/store";
 import { DEFAULT_LOG_LEVEL } from "./logging";
-import { visibleTabs, type Tab } from "./tabs";
+import { TABS, type Tab } from "./tabs";
 import { loadIdentity } from "../domain/settings/profile";
 import { needsFirstRun } from "../domain/settings/onboarding";
 import { PullToRefresh } from "../ui/PullToRefresh";
@@ -374,22 +373,12 @@ export function App({ target }: { target: Target }) {
   // Changes with every screen, so the new one animates in.
   const screenKey = tab === "you" ? `you|${settingsPage}` : tab === "prep" ? `prep|${mealPrepView}` : tab;
   const { Frame } = target;
-  // 2.0 has no Add button: each section adds in place. The frame still takes the shape.
-  const add: AddActions = {
-    food: () => go("food"),
-    drink: () => go("food"),
-    checkIn: () => go("feel"),
-    weight: () => go("me"),
-    here: { food: null, drink: null, checkIn: null, weight: null },
-    quick: <QuickAdd db={ready} version={version} onChanged={changed} />,
-  };
 
   return (
     <NoticeProvider>
       <Frame
         tab={tab}
-        tabs={visibleTabs()}
-        add={add}
+        tabs={TABS}
         account={session ? { email: session.email, name: who.name, photo: who.photo, signOut: () => signOut(session) } : null}
         onTab={(t) => {
           if (t === "you") setSettingsPage(null);
@@ -443,8 +432,6 @@ export function App({ target }: { target: Target }) {
                     db={ready}
                     secrets={secretStore}
                     isNative={isNative}
-                    navListsAll={target.navListsAll}
-                    tabBar={target.tabBar}
                     version={version}
                     page={settingsPage}
                     onPage={setSettingsPage}

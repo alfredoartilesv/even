@@ -4,9 +4,16 @@ import { garminFetch } from "../../platform/device";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { failed, MsgLine, type Msg } from "../../ui/common";
 import { ConnHead, SecretInput, type Status, Switch } from "../../ui/controls";
-import { claudeConnection, disconnectClaude, type ClaudeConnection, type ConnectionStatus } from "../../domain/chat/connect";
+import { claudeConnection, disconnectClaude, type ClaudeConnection } from "../../domain/claude/connect";
 import { GARMIN_KEY_PAGE } from "../../domain/sync/garmin";
-import { connectGarmin, disconnectGarmin, garminConnection, garminKeyVerifier, type GarminConnection } from "../../domain/sync/garminConnect";
+import {
+  connectGarmin,
+  disconnectGarmin,
+  garminConnection,
+  garminKeyVerifier,
+  type ConnectionStatus,
+  type GarminConnection,
+} from "../../domain/sync/garminConnect";
 import { reminderEnabled, setReminderEnabled } from "../../domain/sync/reminder";
 import type { SecretStore } from "../../domain/settings/secrets";
 import { ConnectorSettings } from "../cloudsync/ConnectorSettings";

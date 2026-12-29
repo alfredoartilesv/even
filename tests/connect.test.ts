@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { claudeConnection, disconnectClaude } from "../src/domain/chat/connect";
+import { claudeConnection, disconnectClaude } from "../src/domain/claude/connect";
 import { loadClaudeKey, memorySecretStore, SECRET_KEYS } from "../src/domain/settings/secrets";
 import { migratedDb } from "./helpers";
 

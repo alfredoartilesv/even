@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { addDays } from "../../core/tz";
 import type { SqlDriver } from "../../db/driver";
 import type { DashDay, Dashboard } from "../../domain/dashboard/dashboard";
@@ -6,15 +6,13 @@ import { todayCards, type NextUp } from "../../domain/dashboard/today";
 import type { FoodEntry } from "../../domain/food/food";
 import type { DrinkEntry } from "../../domain/alcohol/alcohol";
 import type { DayNote } from "../../domain/journal/entries";
-import { addMove, undoMove } from "../../domain/mealprep/mealPrep";
 import type { ShoppingList } from "../../domain/mealprep/lists";
 import type { EnergySnapshot } from "../../domain/energy/snapshots";
 import type { BurnSession } from "../../domain/dashboard/intraday";
-import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
-import { timeZone, today } from "../../ui/common";
+import { today } from "../../ui/common";
 import { DeskBars, DeskCard, DeskLine, MiniRing } from "../../ui/desk";
-import { fmtDM, fmtShort, fmtTime, fmtWeekday, int, Svg, useSay } from "../../ui/kit";
-import { Balance, HowAreYou, Macros, Ring, hm, signed } from "./parts";
+import { fmtDM, fmtShort, fmtWeekday, int, Svg } from "../../ui/kit";
+import { Balance, HowAreYou, Macros, Ring, hm, signed, DayProps, ShoppingRow, dayEntries, EntryList, useEatOne, useYearSummary } from "./parts";
 
 /**
  * Today on a computer (web canvas, 24 Dec 2026, the owner's picks): Today A, the day in two columns
@@ -68,46 +66,15 @@ interface DayDeskData {
   drinksGoal: number | null;
 }
 
-export function DayDesk({
-  db,
-  day,
-  isToday,
-  data,
-  onFood,
-  onShopping,
-  onPrep,
-  onChanged,
-}: {
-  db: SqlDriver;
-  day: string;
-  isToday: boolean;
-  data: DayDeskData;
-  onFood: () => void;
-  onShopping: () => void;
-  onPrep: () => void;
-  onChanged: () => void;
-}) {
-  const say = useSay();
-  const [picked, setPicked] = useState<string | null>(null);
+export function DayDesk({ db, day, isToday, data, onFood, onShopping, onPrep, onChanged }: DayProps<DayDeskData>) {
   const { d, usual } = data;
   const t = d.targets;
   const foodK = data.food.reduce((s, f) => s + (f.calories ?? 0), 0);
   const drinkK = data.drinks.reduce((s, x) => s + x.kcal, 0);
   const eaten = foodK + drinkK;
   const burned = d.burned.total;
-  const entries = [
-    ...data.food.map((f) => ({
-      id: f.id,
-      at: f.eatenAtMs,
-      name: f.name,
-      k: f.calories,
-      more: [f.proteinG, f.carbsG, f.fatG].some((x) => x !== null)
-        ? `${int(f.proteinG ?? 0)} g protein, ${int(f.carbsG ?? 0)} g carbs, ${int(f.fatG ?? 0)} g fat`
-        : "",
-      note: f.notes ?? "",
-    })),
-    ...data.drinks.map((x) => ({ id: x.id, at: x.drunkAtMs, name: x.name, k: x.kcal as number | null, more: "", note: x.notes ?? "" })),
-  ].sort((a, b) => a.at - b.at);
+  const entries = dayEntries(data.food, data.drinks, (p, c, f) => `${int(p)} g protein, ${int(c)} g carbs, ${int(f)} g fat`, "oldest");
+  const eatOne = useEatOne(db, onChanged);
   const cards = todayCards({ isToday, note: data.note, list: data.list, next: data.next });
   const u = (k: "sleep" | "bodyBatteryHigh" | "restingHr") => (usual ? median(usual.body[k].trend) : null);
   const uSteps = usual ? median(usual.days.map((x) => x.steps)) : null;
@@ -162,26 +129,7 @@ export function DayDesk({
               <b>Add</b>
             </button>
           ) : (
-            <ul className="v-list">
-              {entries.map((e) => (
-                <li key={e.id}>
-                  <button type="button" className="v-list-btn" aria-expanded={picked === e.id} onClick={() => setPicked(picked === e.id ? null : e.id)}>
-                    <span className="v-muted v-small">{fmtTime(e.at)}</span>
-                    <span>{e.name}</span>
-                    <b>{e.k === null ? "–" : int(e.k)}</b>
-                  </button>
-                  {picked === e.id && (
-                    <div className="v-desk-open">
-                      {e.more && <div>{e.more}</div>}
-                      {e.note && <div>{e.note}</div>}
-                      <button type="button" className="v-link" onClick={onFood}>
-                        Change it in Food
-                      </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <EntryList entries={entries} onFood={onFood} openClass="v-desk-open" />
           )}
           <div className="v-desk-foot">
             <span className="v-muted">Drinks</span>
@@ -207,14 +155,7 @@ export function DayDesk({
                 type="button"
                 className="v-btn v-small-btn"
                 style={{ marginTop: 10, alignSelf: "flex-start" }}
-                onClick={async () => {
-                  const id = await addMove(db, { batchId: data.next!.batchId, kind: "eat", portions: 1, timeZone: timeZone() });
-                  onChanged();
-                  say("Logged", async () => {
-                    await undoMove(db, id);
-                    onChanged();
-                  });
-                }}
+                onClick={() => void eatOne(data.next!.batchId)}
               >
                 Eat it
               </button>
@@ -232,15 +173,7 @@ export function DayDesk({
               <span className="v-muted v-small">{hm(d.workouts.durationS)}</span>
             </section>
           )}
-          {cards.shopping && data.list && (
-            <button type="button" className="v-row-btn" onClick={onShopping}>
-              <span className="v-grow">
-                <b>Shopping</b> {data.list.name}
-              </span>
-              <span className="v-muted">{data.list.open} to buy</span>
-              <span className="v-chev">{Svg.chev}</span>
-            </button>
-          )}
+          {cards.shopping && data.list && <ShoppingRow list={data.list} onOpen={onShopping} />}
         </div>
       </div>
       <div className="v-desk-row4">
@@ -555,16 +488,8 @@ const SEASONS = [
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function YearDesk({ d, db, from, to }: { d: Dashboard; db: SqlDriver; from: string; to: string }) {
-  const [y, setY] = useState<YearSummary | null>(null);
+  const y = useYearSummary(db, d, from, to);
   const [season, setSeason] = useState<number | null>(null);
-  useEffect(() => {
-    const end = to > today() ? today() : to;
-    void loadYearSummary(
-      db,
-      d.days.filter((x) => x.day >= from && x.day <= end),
-      { from, to: end, stepsGoal: d.targets.steps ?? 8000, kcalTarget: d.targets.kcal },
-    ).then(setY);
-  }, [db, d, from, to]);
   const t = d.targets;
   const year = from.slice(0, 4);
   const inMonths = (ms: string[]) => d.days.filter((x) => ms.includes(x.day.slice(5, 7)) && x.day <= today());
