@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { StatTile } from "../../ui/charts";
-import type { AdminAccount, AdminDevice, AdminInvite, AuditEntry, McpGrant, ServiceHealth } from "../../core/syncWire";
+import type { AdminAccount, AdminDevice, AdminInvite, McpGrant, ServiceHealth } from "../../core/syncWire";
 import { sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { deviceFetch, shareText } from "../../platform/device";
 import { failed, MsgLine, plural, type Msg } from "../../ui/common";
@@ -25,17 +25,15 @@ export function AdminSettings({ session }: { session: SyncSession }) {
   const [health, setHealth] = useState<ServiceHealth | null>(null);
   const [invites, setInvites] = useState<AdminInvite[]>([]);
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
-  const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [grants, setGrants] = useState<McpGrant[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
     try {
-      const [h, i, a, l, g] = await Promise.all([api.health(), api.invites(), api.accounts(), api.audit(), api.mcpGrants()]);
+      const [h, i, a, g] = await Promise.all([api.health(), api.invites(), api.accounts(), api.mcpGrants()]);
       setHealth(h);
       setInvites(i);
       setAccounts(a);
-      setAudit(l);
       setGrants(g);
     } catch (err) {
       setMsg(failed(err, "admin"));
@@ -48,7 +46,7 @@ export function AdminSettings({ session }: { session: SyncSession }) {
     void load();
   }, [load]);
 
-  /** Runs an admin action, then reloads everything (the audit log included). */
+  /** Runs an admin action, then reloads everything. The server still keeps the audit log; the app no longer lists it (29 Dec 2026). */
   async function act(fn: () => Promise<unknown>, ok: string) {
     setMsg(null);
     try {
@@ -90,24 +88,6 @@ export function AdminSettings({ session }: { session: SyncSession }) {
         grants={grants}
         onDisconnect={(g) => void act(() => api.revokeMcpGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to manage Even.`)}
       />
-      <section className="card">
-        <h2>Audit log</h2>
-        <p className="muted small">Every admin action, from this app, Claude (MCP) or the command line. Ids only, never an email or a code.</p>
-        <ul className="device-list">
-          {audit.slice(0, 30).map((e) => (
-            <li key={e.id} className="row">
-              <span className="grow small">
-                <strong>{e.action}</strong> <span className="muted">via {e.via}</span>
-                <br />
-                <span className="muted">
-                  {when(e.at)} · by {e.actor === session.accountId ? "you" : e.actor.slice(0, 8)}
-                  {e.target && ` · on ${e.target.slice(0, 8)}`}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

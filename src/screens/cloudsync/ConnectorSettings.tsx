@@ -212,10 +212,7 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
             />
           </>
         )}
-        <p className="muted small">
-          {see && !see["claude.aggregates"] && "Questions and summaries are off, so it gets nothing yet. "}Everything it is sent is listed in Privacy and data,
-          under Sent to Claude.
-        </p>
+        {see && !see["claude.aggregates"] && <p className="muted small">Questions and summaries are off, so it gets nothing yet.</p>}
         <MsgLine msg={msg} />
       </section>
     </>

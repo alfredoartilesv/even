@@ -9,55 +9,17 @@ import { backUpToAccount, listAccountBackups, restoreFromAccount } from "../../d
 import type { SyncSession } from "../../domain/cloudsync/session";
 import type { BackupInfo } from "../../core/syncWire";
 import { deviceFetch } from "../../platform/device";
-import { listDisclosures, type Disclosure } from "../../domain/claude/store";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, nextBackupDue, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadBackupPassword, saveBackupPassword, type SecretStore } from "../../domain/settings/secrets";
 import { Seg } from "../../ui/kit";
 
-const CLASS_WORD: Record<Disclosure["dataClass"], string> = { aggregate: "summary", raw: "detailed", note: "notes", photo: "photo", file: "file" };
-const SHOWN = 1;
-/** The chat's opening snapshot names the tools it ran (domain/claude/context.ts); these say what each one is. */
-const SNAPSHOT_PART: Record<string, string> = {
-  list_metrics: "metric list",
-  get_profile: "profile",
-  list_goals: "goals",
-  nutrition_summary: "today's food",
-  workout_summary: "last week's workouts",
-  meal_prep_stock: "meal prep stock",
-};
-
 /** "Meal photos" -> "meal photos", but a name keeps its capital ("Claude ..."). */
 const lowerFirst = (s: string) => (/^(Claude|Coach)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
-/** Who sent it (the Chat tab or the connector, server/healthMcp.ts) and what, in plain words. */
-function describe(summary: string): { via: string; what: string } {
-  const connector = summary.startsWith("Connector: ");
-  const what = connector ? summary.slice("Connector: ".length) : summary;
-  const snapshot = /^Chat context: (.*)$/.exec(what);
-  return {
-    via: connector ? "Claude connector" : "Chat",
-    what: snapshot
-      ? `Opening snapshot: ${snapshot[1]
-          .split(", ")
-          .map((t) => SNAPSHOT_PART[t] ?? t.replaceAll("_", " "))
-          .join(", ")}`
-      : readableDays(what),
-  };
-}
-/** "2026-12-28 to 2026-12-28 (5)" -> "Mon 28 Dec (5)": the server writes ISO days, the owner reads dates. */
-const readableDays = (s: string) => s.replace(/(\d{4}-\d{2}-\d{2}) to \1\b/g, "$1").replace(/\d{4}-\d{2}-\d{2}/g, (d) => fmtDay(d));
-/** "Today, 15:12", "Yesterday, 09:40" or the date: the board's way of saying when something left. */
-function sentWhen(ms: number): string {
-  const days = daysAgo(ms);
-  const time = new Date(ms).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-  if (days === 0) return `Today, ${time}`;
-  if (days === 1) return `Yesterday, ${time}`;
-  return new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
 const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`);
 const daysAgo = (ms: number) => Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${localDay(ms, timeZone())}T00:00:00Z`)) / 86_400_000);
 
-/** What Claude may see and was sent, what is stored on this phone, and the encrypted backup. */
+/** The encrypted backup and what is stored on this phone. The list of what was sent to Claude went on 29 Dec 2026 (the owner's ask); every send is still recorded (`ai_disclosures`). */
 /** session: the account this device syncs with, which keeps and owns its backups (null when not connected). */
 /**
  * Settings' "No backup yet" banner asks for a backup, then opens this page: the page is mounted
@@ -79,14 +41,11 @@ export function PrivacySettings({
   onChanged: () => void;
   session: SyncSession | null;
 }) {
-  const [sent, setSent] = useState<Disclosure[]>([]);
-  const [showAll, setShowAll] = useState(false);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const [d, inv, b] = await Promise.all([listDisclosures(db), dataInventory(db), lastBackupSaved(db)]);
-    setSent(d);
+    const [inv, b] = await Promise.all([dataInventory(db), lastBackupSaved(db)]);
     setInventory(inv);
     setLastBackup(b);
   }, [db]);
@@ -100,40 +59,6 @@ export function PrivacySettings({
 
   return (
     <div className="settings-cards">
-      <section className="card">
-        <div className="card-head">
-          <h2>Sent to Claude recently</h2>
-          {sent.length > 0 && <span className="muted small">{kb(sent.reduce((n, d) => n + d.bytes, 0))} in all</span>}
-        </div>
-        <p className="muted small">Each line is one answer Even gave Claude: when, what and how much. What it may see is in Connections, under Claude.</p>
-        {sent.length === 0 ? (
-          <p className="sent-box muted small">Nothing yet.</p>
-        ) : (
-          <>
-            <ul className="sent-box">
-              {(showAll ? sent : sent.slice(0, SHOWN)).map((d) => {
-                const { via, what } = describe(d.summary);
-                return (
-                  <li key={d.id}>
-                    <span className="grow">
-                      {sentWhen(d.sentAtMs)} · {what}
-                    </span>
-                    <span className="muted small">
-                      {via}, {CLASS_WORD[d.dataClass]}, {kb(d.bytes)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {sent.length > SHOWN && (
-              <button type="button" className="link small accent" onClick={() => setShowAll(!showAll)}>
-                {showAll ? "Show less" : `Show all ${sent.length}`}
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
       <Backup db={db} secrets={secrets} session={session} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
 
       <section className="card">
