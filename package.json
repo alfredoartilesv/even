@@ -12,7 +12,7 @@
     "lint": "oxlint src tests scripts server api --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dupes": "node scripts/dupes.mjs --max 1",
+    "dupes": "node scripts/dupes.mjs --max 0.5",
     "audit": "npm audit --omit=dev --audit-level=high",
     "health": "npm run format:check && npm run lint && npm run typecheck && npm run dupes && npm test",
     "test": "tsx --import ./tests/setup.ts --test tests/*.test.ts",

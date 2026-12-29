@@ -17,6 +17,15 @@ import { DeskBars, DeskCard } from "../../ui/desk";
 import { int, Sheet, Svg, useSay } from "../../ui/kit";
 import { recipeColor } from "./ReadyView";
 
+/** A recipe's figures per portion, with their units, for its card and its sheet. */
+const figs = (p: Pick<MealPrep, "calories" | "proteinG" | "carbsG" | "fatG">) =>
+  [
+    ["Calories", p.calories, ""],
+    ["Protein", p.proteinG, " g"],
+    ["Carbs", p.carbsG, " g"],
+    ["Fat", p.fatG, " g"],
+  ] as const;
+
 interface Props {
   db: SqlDriver;
   version: number;
@@ -113,14 +122,7 @@ export function RecipesView({ db, version, onChanged, onShopping, onStock, desk 
           </button>
         </div>
         <div className="v-portion-figs">
-          {(
-            [
-              ["Calories", p.calories, ""],
-              ["Protein", p.proteinG, " g"],
-              ["Carbs", p.carbsG, " g"],
-              ["Fat", p.fatG, " g"],
-            ] as const
-          ).map(([n, v, u]) => (
+          {figs(p).map(([n, v, u]) => (
             <div key={n}>
               <div className="v-muted" style={{ fontSize: 12 }}>
                 {n}
@@ -258,14 +260,7 @@ export function RecipesView({ db, version, onChanged, onShopping, onStock, desk 
                     {p.name}
                   </span>
                   <span className="v-recipe-figs">
-                    {(
-                      [
-                        ["Calories", p.calories, ""],
-                        ["Protein", p.proteinG, " g"],
-                        ["Carbs", p.carbsG, " g"],
-                        ["Fat", p.fatG, " g"],
-                      ] as const
-                    ).map(([n, v, u]) => (
+                    {figs(p).map(([n, v, u]) => (
                       <span key={n}>
                         <span className="v-muted" style={{ display: "block", fontSize: 11 }}>
                           {n}

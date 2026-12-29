@@ -7,18 +7,16 @@ import { nextUp, todayCards, type NextUp } from "../../domain/dashboard/today";
 import { dayFood, type FoodEntry } from "../../domain/food/food";
 import { listDrinks, type DrinkEntry } from "../../domain/alcohol/alcohol";
 import { getDayNote, type DayNote } from "../../domain/journal/entries";
-import { addMove, undoMove } from "../../domain/mealprep/mealPrep";
 import { listLists, type ShoppingList } from "../../domain/mealprep/lists";
 import { daySnapshots, type EnergySnapshot } from "../../domain/energy/snapshots";
 import { loadIdentity } from "../../domain/settings/profile";
 import { loadTargets } from "../../domain/me/targets";
 import { listWorkouts, type Workout } from "../../domain/me/workouts";
-import { loadYearSummary, type YearSummary } from "../../domain/dashboard/year";
 import { timeZone, today } from "../../ui/common";
-import { Balance, HowAreYou, Lines, Macros, Ring, signed } from "./parts";
+import { Balance, HowAreYou, Lines, Macros, Ring, signed, DayProps, ShoppingRow, dayEntries, EntryList, useEatOne, useYearSummary } from "./parts";
 import { DayDesk, WeekDesk, WeeksDesk, YearDesk } from "./TodayDesk";
 import { useDesk } from "../../ui/wide";
-import { Title, fmtDay, fmtSpan, fmtDM, fmtShort, fmtWeekday, fmtTime, int, RangeSheet, Seg, Svg, useSay } from "../../ui/kit";
+import { Title, fmtDay, fmtSpan, fmtDM, fmtShort, fmtWeekday, fmtTime, int, MacroFigures, RangeSheet, Seg, Svg } from "../../ui/kit";
 
 /**
  * Today (2.0): the day's ring and macros, tonight's portion, the latest entry, How are you, the
@@ -171,6 +169,7 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
   };
 
   const isDay = view.period === "day";
+  const dayProps = <D,>(d: D): DayProps<D> => ({ db, day: view.from, isToday: view.from === now, data: d, onFood, onShopping, onPrep, onChanged: changed });
   const canNext = view.to < now;
   const canBack = view.from > first;
   const label = isDay
@@ -217,18 +216,12 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
         <p className="v-empty" aria-busy="true">
           Loading
         </p>
-      ) : desk && isDay ? (
-        <DayDesk
-          key={shown}
-          db={db}
-          day={view.from}
-          isToday={view.from === now}
-          data={data}
-          onFood={onFood}
-          onShopping={onShopping}
-          onPrep={onPrep}
-          onChanged={changed}
-        />
+      ) : isDay ? (
+        desk ? (
+          <DayDesk key={shown} {...dayProps(data)} />
+        ) : (
+          <DayView key={shown} {...dayProps(data)} />
+        )
       ) : desk && view.period === "year" ? (
         <YearDesk key={shown} d={data.d} db={db} from={view.from} to={view.to} />
       ) : desk ? (
@@ -237,18 +230,6 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
         ) : (
           <WeeksDesk key={shown} d={data.d} />
         )
-      ) : isDay ? (
-        <DayView
-          key={shown}
-          db={db}
-          day={view.from}
-          isToday={view.from === now}
-          data={data}
-          onFood={onFood}
-          onShopping={onShopping}
-          onPrep={onPrep}
-          onChanged={changed}
-        />
       ) : view.period === "year" ? (
         <YearView key={shown} d={data.d} db={db} from={view.from} to={view.to} onDay={(day) => setView(viewFor("day", day, first))} />
       ) : (
@@ -286,45 +267,14 @@ export function TodayScreen({ db, version, sync, accountName, onMe, onSettings, 
 
 // ---- The day ----
 
-function DayView({
-  db,
-  day,
-  isToday,
-  data,
-  onFood,
-  onShopping,
-  onPrep,
-  onChanged,
-}: {
-  db: SqlDriver;
-  day: string;
-  isToday: boolean;
-  data: Loaded;
-  onFood: () => void;
-  onShopping: () => void;
-  onPrep: () => void;
-  onChanged: () => void;
-}) {
-  const say = useSay();
+function DayView({ db, day, isToday, data, onFood, onShopping, onPrep, onChanged }: DayProps<Loaded>) {
   const { d } = data;
   const [open, setOpen] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
   const drinkK = data.drinks.reduce((s, x) => s + x.kcal, 0);
   const foodK = data.food.reduce((s, f) => s + (f.calories ?? 0), 0);
   const t = d.targets;
-  const entries = [
-    ...data.food.map((f) => ({
-      id: f.id,
-      at: f.eatenAtMs,
-      name: f.name,
-      k: f.calories,
-      macros: [f.proteinG, f.carbsG, f.fatG].some((x) => x !== null)
-        ? `Protein ${int(f.proteinG ?? 0)} g · Carbs ${int(f.carbsG ?? 0)} g · Fat ${int(f.fatG ?? 0)} g`
-        : "",
-      note: f.notes ?? "",
-    })),
-    ...data.drinks.map((x) => ({ id: x.id, at: x.drunkAtMs, name: x.name, k: x.kcal as number | null, macros: "", note: x.notes ?? "" })),
-  ].sort((a, b) => b.at - a.at);
+  const entries = dayEntries(data.food, data.drinks, (p, c, f) => `Protein ${int(p)} g · Carbs ${int(c)} g · Fat ${int(f)} g`, "newest");
+  const eatOne = useEatOne(db, onChanged);
   const latest = entries[0];
   const cards = todayCards({ isToday, note: data.note, list: data.list, next: data.next });
   const askFeel = cards.feel;
@@ -368,18 +318,7 @@ function DayView({
                   {data.next.kcal !== null ? `, ${int(data.next.kcal)} kcal` : ""}
                 </span>
               </button>
-              <button
-                type="button"
-                className="v-btn v-small-btn"
-                onClick={async () => {
-                  const id = await addMove(db, { batchId: data.next!.batchId, kind: "eat", portions: 1, timeZone: timeZone() });
-                  onChanged();
-                  say("Logged", async () => {
-                    await undoMove(db, id);
-                    onChanged();
-                  });
-                }}
-              >
+              <button type="button" className="v-btn v-small-btn" onClick={() => void eatOne(data.next!.batchId)}>
                 I ate it
               </button>
             </section>
@@ -402,26 +341,13 @@ function DayView({
                 </b>
               </button>
               {open && (
-                <ul className="v-list" style={{ marginTop: 6 }}>
-                  {entries.map((e) => (
-                    <li key={e.id}>
-                      <button type="button" className="v-list-btn" aria-expanded={picked === e.id} onClick={() => setPicked(picked === e.id ? null : e.id)}>
-                        <span className="v-muted v-small">{fmtTime(e.at)}</span>
-                        <span>{e.name}</span>
-                        <b>{e.k === null ? "–" : int(e.k)}</b>
-                      </button>
-                      {picked === e.id && (
-                        <div className="v-muted v-small" style={{ padding: "0 0 6px 52px", lineHeight: 1.4 }}>
-                          {e.macros && <div>{e.macros}</div>}
-                          {e.note && <div>{e.note}</div>}
-                          <button type="button" className="v-link" onClick={onFood}>
-                            Change it in Food
-                          </button>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <EntryList
+                  entries={entries}
+                  onFood={onFood}
+                  style={{ marginTop: 6 }}
+                  openClass="v-muted v-small"
+                  openStyle={{ padding: "0 0 6px 52px", lineHeight: 1.4 }}
+                />
               )}
             </>
           ) : (
@@ -432,15 +358,7 @@ function DayView({
           )}
           <div style={{ height: 12 }} />
           {askFeel && <HowAreYou db={db} day={day} note={data.note} onChanged={onChanged} />}
-          {cards.shopping && data.list && (
-            <button type="button" className="v-row-btn" onClick={onShopping}>
-              <span className="v-grow">
-                <b>Shopping</b> {data.list.name}
-              </span>
-              <span className="v-muted">{data.list.open} to buy</span>
-              <span className="v-chev">{Svg.chev}</span>
-            </button>
-          )}
+          {cards.shopping && data.list && <ShoppingRow list={data.list} onOpen={onShopping} />}
         </section>
       </div>
       <div className="v-col">
@@ -525,31 +443,14 @@ function RangeView({
             </p>
           )}
           {!weeks && !pd && (
-            <div className="v-avg-macros">
-              {[
+            <MacroFigures
+              className="v-avg-macros"
+              items={[
                 { name: "Protein", v: d.protein.avg, goal: d.targets.protein },
                 { name: "Carbs", v: d.carbs.avg, goal: d.targets.carbs },
                 { name: "Fat", v: d.fat.avg, goal: d.targets.fat },
-              ].map((m) => (
-                <div key={m.name}>
-                  <div className="v-muted" style={{ fontSize: 12 }}>
-                    {m.name}
-                  </div>
-                  <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>
-                    {m.v === null ? "–" : int(m.v)}
-                    {m.goal !== null && (
-                      <span className="v-muted" style={{ fontSize: 12, fontWeight: 500 }}>
-                        {" "}
-                        / {int(m.goal)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="v-avg-bar">
-                    <i style={{ width: `${m.goal && m.v !== null ? Math.min(100, (m.v / m.goal) * 100) : 0}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
+              ]}
+            />
           )}
         </section>
         <section className="v-section" aria-label="Eaten and burned">
@@ -697,15 +598,7 @@ function DayOpen({ x, d, drinks, drinksGoal }: { x: DashDay; d: Dashboard; drink
 // ---- Year ----
 
 function YearView({ d, db, from, to, onDay }: { d: Dashboard; db: SqlDriver; from: string; to: string; onDay: (day: string) => void }) {
-  const [y, setY] = useState<YearSummary | null>(null);
-  useEffect(() => {
-    const end = to > today() ? today() : to;
-    void loadYearSummary(
-      db,
-      d.days.filter((x) => x.day >= from && x.day <= end),
-      { from, to: end, stepsGoal: d.targets.steps ?? 8000, kcalTarget: d.targets.kcal },
-    ).then(setY);
-  }, [db, d, from, to]);
+  const y = useYearSummary(db, d, from, to);
   if (!y) return null;
   const dayName = (day: string) => fmtShort(day).replace(",", "");
   const tile = (t: string, v: string, x: string, day?: string) => ({ t, v, x, day });

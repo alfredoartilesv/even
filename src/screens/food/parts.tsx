@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MEAL_NAME, type MealKind, type RangeSummary } from "../../domain/food/rangeSummary";
-import { fmtDM, fmtTime, fmtWeekday, int } from "../../ui/kit";
+import { fmtDM, fmtTime, fmtWeekday, int, MacroFigures } from "../../ui/kit";
 
 /** Pieces Food shows on the phone and on a computer alike. */
 
@@ -50,27 +50,7 @@ export function FoodHead({
         <span style={{ width: `${(Math.min(total, target ?? total) / max) * 100}%`, background: "var(--v-ink)" }} />
         {target !== null && total > target && <span style={{ width: `${((total - target) / max) * 100}%`, marginLeft: 2, background: "var(--v-food)" }} />}
       </div>
-      <div className="v-food-macros">
-        {macros.map((m) => (
-          <div key={m.name}>
-            <div className="v-muted" style={{ fontSize: 12 }}>
-              {m.name}
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>
-              {m.v === null ? "–" : int(m.v)}
-              {m.goal !== null && (
-                <span className="v-muted" style={{ fontSize: 12, fontWeight: 500 }}>
-                  {" "}
-                  / {int(m.goal)}
-                </span>
-              )}
-            </div>
-            <div className="v-avg-bar">
-              <i style={{ width: `${m.goal && m.v !== null ? Math.min(100, (m.v / m.goal) * 100) : 0}%` }} />
-            </div>
-          </div>
-        ))}
-      </div>
+      <MacroFigures items={macros} className="v-food-macros" />
     </>
   );
 }

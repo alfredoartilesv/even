@@ -10,7 +10,7 @@ Read first when the task needs it: `docs/architecture.md` (decisions and **secti
 
 | Command | What |
 |---|---|
-| `npm run health` | format check, lint (0 warnings), typecheck (app + tests + scripts), duplicates (max 1%), tests. **Must pass before every commit that goes in a PR.** CI runs it in Docker. |
+| `npm run health` | format check, lint (0 warnings), typecheck (app + tests + scripts), duplicates (max 0.5%), tests. **Must pass before every commit that goes in a PR.** CI runs it in Docker. |
 | `npm run format` | Prettier, print width 160, LF |
 | `npm test` | Node tests only |
 | `npm run docs:screens` | regenerates `docs/screens/` from the real app with demo data; look at the captures after UI changes |

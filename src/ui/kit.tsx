@@ -602,3 +602,37 @@ export function AutoNumber({
     </label>
   );
 }
+
+/** A macro (or any figure) against its goal: name, the value over the goal, and a bar that fills toward it. */
+export interface MacroFigure {
+  name: string;
+  v: number | null;
+  goal: number | null;
+}
+
+/** Protein, carbs and fat as columns, each against its target (Food's head and Today's averages). */
+export function MacroFigures({ items, className }: { items: MacroFigure[]; className: string }) {
+  return (
+    <div className={className}>
+      {items.map((m) => (
+        <div key={m.name}>
+          <div className="v-muted" style={{ fontSize: 12 }}>
+            {m.name}
+          </div>
+          <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" }}>
+            {m.v === null ? "–" : int(m.v)}
+            {m.goal !== null && (
+              <span className="v-muted" style={{ fontSize: 12, fontWeight: 500 }}>
+                {" "}
+                / {int(m.goal)}
+              </span>
+            )}
+          </div>
+          <div className="v-avg-bar">
+            <i style={{ width: `${m.goal && m.v !== null ? Math.min(100, (m.v / m.goal) * 100) : 0}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
