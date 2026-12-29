@@ -347,7 +347,7 @@ export function ShoppingRow({ list, onOpen }: { list: ShoppingList; onOpen: () =
 }
 
 /** One food or drink of the day, for the day's list. */
-export interface DayEntry {
+interface DayEntry {
   id: string;
   at: number;
   name: string;

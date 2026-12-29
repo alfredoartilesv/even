@@ -1,0 +1,37 @@
+# The health checks on every PR and every push to develop: format, lint (0 warnings), types,
+# duplicates, the tests with coverage (80% of lines, branches and functions overall, and 80% of
+# the lines the PR changes), and the start-up bundle budget. Required to merge (branch protection
+# on develop and master names the job below). The same as `npm run health` on a computer.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  health:
+    name: Health (lint, types, tests, 80% coverage, budget)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The coverage of the PR's own lines is measured against its base.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: npm run health
+        env:
+          COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run health

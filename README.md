@@ -4,38 +4,31 @@ Even is a personal health app: wearable data from the Garmin Connect Personal AP
 
 The name is about balance: calories eaten against burned, meal prep in stock against the days ahead, drinks against the weight you would be without them, this month's groceries against the last. The logo, a ring half filled around an equals sign, is [resources/logo.svg](resources/logo.svg), the source of the launcher icon, the favicon and the mark on the About page. The app was called Health until 27 Oct 2026; its Android id (`app.health.personal`) and database name stay as they were, so updates install over the existing app and keep its data, and backups made under the old name still restore.
 
-## Status (phase 1)
+## Status (2.10.3, 29 Dec 2026)
 
-Done and tested (`npm test`, all against Node's SQLite and a fake that copies the Android plugin's behaviour):
-- Schema `0001` + `0002`: samples with `local_day`, metric catalog, daily views, food/drink/manual logs, day notes, goals, Claude chat with a "what was sent" log, consents, sync history. Table guide: [docs/LLD.md section 4](docs/LLD.md#4-schema).
-- Encrypted SQLite on the phone (SQLCipher), migrations at startup.
-- Garmin sync in the app: personal API key in the Keystore (You → Connections), sync on launch and with "Sync now", native HTTP on the phone, every attempt logged.
-- Encrypted backup export (share sheet) and restore (merge, newest wins).
-- Android auto-backup off (`scripts/android-harden.mjs`).
-- Drizzle evaluated and rejected (docs/architecture.md, risk 4).
+- **Today, Food and Meal prep**, the phone's three tabs since the 2.0 redesign (23 Dec 2026). **Today**: the balance ring (eaten, burned, what is left), macros, drinks, tonight's meal prep portion, the day's meals, how you feel, the shopping list and the watch's lines (steps, sleep, Body Battery, resting heart rate), for a day, 7 days, 4 weeks or a year. **Food**: the same ranges for what you ate and drank, Eat again with starred meals, drinks with their weekly limit. **Meal prep**: the plan, stock with what is about to go off, recipes, shopping lists and what the supermarket cost.
+- **Activities and weight** open from Today's photo, **How I feel** (mood and energy) and **Settings** from its gear: profile, targets, friends, connections (Garmin and Claude), sync and devices, privacy and data, about. The web app shows them all in a side menu, with layouts of their own on a computer.
+- **Garmin**: the Connect Personal API (personal API key in the Keystore, sync on launch, on resume and with the sync button, native HTTP on the phone), and the export ZIP for the history.
+- **Claude** reads and logs through the **health connector** in Claude's own apps, on the owner's Claude plan (`server/healthMcp.ts`): consent per kind of data, every send in the disclosure log, every change undoable in Even. There is no chat inside the app since 2.0.
+- **Local first**: an encrypted SQLite database on the phone (SQLCipher), encrypted backups the owner shares, Android auto-backup off. The **sync server** (Hono + Postgres on Vercel and Neon) keeps each account's rows sealed on the device; accounts from invites with a recovery passphrase, more devices by pairing, friends who see daily summaries, admins. Details: [docs/users.md](docs/users.md).
+- **Quality**: `npm run health` (format, lint, types, duplicates, the tests with at least 80% coverage overall and of each PR's changed lines, architecture rules, the start-up budget) is required on every PR in CI. Every screen in light and dark: [docs/screens/index.html](docs/screens/index.html) (`npm run docs:screens`).
 
-- Claude agent (`src/domain/claude/`): answers questions about your data, estimates and logs meals from photos, logs saved meals and meal prep portions, saves favourites, creates meal prep recipes and shopping lists, records cooked batches, and logs drinks, measurements, notes and goals. Every change is confirmed by you, logged and undoable; what it can read depends on your permissions. You reach it from Claude's own apps through the health connector.
-
-- **UI v2 (0.7, Nov 2026)**: seven sections, each with its own colour. **Today** (balance ring, eaten, burned and the deficit or excess, Next up, Today so far, recovery from the watch (sleep, resting heart rate, HRV, Body Battery, stress), pinned charts, day, week (the 7 days up to the day) and month views), **Food and drinks** (log, drinks with favourites and one-offs, history, saved meals), **Meal prep** (the 14-day tupper plan with defrost and skip, stock, recipes, shopping with what the supermarket cost), **Activity**, **Journal** (check-ins with mood and energy, measurements), **Coach** (Claude, greyed out without an API key) and **You** (targets, profile, connections, sync and devices, privacy and data, appearance, about). On the phone a tab bar holds Today, Food, an **Add** button for quick logging (food, drink, check-in, weight), Activity or Meal prep (the owner's choice in You > About, Activity by default) and Coach; on the web a side menu holds all seven.
-- **Phase 2 (0.4, now 0.7.6):** a sync server (Hono + Postgres on Vercel and Neon) keeps each account's rows sealed on the device; accounts from invites with a recovery passphrase, more devices by pairing, friends who see daily summaries per shared kind, admins (also through Claude with the admin MCP server), and the web app with its own sealed copy in the browser. You > Sync & devices on the phone. Details: [docs/users.md](docs/users.md).
-- See every screen in light and dark: [docs/screens/index.html](docs/screens/index.html) (regenerate with `npm run docs:screens`); colors in [docs/screens/palette.html](docs/screens/palette.html).
-
-**Run on an emulator, not yet on the phone.** The debug build passes the device integration test on a Galaxy S23-shaped Android 16 emulator (`npm run test:device`: encrypted database, migrations, a real Garmin sync, restart). Tests and the APK build also run in Docker (`npm run docker:test`, `npm run docker:apk`), the same as the release build. Releases: merge `develop` into `master` and GitHub builds, checks, tags and publishes the signed APK (docs/dev-setup.md section 6; latest 0.7.6, 9 Nov 2026). The repo is public: every PR and push runs the leak check (`npm run public:check`, section 6b).
+**Releases**: merge `develop` into `master` and GitHub builds, checks, tags and publishes the signed APK (docs/dev-setup.md section 6). The iPhone app that was planned never started and was removed on 29 Dec 2026.
 
 ## Setup
 
 ```bash
 npm install
 npm test
-npm run health            # format, lint, types (app, tests, scripts), duplicated code, tests: run before a PR
+npm run health            # format, lint, types, duplicates, tests with 80% coverage, budget: before a PR (CI requires it)
 npm run format            # Prettier
-npm run docker:test       # the same health checks in the pinned Linux toolchain (CI runs this)
+npm run docker:test       # the same health checks in the pinned Linux toolchain
 npm run docker:apk        # debug APK into out/app-debug.apk, no local Android SDK needed
 npm run docker:release    # signed, checked release APK into out/app-release.apk (release key outside the repo)
 npm run build
 npm run dev                         # browser: UI only, no local database (native only)
 npm run dev:web                     # the web app with the sync server (PGlite, no Docker); npm run docker:up for the Docker version
-npm run import:garmin      # on a PC: Garmin export ZIP -> encrypted backup to restore (the app imports the ZIP itself: You > Connections)
+npm run import:garmin      # on a PC: Garmin export ZIP -> encrypted backup to restore (the app imports the ZIP itself: Settings > Connections)
 npm run sync:garmin        # real Garmin Personal API -> SQLite on this PC (GARMIN_API_KEY in .env); add -- --db file.sqlite to keep it
 node --env-file=.env --import tsx scripts/garmin-probe.ts   # which Garmin endpoints work for the key, field names only
 ```

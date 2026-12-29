@@ -1,0 +1,49 @@
+import { layout, mount, demoDb, h, clickAround } from "./dom";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { MeHome } from "../src/screens/me/MeHome";
+import { MeScreen } from "../src/screens/me/MeScreen";
+import { FeelScreen } from "../src/screens/feel/FeelScreen";
+import { TargetsPage } from "../src/screens/me/TargetsPage";
+
+const noop = () => {};
+
+for (const kind of ["phone", "desk"] as const) {
+  test(`Activities and weight on the ${kind}: every view and panel opens`, async () => {
+    layout(kind);
+    const db = await demoDb();
+    const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
+    assert.ok(m.text().length > 20);
+    await clickAround(m);
+    await m.unmount();
+  });
+
+  test(`How I feel on the ${kind} shows the days and opens each one`, async () => {
+    layout(kind);
+    const db = await demoDb();
+    const m = await mount(h(FeelScreen, { db, version: 0, onBack: noop, onChanged: noop }));
+    assert.ok(m.text().length > 20);
+    await clickAround(m);
+    await m.unmount();
+  });
+
+  test(`Targets on the ${kind} shows each target and how the last weeks went`, async () => {
+    layout(kind);
+    const db = await demoDb();
+    const m = await mount(h(TargetsPage, { db, version: 0, goals: null, onChanged: noop }));
+    assert.match(m.text(), /2,300|Calories|kcal/);
+    await clickAround(m);
+    await m.unmount();
+  });
+}
+
+test("the activity and goals views open on their own", async () => {
+  layout("phone");
+  const db = await demoDb();
+  for (const only of ["activity", "goals"] as const) {
+    const m = await mount(h(MeScreen, { db, version: 0, onEditProfile: noop, onChanged: noop, only, view: only }));
+    assert.ok(m.text().length > 10);
+    await clickAround(m, undefined, 30);
+    await m.unmount();
+  }
+});

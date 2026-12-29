@@ -25,3 +25,4 @@ imports
 *.jks
 *.keystore
 .data
+coverage
