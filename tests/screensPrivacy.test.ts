@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, click, find } from "./dom";
+import { layout, mount, demoDb, h, click } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SettingsScreen, type SettingsPage } from "../src/screens/settings/SettingsScreen";
@@ -24,7 +24,7 @@ const settings = (db: Awaited<ReturnType<typeof demoDb>>, page: SettingsPage) =>
     targets: null,
   });
 
-test("About has no Where your data goes card; Privacy lists no sends to Claude, though they are recorded, and has the backup password on a row of its own", async () => {
+test("About has no Where your data goes card; Privacy lists no sends to Claude, though they are recorded, and keeps backups in the account, with no password or file", async () => {
   layout("phone");
   const db = await demoDb();
   const dev = await deviceId(db);
@@ -45,10 +45,8 @@ test("About has no Where your data goes card; Privacy lists no sends to Claude, 
   assert.doesNotMatch(privacy.text(), /What Claude can see/, "the consents are in Connections, with what Claude may do");
   assert.doesNotMatch(privacy.text(), /Sent to Claude|Newest send|Older send/, "the list of sends is gone");
   assert.equal((await listDisclosures(db)).length, 2, "every send is still recorded");
-  const pw = privacy.el.querySelector(".backup-pw")!;
-  assert.match(pw.textContent ?? "", /Backup password.*Not set yet/);
-  await click(find(pw, "Set password"));
-  assert.match(privacy.text(), /Repeat password/, "the password form opens");
+  assert.doesNotMatch(privacy.text(), /password|as a file|backup file/i, "no backup password and no file");
+  assert.match(privacy.text(), /Backups are kept in your Even account\. Connect one/, "without an account there is nothing to back up to");
   await privacy.unmount();
 });
 

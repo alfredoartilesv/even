@@ -27,7 +27,7 @@ Even is a personal health app, Android first (Samsung S23), with a web app. It r
 | Claude integration | Claude's own apps call Even's tools through the health connector on the sync server, on the owner's Claude plan (section 5, decision 31 Oct 2026); reads with per-class consent and a disclosure log; changes go through the same functions the screens use, are logged and undoable; changing or deleting needs its own consent (decision 22 Nov 2026). The in-app chat (official SDK over native HTTP with the owner's key) went with 2.0 and its engine on 29 Dec 2026 | Core built 25-26 Oct 2026; connector 31 Oct 2026; connector only since 2.0 (23 Dec 2026) |
 | Secrets | The Garmin personal API key and the sync session in the Android Keystore (IndexedDB, sealed with a non-extractable browser key, on the web) via `@aparajita/capacitor-secure-storage`. The DB passphrase is random per install, in the SQLite plugin's own secure store. Secrets are never written to SQLite, so they are never in a backup | Built 25 Oct 2026 |
 | Backups | Android auto-backup and device transfer disabled (`scripts/android-harden.mjs`). Manual export/restore, encrypted with a password | Built 25 Oct 2026 |
-| Account | Optional Google sign-in (Android Credential Manager via `@capgo/capacitor-social-login`, no Firebase). One owner per install: the first account to sign in owns the phone's data. See section 5b | Built 26 Oct 2026; needs the Google Cloud setup |
+| Account | The Even account (invite, email and password) is the user; the phone's optional Google sign-in was removed on 29 Dec 2026 (nothing used it). Before: optional Google sign-in (Android Credential Manager via `@capgo/capacitor-social-login`, no Firebase). One owner per install: the first account to sign in owns the phone's data. See section 5b | Built 26 Oct 2026; needs the Google Cloud setup |
 | Capacitor config | `capacitor.config.json`, not `.ts`: the Capacitor CLI compiles a `.ts` config with the TypeScript JS API, which TypeScript 7 no longer ships | 25 Oct 2026 |
 | Native projects | `android/` is generated (`npx cap add`) and git-ignored. Anything we change in it is a script (`scripts/android-harden.mjs`) | 25 Oct 2026 |
 | Builds and CI | Docker is the standard way to test and build (`Dockerfile`: Node from `.nvmrc`, Temurin 21, Android SDK 36, digests and checksum pinned); CI runs the same image. Development and the emulator stay native, because an emulator cannot run in Docker on Windows (docs/dev-setup.md section 4). PRs only test; merging `develop` into `master` builds the signed release, checks it on an emulator, tags `v<version>` and publishes the APK as a GitHub release (section 6 of dev-setup.md) | 27 Oct 2026 |
@@ -78,7 +78,7 @@ Logging (26 Oct 2026):
 Privacy and security:
 - Secrets only in the Keystore/Keychain. Never in SQLite, logs, error messages or the repo.
 - Error messages from the network layer never contain a URL, key or token.
-- The phone only reads from Garmin. Health data leaves the phone only to Claude, with recorded consent and a disclosure log, and in backup files the owner shares.
+- The phone only reads from Garmin. Health data leaves the phone only to Claude, with recorded consent and a disclosure log, and in backups kept in the owner's Even account, sealed on the device (decision 29 Dec 2026 below); before that, also in backup files the owner shares.
 - Cloud sync (phase 2) sends rows **sealed on the phone** (AES-256-GCM with a key the server never has, section 6). The server sees table names, opaque row keys, updated_at and ciphertext; nothing it stores is readable health data. Any server feature that needs plaintext (search, the MCP server) is a new decision here first. So far: the web app's Garmin calls pass through in plain form, never stored (section 6c), and the health connector opens an owner's rows in memory for a live grant the owner made (section 5, decision 31 Oct 2026).
 
 ## 4. Open risks and spikes
@@ -244,6 +244,16 @@ The owner picked a new design on the design canvas (23 Dec 2026), then the web's
 - **Hanken Grotesk** and the 2.0 kit (`src/ui/kit.tsx`, `src/ui/desk.tsx`), with the same palette rules.
 - Every range is Today, 7 days, 4 weeks or Year; 7 days and 4 weeks end on today (2.10.1); a finger along a line chart picks a point (2.4.0).
 - **29 Dec 2026, clean-up (2.10.2, 2.10.3):** what 2.0 left unused went from the code (the chat engine and SDK, Quick add, the dev gallery, the plan before 2.0), and so did the iPhone target and Apple Health, which never ran on a phone.
+
+### 6g. Decision 29 Dec 2026: backups in the account only, without a password
+
+The owner asked for backups to go only to their Even account and to need no password. A backup is still the encrypted backup file (LLD section 9), now sealed with a secret derived from the account data key (`accountBackupSecret`, an HMAC under the ADK): only the account's devices hold the ADK, so the server keeps bytes it cannot open, and any device of the account restores without typing. There is no file to save or restore any more, and no backup password to set. A backup made before keeps its old backup password: the one an older version saved on the phone is tried, and only if that fails is it asked for.
+
+Trade-off, accepted by the owner: the account's password is now the only way back. Losing every device and the password loses the backups too, where a separate backup password used to be a second way in.
+
+### 6h. Decision 29 Dec 2026: the account's email and password live in Profile
+
+Change email and Change password are Profile's Account rows; Sync and devices keeps the sync status, the devices, pairing, and Log out or Delete account (Delete asks for the email first). Changing the email needs the current password, proved as a sign-in (`PUT /v1/me/email`, rate limited the same way); the keys are not tied to the email, so nothing is sealed again. The admin tools come with the health connector for an admin account (users.md section 9), so Claude needs one connector.
 
 ## 7. Rejected options and why
 

@@ -1,6 +1,6 @@
 {
   "name": "even",
-  "version": "2.10.11",
+  "version": "2.11.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -53,7 +53,6 @@
     "@capacitor/filesystem": "^8.1.5",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.3",
-    "@capgo/capacitor-social-login": "^8.7.5",
     "@fontsource-variable/hanken-grotesk": "5.3.1",
     "@hono/node-server": "2.1.5",
     "@modelcontextprotocol/sdk": "1.32.1",

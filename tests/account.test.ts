@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applySignIn, getOwner, parseGoogleIdToken, releaseOwnership, signOut, type GoogleIdentity } from "../src/domain/account/account";
-import { signInWithGoogle, signOutOfGoogle } from "../src/domain/account/service";
+import { applySignIn, getOwner, parseGoogleIdToken, signOut, type GoogleIdentity } from "../src/domain/account/account";
 import { exportBackup, restoreBackup } from "../src/domain/backup/backup";
 import { migratedDb } from "./helpers";
 
@@ -73,17 +72,6 @@ test("first sign-in binds the owner and adopts existing data; the owner signs in
   assert.equal((await getOwner(db))!.subject, "1001", "nothing changed");
 });
 
-test("releasing ownership lets the next account bind, and the data stays", async () => {
-  const { db } = await migratedDb();
-  await applySignIn(db, ana, DEV, NOW);
-  await releaseOwnership(db, NOW + 1);
-  assert.equal(await getOwner(db), null);
-  const res = await applySignIn(db, ben, DEV, NOW + 2);
-  assert.equal(res.status, "bound");
-  assert.equal((await getOwner(db))!.subject, "2002");
-  assert.equal((await db.all("SELECT * FROM account")).length, 1, "one row, re-bound in place");
-});
-
 test("a backup from another Google account is refused; on a fresh phone it restores with its owner", async () => {
   const { db: anaPhone } = await migratedDb();
   await applySignIn(anaPhone, ana, DEV, NOW);
@@ -101,35 +89,6 @@ test("a backup from another Google account is refused; on a fresh phone it resto
   const { db: same } = await migratedDb();
   await applySignIn(same, ana, DEV, NOW + 5);
   await assert.doesNotReject(restoreBackup(same, text, "correct horse battery"));
-});
-
-test("sign-in flow: cancelled, plugin failure, bad token and success", async () => {
-  const { db } = await migratedDb();
-  const run = (signIn: () => Promise<string | null>) => signInWithGoogle(db, { signIn, webClientId: CLIENT, now: () => NOW });
-
-  assert.deepEqual(await run(async () => null), { status: "cancelled" });
-  const failed = await run(async () => {
-    throw new Error("GetCredentialException: no network");
-  });
-  assert.equal(failed.status, "error");
-  assert.ok(failed.status === "error" && !failed.message.includes("GetCredential"), "plugin internals are not shown");
-  const wrongApp = await run(async () => good({ aud: "other" }));
-  assert.ok(wrongApp.status === "error" && /different app/.test(wrongApp.message));
-  assert.equal(await getOwner(db), null, "nothing bound by a failed sign-in");
-
-  const ok = await run(async () => good());
-  assert.equal(ok.status, "bound");
-
-  let deviceSignedOut = false;
-  await signOutOfGoogle(db, {
-    signOut: async () => {
-      deviceSignedOut = true;
-      throw new Error("plugin hiccup");
-    },
-    now: () => NOW + 1,
-  });
-  assert.equal(deviceSignedOut, true);
-  assert.equal((await getOwner(db))!.signedIn, false, "local sign-out happens even if the plugin fails");
 });
 
 test("one identity: a connected device restores only its own sync account's backups, whatever Google says", async () => {

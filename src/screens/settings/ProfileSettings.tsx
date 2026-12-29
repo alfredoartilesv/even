@@ -1,4 +1,8 @@
 import { BodyUnits } from "./BodyUnits";
+import { Estimates } from "./Estimates";
+import { AccountSignIn } from "../cloudsync/AccountSignIn";
+import type { SecretStore } from "../../core/secretStore";
+import type { SyncSession } from "../../domain/cloudsync/session";
 import { fmtWeight, type WeightUnit } from "../../core/units";
 import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
@@ -16,8 +20,6 @@ import {
   saveProfile,
   type Profile,
 } from "../../domain/settings/profile";
-
-const BMI_WORD = { underweight: "underweight", healthy: "healthy range", overweight: "overweight", obese: "obese" } as const;
 
 interface Draft {
   name: string;
@@ -61,7 +63,19 @@ function liveEstimates(draft: Draft, saved: Profile, weightKg: number | null) {
  * The profile the energy and body estimates use. The account and a phone's Google owner went from
  * here on 29 Dec 2026 at the owner's ask: Sync and devices holds the account.
  */
-export function ProfileSettings({ db, onChanged }: { db: SqlDriver; onChanged: () => void }) {
+export function ProfileSettings({
+  db,
+  onChanged,
+  secrets,
+  session,
+  onSession,
+}: {
+  db: SqlDriver;
+  onChanged: () => void;
+  secrets: SecretStore;
+  session: SyncSession | null;
+  onSession: (s: SyncSession | null) => void;
+}) {
   const [draft, setDraft] = useState<Draft>(toDraft(EMPTY_PROFILE));
   const [saved, setSaved] = useState<Profile>(EMPTY_PROFILE);
   const [weight, setWeight] = useState<Weight | null>(null);
@@ -94,17 +108,8 @@ export function ProfileSettings({ db, onChanged }: { db: SqlDriver; onChanged: (
   // Live estimates follow the form, so the owner sees the effect before saving; a half-typed
   // value the form would refuse falls back to the saved profile.
   const live = liveEstimates(draft, saved, weight?.kg ?? null);
-  const kcal = (n: number | null) => (n === null ? null : Math.round(n).toLocaleString());
 
   const unit = saved.weightUnit;
-  const estimateRows: [string, string | null, string?][] = [
-    ["Age", live.ageYears === null ? null : `${live.ageYears} years`],
-    ["BMI", live.bmi ? live.bmi.value.toFixed(1) : null, live.bmi ? BMI_WORD[live.bmi.class] : undefined],
-    ["Basal (BMR)", live.bmrKcal === null ? null : `${kcal(live.bmrKcal)} kcal`],
-    ["Daily energy", live.tdeeKcal === null ? null : `${kcal(live.tdeeKcal)} kcal`],
-    ["Calorie target", live.target ? `${kcal(live.target.kcal)} kcal` : null, live.target?.floored ? "held at BMR: the goal would need less" : undefined],
-    ["Protein", live.proteinG === null ? null : `${live.proteinG} g a day`],
-  ];
   return (
     <div className="v-targets v-profile">
       <PhotoPicker db={db} name={saved.name} onChanged={onChanged} />
@@ -195,20 +200,15 @@ export function ProfileSettings({ db, onChanged }: { db: SqlDriver; onChanged: (
         }}
       />
 
-      <div className="v-targets-head">
-        <span className="v-muted">Your estimates</span>
-      </div>
-      <ul className="v-list">
-        {estimateRows.map(([label, value, note]) => (
-          <li key={label} className="v-target-row">
-            <span>
-              {label}
-              {note && <span className="v-muted v-row-sub">{note}</span>}
-            </span>
-            <b>{value ?? "–"}</b>
-          </li>
-        ))}
-      </ul>
+      <Estimates live={live} weightKg={weight?.kg ?? null} unit={unit} goal={goalText(Number(draft.kgPerWeek) || 0, unit)} />
+      {session && (
+        <>
+          <div className="v-targets-head">
+            <span className="v-muted">Account</span>
+          </div>
+          <AccountSignIn secrets={secrets} session={session} onSession={onSession} />
+        </>
+      )}
     </div>
   );
 }

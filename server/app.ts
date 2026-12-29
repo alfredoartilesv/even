@@ -11,6 +11,7 @@ import {
   MAX_PUSH_BYTES,
   pairingApproveBody,
   pairingStartBody,
+  emailChangeBody,
   profileBody,
   pushBody,
   quotaBody,
@@ -131,6 +132,12 @@ export function createApp(s: Stores, opts: { publicUrl?: string; garminFetch?: t
     const { ownerId } = c.get("device");
     await s.accounts.deleteAccount(ownerId);
     log.info("account deleted", { account: ownerId });
+    return c.json({ ok: true });
+  });
+  app.put("/v1/me/email", async (c) => {
+    const b = await parse(c, emailChangeBody);
+    await s.accounts.changeEmail(c.get("device").ownerId, b.email, b.verifier, clientIp(c));
+    log.info("account email changed", { account: c.get("device").ownerId });
     return c.json({ ok: true });
   });
   app.put("/v1/me/recovery", async (c) => {

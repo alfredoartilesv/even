@@ -98,7 +98,7 @@ export async function getOwner(db: SqlDriver): Promise<Owner | null> {
   };
 }
 
-export type SignInOutcome =
+type SignInOutcome =
   /** First sign-in on this phone: the account now owns the data already here. */
   | { status: "bound"; owner: Owner }
   /** The owner signed in again. Email and name are refreshed. */
@@ -140,15 +140,6 @@ export async function applySignIn(db: SqlDriver, id: GoogleIdentity, deviceId: s
 export async function signOut(db: SqlDriver, now: number = Date.now()): Promise<void> {
   await db.run("UPDATE account SET signed_in = 0, updated_at = ? WHERE id = 'owner' AND deleted_at IS NULL", [now]);
   log.info("owner signed out");
-}
-
-/**
- * Unbind the owner (for example when moving to another Google account). The data stays on the
- * phone and the next account that signs in becomes its owner. The UI must confirm this first.
- */
-export async function releaseOwnership(db: SqlDriver, now: number = Date.now()): Promise<void> {
-  await db.run("UPDATE account SET signed_in = 0, deleted_at = ?, updated_at = ? WHERE id = 'owner' AND deleted_at IS NULL", [now, now]);
-  log.info("ownership released");
 }
 
 /**

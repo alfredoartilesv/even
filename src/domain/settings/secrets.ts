@@ -51,13 +51,8 @@ export async function clearClaudeKey(store: SecretStore): Promise<void> {
   log.info("Claude API key removed");
 }
 
+/** A backup password an older version saved (before 29 Dec 2026): only read, to open backups made with it. */
 export const loadBackupPassword = (store: SecretStore): Promise<string | null> => store.get(SECRET_KEYS.backupPassword);
-
-export async function saveBackupPassword(store: SecretStore, password: string): Promise<void> {
-  if (password.length < 8) throw new Error("The password needs at least 8 characters");
-  await store.set(SECRET_KEYS.backupPassword, password);
-  log.info("backup password saved");
-}
 
 /** Where the earlier freddy sync kept its MCP URL and key. Only read to delete them. */
 const LEGACY_FREDDY_KEYS = ["freddy.mcp_url", "freddy.mcp_key"];

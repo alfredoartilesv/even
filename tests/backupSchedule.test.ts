@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { migratedDb } from "./helpers";
 import { backupIsDue, getBackupFrequency, setBackupFrequency } from "../src/domain/backup/schedule";
-import { loadBackupPassword, memorySecretStore, saveBackupPassword } from "../src/domain/settings/secrets";
+import { loadBackupPassword, memorySecretStore } from "../src/domain/settings/secrets";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 20, 10);
@@ -24,9 +24,9 @@ test("a backup is due with none yet, after its time has passed, and never with N
   assert.equal(backupIsDue("never", null, NOW), false);
 });
 
-test("the backup password is kept in the secret store, refused when short", async () => {
+test("a backup password an older version saved is still read, to open its backups", async () => {
   const store = memorySecretStore();
-  await assert.rejects(saveBackupPassword(store, "short"), /8 characters/);
-  await saveBackupPassword(store, "a long test password");
+  assert.equal(await loadBackupPassword(store), null);
+  await store.set("backup.password", "a long test password");
   assert.equal(await loadBackupPassword(store), "a long test password");
 });

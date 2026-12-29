@@ -2,11 +2,13 @@ import { layout, mount, demoDb, h, click, find, type } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ProfileSettings } from "../src/screens/settings/ProfileSettings";
+import { memorySecretStore } from "../src/core/secretStore";
 import { loadProfile, saveProfile } from "../src/domain/settings/profile";
 import { localDay } from "../src/core/tz";
 
 const noop = () => {};
-const profile = (db: Awaited<ReturnType<typeof demoDb>>) => h(ProfileSettings, { db, onChanged: noop });
+const profile = (db: Awaited<ReturnType<typeof demoDb>>) =>
+  h(ProfileSettings, { db, onChanged: noop, secrets: memorySecretStore(), session: null, onSession: noop });
 const day = () => localDay(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 test("Profile reads like Targets: titled groups of rows, no cards or Save button, and nothing speaks of a chat", async () => {
@@ -18,7 +20,9 @@ test("Profile reads like Targets: titled groups of rows, no cards or Save button
   assert.ok(!m.el.querySelector(".card, fieldset, button[type=submit]"), "rows only, saved as they change");
   assert.doesNotMatch(m.text(), /chat/i);
   const rows = [...m.el.querySelectorAll(".v-list li")];
-  assert.ok(rows.at(-1)?.textContent?.startsWith("Protein"), "Protein is the last row");
+  assert.ok(rows.at(-1)?.textContent?.startsWith("Suggested protein"), "Suggested protein is the last row");
+  assert.match(m.text(), /Suggested calories.*lose 0\.25 kg a week/, "a suggestion for the weight goal, not a target");
+  assert.doesNotMatch(m.text(), /Calorie target|\bAge\b/);
   assert.doesNotMatch(m.text(), /Mifflin|Sync & devices|Every field is optional/);
   await m.unmount();
 });
@@ -54,5 +58,14 @@ test("Profile: the weight goal and weights read in pounds for an owner who weigh
   assert.match(m.text(), /Weigh-in saved/);
   await click(find(m.el, "kg"));
   assert.equal((await loadProfile(db)).weightUnit, "kg");
+  await m.unmount();
+});
+
+test("Profile's estimates say what to add when a figure cannot be made", async () => {
+  layout("phone");
+  const db = await demoDb();
+  await saveProfile(db, { ...(await loadProfile(db)), birthDate: null, sex: null }, day());
+  const m = await mount(profile(db));
+  assert.match(m.text(), /Add your birth date, sex to see every estimate/);
   await m.unmount();
 });
