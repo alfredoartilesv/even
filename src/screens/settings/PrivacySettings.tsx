@@ -24,7 +24,7 @@ const SCOPE_TITLE: Record<ConsentScope, string> = {
 };
 
 const CLASS_WORD: Record<Disclosure["dataClass"], string> = { aggregate: "summary", raw: "detailed", note: "notes", photo: "photo", file: "file" };
-const SHOWN = 5;
+const SHOWN = 1;
 /** The chat's opening snapshot names the tools it ran (domain/claude/context.ts); these say what each one is. */
 const SNAPSHOT_PART: Record<string, string> = {
   list_metrics: "metric list",
@@ -49,9 +49,11 @@ function describe(summary: string): { via: string; what: string } {
           .split(", ")
           .map((t) => SNAPSHOT_PART[t] ?? t.replaceAll("_", " "))
           .join(", ")}`
-      : what,
+      : readableDays(what),
   };
 }
+/** "2026-12-28 to 2026-12-28 (5)" -> "Mon 28 Dec (5)": the server writes ISO days, the owner reads dates. */
+const readableDays = (s: string) => s.replace(/(\d{4}-\d{2}-\d{2}) to \1\b/g, "$1").replace(/\d{4}-\d{2}-\d{2}/g, (d) => fmtDay(d));
 /** "Today, 15:12", "Yesterday, 09:40" or the date: the board's way of saying when something left. */
 function sentWhen(ms: number): string {
   const days = daysAgo(ms);
@@ -60,7 +62,7 @@ function sentWhen(ms: number): string {
   if (days === 1) return `Yesterday, ${time}`;
   return new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
-const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`);
 const daysAgo = (ms: number) => Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${localDay(ms, timeZone())}T00:00:00Z`)) / 86_400_000);
 
 /** What Claude may see and was sent, what is stored on this phone, and the encrypted backup. */
@@ -122,7 +124,7 @@ export function PrivacySettings({
       <section className="card">
         <h2>What Claude can see</h2>
         <p className="muted small">
-          Claude reads nothing on its own: the app answers its questions with what you allow here and records everything it sends. Change your mind any time.
+          Claude reads nothing on its own: Even answers its questions with what you allow here, and lists every answer below. Change your mind any time.
         </p>
         {consent &&
           ALL_SCOPES.map((s) => (
@@ -131,7 +133,7 @@ export function PrivacySettings({
               checked={consent[s]}
               onChange={(on) => void decide(s, on)}
               label={SCOPE_TITLE[s]}
-              note={s === "claude.aggregates" ? "needed for any chat" : undefined}
+              note={s === "claude.aggregates" ? "needed for any answer" : undefined}
               description={CONSENT_TEXT[s]}
             />
           ))}
@@ -143,7 +145,7 @@ export function PrivacySettings({
           <h2>Sent to Claude recently</h2>
           {sent.length > 0 && <span className="muted small">{kb(sent.reduce((n, d) => n + d.bytes, 0))} in all</span>}
         </div>
-        <p className="muted small">Every message shows exactly what left this device.</p>
+        <p className="muted small">Each line is one answer Even gave Claude: when, what and how much.</p>
         {sent.length === 0 ? (
           <p className="sent-box muted small">Nothing yet.</p>
         ) : (
@@ -165,7 +167,7 @@ export function PrivacySettings({
             </ul>
             {sent.length > SHOWN && (
               <button type="button" className="link small accent" onClick={() => setShowAll(!showAll)}>
-                {showAll ? `Show the last ${SHOWN}` : `Show all ${sent.length}`}
+                {showAll ? "Show less" : `Show all ${sent.length}`}
               </button>
             )}
           </>
@@ -179,8 +181,8 @@ export function PrivacySettings({
           <h2>On this phone</h2>
         </div>
         <p className="muted small">
-          In an encrypted database, on this phone only. Keys (Garmin, Claude) are in the phone's secure storage, never in the database or a backup. Logs keep no
-          health values and are cleared when the app closes.
+          In an encrypted database, on this device only. The Garmin key is in the secure storage, never in the database or a backup. Debug logs keep no health
+          values; the newest 5,000 stay here.
         </p>
         {stored.length > 0 && (
           <table className="values">
@@ -374,6 +376,26 @@ function Backup({
             : "When one is due, Settings says so."}
         {freq !== "never" && ` ${nextText(nextBackupDue(freq, lastBackup))}`}
       </p>
+      {/* The password first, on a row of its own with what it is for (the owner's ask, 29 Dec 2026). */}
+      <div className="row backup-pw">
+        <span className="grow">
+          <strong>Backup password</strong>
+          <span className="muted small block">
+            {hasPw ? "Saved on this phone, so backups need no typing." : "Not set yet. A backup is locked with it, and opening one needs it."}
+          </span>
+        </span>
+        <button
+          type="button"
+          className={open === "password" ? undefined : "secondary"}
+          aria-expanded={open === "password"}
+          onClick={() => {
+            setAfterPassword(false);
+            setOpen(open === "password" ? null : "password");
+          }}
+        >
+          {hasPw ? "Change" : "Set password"}
+        </button>
+      </div>
       <div className="actions">
         <button type="button" onClick={() => void backUpNow()} disabled={busy}>
           Back up now
@@ -387,24 +409,11 @@ function Backup({
           Restore a backup
         </button>
       </div>
-      <div className="row small">
-        <span className="grow muted">Password{hasPw ? ", saved on this phone" : ""}</span>
-        <button
-          type="button"
-          className="link accent"
-          onClick={() => {
-            setAfterPassword(false);
-            setOpen(open === "password" ? null : "password");
-          }}
-        >
-          {hasPw ? "Change" : "Set"}
+      {session && (
+        <button type="button" className="link accent small" onClick={() => void backUpNow(true)} disabled={busy}>
+          Save a backup as a file
         </button>
-        {session && (
-          <button type="button" className="link accent" onClick={() => void backUpNow(true)} disabled={busy}>
-            Save a file
-          </button>
-        )}
-      </div>
+      )}
       {open === "password" && (
         <form onSubmit={(e) => void savePassword(e)} className="stack fade-in">
           <p className="muted small">

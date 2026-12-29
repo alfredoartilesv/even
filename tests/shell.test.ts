@@ -34,3 +34,15 @@ test("a target's gate stands in front of the app until it lets it through", asyn
   assert.match(m.text(), /Connect first/);
   await m.unmount();
 });
+
+test("Today's header reads notifications, then sync, then settings", async () => {
+  layout("phone");
+  const m = await mount(h(App, { target: { Frame: TabBarFrame } }), { frame: false });
+  await settle(10);
+  const order = [...m.el.querySelectorAll("button")]
+    .map((b) => b.getAttribute("aria-label") ?? "")
+    .map((l) => (l.startsWith("Notifications") ? "notifications" : /Garmin/.test(l) ? "sync" : l === "Settings" ? "settings" : null))
+    .filter(Boolean);
+  assert.deepEqual(order.slice(0, 3), ["notifications", "sync", "settings"]);
+  await m.unmount();
+});

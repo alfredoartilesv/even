@@ -2,22 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { HEALTH_MCP_PATH, type McpGrant } from "../../core/syncWire";
 import type { SqlDriver } from "../../db/driver";
 import { deviceId } from "../../db/settings";
-import { listAgentActions, undoAgentAction, type AgentAction } from "../../domain/claude/actions";
 import { CONNECTOR_TEXT, consentStatus, hasConsent, recordConsent, type ConnectorScope } from "../../domain/claude/consent";
 import { sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { deviceFetch, shareText } from "../../platform/device";
 import { failed, MsgLine, type Msg } from "../../ui/common";
-import { ConnHead, StatusBadge, Switch } from "../../ui/controls";
+import { ConnHead, Switch } from "../../ui/controls";
 
 /**
- * Settings > Connections > Claude, beside the Chat tab's API key (docs/users.md section 10): Claude's own apps, on the owner's Claude
+ * Settings > Connections > Claude (docs/users.md section 10): Claude's own apps, on the owner's Claude
  * plan, ask about and add to Even's data through the sync server. Here the owner finds the address
  * to add in Claude, turns it on (the consents the server reads from the synced consents table),
- * sees and cuts off its connections, and undoes what it added.
+ * and sees and cuts off its connections. The list of what Claude added, with Undo, went on 29 Dec 2026
+ * at the owner's ask: what it logs is edited or deleted in Food like any entry.
  */
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
-const SHOWN = 10;
 
 /** Claude's sign-ins (MCP grants), each with a Disconnect. Also the admin server's (AdminSettings). */
 export function GrantList({ grants, onDisconnect }: { grants: McpGrant[]; onDisconnect: (g: McpGrant) => void }) {
@@ -76,20 +75,17 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
   const [on, setOn] = useState<Record<ConnectorScope, boolean> | null>(null);
   const [aggregates, setAggregates] = useState(true);
   const [grants, setGrants] = useState<McpGrant[]>([]);
-  const [changes, setChanges] = useState<AgentAction[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
-    const [connector, changesOn, editsOn, agg, actions] = await Promise.all([
+    const [connector, changesOn, editsOn, agg] = await Promise.all([
       hasConsent(db, "claude.connector"),
       hasConsent(db, "claude.connector_changes"),
       hasConsent(db, "claude.connector_edits"),
       consentStatus(db).then((c) => c["claude.aggregates"]),
-      listAgentActions(db),
     ]);
     setOn({ "claude.connector": connector, "claude.connector_changes": changesOn, "claude.connector_edits": editsOn });
     setAggregates(agg);
-    setChanges(actions.filter((a) => a.conversationId === null));
     try {
       setGrants(await api.connectorGrants());
     } catch (err) {
@@ -205,33 +201,6 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
           onDisconnect={(g) => void act(() => api.revokeConnectorGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to reach your data.`)}
         />
       </section>
-
-      {changes.length > 0 && (
-        <section className="card">
-          <h2>Added by Claude</h2>
-          <ul className="entries">
-            {changes.slice(0, SHOWN).map((a) => (
-              <li key={a.id}>
-                <div className="grow">
-                  <div className="small">{a.summary}</div>
-                  <div className="muted small">{when(a.decidedAtMs)}</div>
-                </div>
-                {a.status === "applied" ? (
-                  <button
-                    type="button"
-                    className="link small accent"
-                    onClick={() => void act(async () => (await undoAgentAction(db, a.id), await onSync()), "Undone.")}
-                  >
-                    Undo
-                  </button>
-                ) : (
-                  <StatusBadge status={a.status === "undone" ? "info" : "warning"}>{a.status}</StatusBadge>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </>
   );
 }

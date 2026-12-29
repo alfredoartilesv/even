@@ -100,3 +100,12 @@ test("the web app's connect panel offers to sign in or create an account", async
   await clickAround(m, undefined, 20);
   await m.unmount();
 });
+
+test("Claude connector in Connections lists its sign-ins, not what Claude added", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "connections", session));
+  await settle(10);
+  assert.doesNotMatch(m.text(), /Added by Claude/);
+  await m.unmount();
+});
