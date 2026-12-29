@@ -16,8 +16,7 @@
       "@capacitor-community/sqlite",
       "@capacitor/filesystem",
       "@capacitor/local-notifications",
-      "@capacitor/share",
-      "@capgo/capacitor-social-login"
+      "@capacitor/share"
     ]
   }
 }

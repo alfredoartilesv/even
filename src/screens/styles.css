@@ -172,11 +172,6 @@ button.link {
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: 0.5rem;
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
