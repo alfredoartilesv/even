@@ -3071,3 +3071,9 @@ button.v-desk-line {
 .v-unit-pair .v-seg {
   min-width: 5.5rem;
 }
+/* The stepper's value in a row sits in line with its minus and plus. */
+.v-profile .v-target-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
