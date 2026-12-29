@@ -75,7 +75,7 @@ Decided 28 Oct 2026: the operator works through an **admin account**, a role on 
 - **Settings > Admin** (phone and web, shown only to admins; the server checks the role on every `/v1/admin` request): make an invite for an email (3 to 30 days, the code shown once and sent through the share sheet), list and cancel invites, list accounts (devices, last seen, storage against the quota, friend count), change a quota (10 MB to 2 GB), see and revoke an account's devices, suspend or reactivate an account.
 - **Suspended** means: its devices get 403 on every request, passphrase sign-in is refused (only after the passphrase matched, so a stranger learns nothing), nothing is deleted. An admin cannot suspend themselves. Deleting an account stays with its owner.
 - **Never:** an admin reads no row, key or share, and does not see who is friends with whom (a count only). The server could not read the data anyway.
-- **Audit log** (`admin_audit`): every admin action with who (account id, or `cli`), through what (`app`, `mcp`, `cli`), on which account or invite, when. Ids and numbers only, never an email or a code.
+- **Audit log** (`admin_audit`): every admin action with who (account id, or `cli`), through what (`app`, `mcp`, `cli`), on which account or invite, when. Ids and numbers only, never an email or a code. Since 29 Dec 2026 the app no longer shows it (the owner's ask); the server keeps it, and the admin MCP server's `audit_log` reads it.
 - The same actions are tools of the admin MCP server, for Claude (section 9).
 - CLI: `sync:invite`, `sync:accounts`, `sync:admin`, migrations in the Vercel build.
 - Logs: device ids, counts, durations. Never emails in logs (the account id instead), never blobs.
@@ -170,7 +170,7 @@ The owner asks about their own data in Claude itself (claude.ai, the Claude apps
 - `claude.connector_changes`: the write tools that only add.
 - `claude.connector_edits` (22 Nov 2026): the tools that change or delete food entries, drink entries and saved drink types (architecture.md section 5, decision 22 Nov 2026). Off by default; turned off with the connector.
 - Each read tool still needs its class's consent (`claude.aggregates`, `claude.raw_series`, `claude.notes`), the switches in Settings > Privacy and data.
-Every result sent is logged in `ai_disclosures` (summary "Connector: ...", no conversation) and every change in `agent_actions`; both sync to the phone's "Sent to Claude" list and the connector page.
+Every result sent is logged in `ai_disclosures` (summary "Connector: ...", no conversation) and every change in `agent_actions`; both sync to the phone's "Sent to Claude" list and the connector page. Since 29 Dec 2026 the app no longer lists them (the owner's ask); they are still recorded and sync.
 
 **Sign-in** (`server/oauth.ts`, scope `health`; the admin scope and `/mcp` are unchanged):
 1. Claude finds `/.well-known/oauth-protected-resource/mcp/health`, registers, and opens `/oauth/authorize` with the `/mcp/health` resource.
