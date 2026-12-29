@@ -3074,9 +3074,16 @@ button.v-desk-line {
 }
 
 /* A tapped run dot shows its ring and line, not the browser's blue focus box (the owner, 29 Dec 2026); keys still get one. */
-.v-run-chart [role="button"] {
+/* Tapping one run, then another, painted the chart blue (the owner, 29 Dec 2026): two quick taps
+   selected the chart's text, and the tapped dot kept the browser's focus box and tap flash. The ring
+   and the line show the pick instead. */
+.v-run-chart,
+.v-run-axis,
+.v-legend {
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.v-run-chart [role="button"]:focus:not(:focus-visible) {
+.v-run-chart [role="button"]:focus {
   outline: none;
 }
