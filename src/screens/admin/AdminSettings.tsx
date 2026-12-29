@@ -4,7 +4,7 @@ import type { AdminAccount, AdminDevice, AdminInvite, ServiceHealth } from "../.
 import { sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { deviceFetch, shareText } from "../../platform/device";
 import { failed, MsgLine, plural, type Msg } from "../../ui/common";
-import { StatusBadge, type Status } from "../../ui/controls";
+import { StatusBadge } from "../../ui/controls";
 
 /**
  * You > Admin (docs/users.md section 2.6), shown to admin accounts only. Invites, accounts,
@@ -26,7 +26,6 @@ const seen = (ms: number | null) =>
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 const mb = (bytes: number) => (bytes >= 1_073_741_824 ? `${(bytes / 1_073_741_824).toFixed(1)} GB` : `${(bytes / 1_048_576).toFixed(1)} MB`);
 const QUOTAS_MB = [100, 200, 500, 1_024];
-const INVITE_STATUS: Record<AdminInvite["status"], Status> = { open: "good", used: "info", expired: "warning", cancelled: "warning" };
 
 type AdminApi = ReturnType<typeof sessionApi>["admin"];
 
@@ -188,6 +187,14 @@ function NewInvite({ api, serverUrl, onMade }: { api: AdminApi; serverUrl: strin
   );
 }
 
+/** Joined 30 Oct, Open until 6 Nov, Expired 6 Nov, Cancelled. */
+function inviteLine(i: AdminInvite): string {
+  if (i.status === "used") return `Joined ${seen(i.usedAt)}`;
+  if (i.status === "open") return `Open until ${seen(i.expiresAt)}`;
+  if (i.status === "expired") return `Expired ${seen(i.expiresAt)}`;
+  return "Cancelled";
+}
+
 function Invites({ invites, onCancel }: { invites: AdminInvite[]; onCancel: (i: AdminInvite) => void }) {
   if (invites.length === 0) return null;
   return (
@@ -196,12 +203,9 @@ function Invites({ invites, onCancel }: { invites: AdminInvite[]; onCancel: (i: 
       <ul className="device-list">
         {invites.map((i) => (
           <li key={i.id} className="row">
+            {/* One line: who, and where the invite stands (the owner's ask, 29 Dec 2026). */}
             <span className="grow">
-              <strong>{i.email}</strong> <StatusBadge status={INVITE_STATUS[i.status]}>{i.status}</StatusBadge>
-              <br />
-              <span className="muted small">
-                made {when(i.createdAt)} · {i.status === "used" ? `used ${when(i.usedAt)}` : `until ${when(i.expiresAt)}`}
-              </span>
+              <strong>{i.email}</strong> <span className={`small ${i.status === "open" ? "" : "muted"}`}>{inviteLine(i)}</span>
             </span>
             {i.status === "open" && (
               <button type="button" className="secondary" onClick={() => onCancel(i)}>

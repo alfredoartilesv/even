@@ -145,16 +145,7 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
   return (
     <>
       <section className="card">
-        <ConnHead
-          name="Claude"
-          tone={connected ? "good" : "info"}
-          status={connected ? "Connected" : on?.["claude.connector"] ? "Not signed in yet" : "Off"}
-          note="Through Claude's own apps, on your Claude plan"
-        />
-        <p className="muted small">
-          Ask about your data, or tell it what you ate, in Claude itself (claude.ai, the Claude app). In Claude: Settings &gt; Connectors &gt; Add custom
-          connector, with this address, then sign in with your Even email and passphrase.
-        </p>
+        <ConnHead name="Claude" tone={connected ? "good" : "info"} status={connected ? "Connected" : on?.["claude.connector"] ? "Not signed in yet" : "Off"} />
         <p>
           <code>{url}</code>
         </p>
@@ -169,7 +160,6 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
             Copy address
           </button>
         </div>
-        {grants.length > 0 && <p className="muted small">While a sign-in is connected, Even's server can open your synced data to answer it.</p>}
         <GrantList
           grants={grants}
           onDisconnect={(g) => void act(() => api.revokeConnectorGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to reach your data.`)}
@@ -177,7 +167,6 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
 
         {/* What Claude may see and what it may do, in Claude's own card (the owner's ask, 29 Dec 2026); it was split with Privacy and data. */}
         <h3>What Claude can see and do</h3>
-        <p className="muted small">Claude reads nothing on its own: Even answers its questions with what you allow here. Change your mind any time.</p>
         {on && see && (
           <>
             <Switch
@@ -212,7 +201,6 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
             />
           </>
         )}
-        {see && !see["claude.aggregates"] && <p className="muted small">Questions and summaries are off, so it gets nothing yet.</p>}
         <MsgLine msg={msg} />
       </section>
     </>

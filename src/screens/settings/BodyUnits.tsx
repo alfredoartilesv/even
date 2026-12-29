@@ -91,9 +91,7 @@ export function BodyUnits({ db, saved, weight, onSaved }: { db: SqlDriver; saved
           </li>
         )}
         <li className="v-target-row">
-          <span>
-            Units<span className="v-muted v-row-sub">everywhere in Even and in what Claude reports</span>
-          </span>
+          <span>Units</span>
           <span className="v-unit-pair">
             <Seg
               label="Height unit"

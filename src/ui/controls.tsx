@@ -241,7 +241,7 @@ export function SecretInput({
  * The head of a connection card (handoff 0.7, You > Connections): the name, a dot and a word for its
  * state, one line on what it brings, and the one action that matters now on the right.
  */
-export function ConnHead({ name, status, tone, note, action }: { name: string; status: string; tone: Status; note: ReactNode; action?: ReactNode }) {
+export function ConnHead({ name, status, tone, note, action }: { name: string; status: string; tone: Status; note?: ReactNode; action?: ReactNode }) {
   return (
     <div className="conn-head">
       <span className="grow">
@@ -250,7 +250,7 @@ export function ConnHead({ name, status, tone, note, action }: { name: string; s
           <span className={`conn-dot ${tone}`} aria-hidden />
           {status}
         </span>
-        <span className="muted small">{note}</span>
+        {note && <span className="muted small">{note}</span>}
       </span>
       {action}
     </div>

@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
-import { failed, fmtDay, MsgLine, today, timeZone, type Msg } from "../../ui/common";
+import { failed, MsgLine, today, timeZone, type Msg } from "../../ui/common";
 import { SecretInput, StatusBadge } from "../../ui/controls";
 import { localDay } from "../../core/tz";
 import { lastBackupSaved } from "../../domain/backup/backup";
 import { backUpToAccount, listAccountBackups, OldBackupPasswordNeeded, restoreFromAccount } from "../../domain/backup/accountBackups";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import type { BackupInfo } from "../../core/syncWire";
-import { deviceFetch } from "../../platform/device";
-import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
+import { deviceFetch, isNative as isNativeDevice } from "../../platform/device";
+import { dataBytes, fmtBytes } from "../../domain/settings/dataInventory";
 import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, nextBackupDue, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadBackupPassword, type SecretStore } from "../../domain/settings/secrets";
 import { Seg } from "../../ui/kit";
 
 /** "Meal photos" -> "meal photos", but a name keeps its capital ("Claude ..."). */
-const lowerFirst = (s: string) => (/^(Claude|Coach)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`);
 const daysAgo = (ms: number) => Math.round((Date.parse(`${today()}T00:00:00Z`) - Date.parse(`${localDay(ms, timeZone())}T00:00:00Z`)) / 86_400_000);
 
@@ -40,12 +39,12 @@ export function PrivacySettings({
   onChanged: () => void;
   session: SyncSession | null;
 }) {
-  const [inventory, setInventory] = useState<InventoryRow[]>([]);
+  const [bytes, setBytes] = useState<number | null>(null);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, b] = await Promise.all([dataInventory(db), lastBackupSaved(db)]);
-    setInventory(inv);
+    const [n, b] = await Promise.all([dataBytes(db), lastBackupSaved(db)]);
+    setBytes(n);
     setLastBackup(b);
   }, [db]);
 
@@ -53,41 +52,14 @@ export function PrivacySettings({
     void load();
   }, [load]);
 
-  const stored = inventory.filter((r) => r.count > 0);
-  const empty = inventory.filter((r) => r.count === 0);
-
   return (
     <div className="settings-cards">
       <Backup db={db} secrets={secrets} session={session} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
 
-      <section className="card">
-        <div className="card-head">
-          <h2>On this phone</h2>
-        </div>
-        <p className="muted small">
-          In an encrypted database, on this device only. The Garmin key is in the secure storage, never in the database or a backup. Debug logs keep no health
-          values; the newest 5,000 stay here.
-        </p>
-        {stored.length > 0 && (
-          <table className="values">
-            <tbody>
-              {stored.map((r) => (
-                <tr key={r.label}>
-                  <td>
-                    {r.label}
-                    {r.from && r.to && (
-                      <div className="muted small">
-                        {fmtDay(r.from)} to {fmtDay(r.to)}
-                      </div>
-                    )}
-                  </td>
-                  <td className="num">{r.count.toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {empty.length > 0 && <p className="muted small">Nothing stored yet: {empty.map((r) => lowerFirst(r.label.replace(/ \(.*\)$/, ""))).join(", ")}.</p>}
+      {/* Just the size, on one line (the owner's ask, 29 Dec 2026). */}
+      <section className="card row">
+        <h2 className="grow">{isNativeDevice ? "On this phone" : "In this browser"}</h2>
+        <b>{bytes === null ? "–" : fmtBytes(bytes)}</b>
       </section>
     </div>
   );
@@ -209,21 +181,13 @@ function Backup({
         <p className="muted small">Backups are kept in your Even account. Connect one in Sync and devices to back up.</p>
       ) : (
         <>
-          <p className="muted small">
-            An encrypted copy of everything, kept in your Even account and locked with your account's own key: the server cannot open it, and any of your
-            devices can restore it. Keys are not included.
-          </p>
           <Seg
             label="How often"
             items={BACKUP_FREQUENCIES.map((f) => ({ id: f, label: f[0].toUpperCase() + f.slice(1) }))}
             value={freq}
             onChange={(f) => void pickFreq(f)}
           />
-          <p className="muted small">
-            {freq === "never"
-              ? "No automatic backups or reminders."
-              : `Backs up by itself after a sync when one is due. ${nextText(nextBackupDue(freq, lastBackup))}`}
-          </p>
+          {freq !== "never" && <p className="muted small">{nextText(nextBackupDue(freq, lastBackup))}</p>}
           <div className="actions two">
             <button type="button" onClick={() => void backUpNow()} disabled={busy}>
               Back up now
