@@ -6,7 +6,7 @@
 export type HeightUnit = "cm" | "ftin";
 export type WeightUnit = "kg" | "lb";
 
-export const LB_PER_KG = 2.20462;
+const LB_PER_KG = 2.20462;
 const CM_PER_IN = 2.54;
 
 export function fmtHeight(cm: number, unit: HeightUnit): string {

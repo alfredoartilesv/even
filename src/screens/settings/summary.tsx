@@ -8,14 +8,12 @@ import { loadIdentity, loadProfile } from "../../domain/settings/profile";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import type { SecretStore } from "../../domain/settings/secrets";
 import { garminConnection } from "../../domain/sync/garminConnect";
-import { APP_VERSION } from "../../platform/buildInfo";
-import { platformName } from "../../platform/device";
 import { fmtDay, today } from "../../ui/common";
 
 export const PLATFORM: Record<string, string> = { android: "Android", ios: "iOS", web: "Browser" };
 
 /** Where each settings page stands, in a few words, for the menu rows and the wide overview. */
-export interface SettingsSummary {
+interface SettingsSummary {
   name: string | null;
   photo: string | null;
   heightCm: number | null;
@@ -68,15 +66,6 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
   }, [db, secrets, version]);
   return s;
 }
-
-const GARMIN_WORD = { connected: "Garmin connected", not_connected: "Garmin not connected", needs_attention: "Garmin needs attention" } as const;
-
-export const hints = (s: SettingsSummary) => ({
-  profile: [s.name, s.calorieTarget !== null && `${Math.round(s.calorieTarget).toLocaleString()} kcal target`].filter(Boolean).join(" · ") || undefined,
-  connections: GARMIN_WORD[s.garmin],
-  privacy: s.lastBackupMs ? `Backed up ${fmtDay(new Date(s.lastBackupMs).toLocaleDateString("en-CA"))}` : "No backup yet",
-  about: `${APP_VERSION} · ${PLATFORM[platformName] ?? platformName}${s.schema ? ` · schema v${s.schema}` : ""}`,
-});
 
 /** The menu nudges when a backup is due at the owner's chosen frequency (Never: no nudge). */
 export const backupDue = (s: SettingsSummary, nowMs: number = Date.now()) => backupIsDue(s.backupFrequency, s.lastBackupMs, nowMs);

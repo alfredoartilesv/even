@@ -22,16 +22,6 @@ import type { ClaudeCreate } from "./engine";
 
 const log = createLogger("chat.connect");
 
-/** Where the owner creates a key. Open in the system browser. */
-export const CLAUDE_KEYS_URL = "https://platform.claude.com/settings/keys";
-
-/** Steps the connect screen shows, in order. */
-export const CONNECT_STEPS = [
-  "Open the Claude Console (button below) and sign in, or create an account. Billing is per use, on that account.",
-  "Create a key: Linked account = you, and pick an expiration (30 days is a good balance; you can reconnect any time).",
-  "Copy the key (it starts with sk-ant-) and paste it here. The app checks it with Claude before saving it in the phone's secure storage.",
-] as const;
-
 const KEYS = { verifiedAt: "claude.verified_at", keyHint: "claude.key_hint", problem: "claude.problem" } as const;
 
 export type ConnectionStatus = "not_connected" | "connected" | "needs_attention";
@@ -45,7 +35,7 @@ export interface ClaudeConnection {
   problem: string | null;
 }
 
-export type ConnectResult = { ok: true; connection: ClaudeConnection } | { ok: false; message: string };
+type ConnectResult = { ok: true; connection: ClaudeConnection } | { ok: false; message: string };
 
 /** Check the key with Claude, then store it. A key that fails the check is never saved. */
 export async function connectClaude(

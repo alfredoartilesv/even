@@ -14,7 +14,7 @@ import { applySignIn, parseGoogleIdToken, signOut, type SignInOutcome } from "./
 
 const log = createLogger("account");
 
-export type SignInResult = SignInOutcome | { status: "cancelled" } | { status: "error"; message: string };
+type SignInResult = SignInOutcome | { status: "cancelled" } | { status: "error"; message: string };
 
 export async function signInWithGoogle(
   db: SqlDriver,

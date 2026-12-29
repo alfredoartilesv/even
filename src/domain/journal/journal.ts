@@ -22,7 +22,7 @@ function localDayOf(ms: number, offsetMin: number): string {
   return new Date(ms + offsetMin * 60_000).toISOString().slice(0, 10);
 }
 
-export interface MeasurementInput {
+interface MeasurementInput {
   measuredAtMs: number;
   offsetMin: number;
   kind: string;
@@ -62,7 +62,7 @@ export async function insertMeasurement(db: SqlDriver, m: MeasurementInput, s: S
   return id;
 }
 
-export interface DayNoteInput {
+interface DayNoteInput {
   localDay: string;
   mood?: number | null;
   energy?: number | null;

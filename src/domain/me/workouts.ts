@@ -126,7 +126,7 @@ export async function listWorkouts(db: SqlDriver, from: string, to: string): Pro
     .sort((a, b) => (a.day === b.day ? (b.startMs ?? 0) - (a.startMs ?? 0) || b.key.localeCompare(a.key) : a.day < b.day ? 1 : -1));
 }
 
-export interface SportTotal {
+interface SportTotal {
   sport: SportId;
   sessions: number;
   durationS: number;
@@ -148,7 +148,7 @@ export function sportTotals(workouts: Workout[]): SportTotal[] {
   return [...by.values()].sort((a, b) => b.durationS - a.durationS || b.sessions - a.sessions);
 }
 
-export interface WeekVolume {
+interface WeekVolume {
   /** Monday of the week. */
   week: string;
   sessions: number;

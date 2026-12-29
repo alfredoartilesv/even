@@ -18,7 +18,7 @@ export const ACTIVITY_FACTORS = {
 export type ActivityLevel = keyof typeof ACTIVITY_FACTORS;
 
 /** kcal per gram (Atwater general factors). */
-export const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9, alcohol: 7 } as const;
+const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9, alcohol: 7 } as const;
 
 /** Energy in 1 kg of body weight change, the usual planning figure. */
 export const KCAL_PER_KG_BODY = 7700;
@@ -76,7 +76,7 @@ export function healthyWeightRange(heightCm: number): { minKg: number; maxKg: nu
 
 // ---- Energy ----
 
-export interface Person {
+interface Person {
   sex: Sex;
   weightKg: number;
   heightCm: number;
@@ -115,7 +115,7 @@ export const kgPerWeekFromBalance = (balanceKcalPerDay: number) => (balanceKcalP
 
 // ---- Nutrition ----
 
-export interface MacroGrams {
+interface MacroGrams {
   proteinG?: number | null;
   carbsG?: number | null;
   fatG?: number | null;
@@ -162,7 +162,7 @@ export function alcoholGrams(volumeMl: number, abvPercent: number): number {
 }
 
 /** Grams per standard drink in some countries. Spain counts 10 g, the US 14 g, the UK unit is 8 g. */
-export const STANDARD_DRINK_G = { ES: 10, EU: 10, UK: 8, US: 14 } as const;
+const STANDARD_DRINK_G = { ES: 10, EU: 10, UK: 8, US: 14 } as const;
 
 export function standardDrinks(grams: number, country: keyof typeof STANDARD_DRINK_G = "ES"): number {
   return grams / STANDARD_DRINK_G[country];
@@ -193,7 +193,7 @@ export function maxHeartRate(ageYears: number): number {
   return round(208 - 0.7 * positive(ageYears, "Age"));
 }
 
-export interface HrZone {
+interface HrZone {
   zone: 1 | 2 | 3 | 4 | 5;
   minBpm: number;
   maxBpm: number;
@@ -213,7 +213,7 @@ export function heartRateZones(maxBpm: number, restingBpm?: number): HrZone[] {
 
 // ---- Series ----
 
-export interface DayPoint {
+interface DayPoint {
   day: string;
   value: number;
 }

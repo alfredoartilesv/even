@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 
 /** How far (px, after damping) a pull goes before letting go starts the refresh, and the most it shows. */
-export const PULL_TRIGGER = 64;
+const PULL_TRIGGER = 64;
 const PULL_MAX = 96;
 /** Finger travel is halved, so the page follows the finger more slowly and the pull feels deliberate. */
 const DAMPING = 0.5;
 
 /** Pull distance on screen for a finger that moved dy px down (negative or zero: no pull). Pure. */
-export const pullFor = (dy: number) => (dy <= 0 ? 0 : Math.min(PULL_MAX, dy * DAMPING));
+const pullFor = (dy: number) => (dy <= 0 ? 0 : Math.min(PULL_MAX, dy * DAMPING));
 
 /**
  * Pull down from the top of the page to refresh, as in most phone apps: a sync symbol comes down

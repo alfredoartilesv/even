@@ -23,7 +23,6 @@ export const syncRow = z.object({
 export type SyncRow = z.infer<typeof syncRow>;
 
 export const pushBody = z.object({ rows: z.array(syncRow).check(z.maxLength(SYNC_PAGE)) });
-export type PushBody = z.infer<typeof pushBody>;
 
 /**
  * A backup kept in the account (2.0, server/backups.ts): the encrypted backup file as the phone
@@ -45,7 +44,7 @@ export interface PushResult {
   ignored: number;
 }
 
-export interface PulledRow extends SyncRow {
+interface PulledRow extends SyncRow {
   seq: number;
 }
 
@@ -61,12 +60,12 @@ export interface PullResult {
 const b64 = (max: number) => z.string().check(z.minLength(1), z.maxLength(max), z.regex(/^[A-Za-z0-9+/_=-]+$/));
 const email = z.string().check(z.trim(), z.toLowerCase(), z.minLength(3), z.maxLength(254), z.regex(/^[^\s@]+@[^\s@]+$/));
 const label = z.string().check(z.trim(), z.minLength(1), z.maxLength(60));
-export const DEVICE_KINDS = ["phone", "web", "pc"] as const;
+const DEVICE_KINDS = ["phone", "web", "pc"] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 const device = z.object({ name: label, kind: z.enum(DEVICE_KINDS) });
 
 /** The account's keys as the server keeps them: all sealed or public (src/domain/cloudsync/keys.ts). */
-export const accountKeys = z.object({
+const accountKeys = z.object({
   identityPublic: z.string().check(z.minLength(1), z.maxLength(2_000)),
   identityPrivate: b64(4_000),
   adkWrapped: b64(1_000),
@@ -93,7 +92,6 @@ export interface RecoveryStart {
   iterations: number;
 }
 export const recoveryFinishBody = z.object({ email, verifier: b64(200), device });
-export type RecoveryFinishBody = z.infer<typeof recoveryFinishBody>;
 
 export const recoveryUpdateBody = z.object({
   adkWrapped: b64(1_000),
@@ -170,7 +168,7 @@ export interface Share {
   createdAt: number;
 }
 
-export const shareRow = z.object({ day: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)), updatedAt: z.int().check(z.nonnegative()), blob: b64(20_000) });
+const shareRow = z.object({ day: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)), updatedAt: z.int().check(z.nonnegative()), blob: b64(20_000) });
 export type ShareRow = z.infer<typeof shareRow>;
 export const shareRowsBody = z.object({ rows: z.array(shareRow).check(z.maxLength(SHARE_DAYS * 2)) });
 export interface ShareRowsResult {
@@ -182,12 +180,11 @@ export interface ShareRowsResult {
 // ---- Admin (docs/users.md section 2.6): accounts, invites and devices; never a sealed row ----
 
 /** Where an admin action came from: the app's Settings > Admin, Claude through the MCP server, or the CLI. */
-export const ADMIN_VIA = ["app", "mcp", "cli"] as const;
+const ADMIN_VIA = ["app", "mcp", "cli"] as const;
 export type AdminVia = (typeof ADMIN_VIA)[number];
 
 export const INVITE_MAX_DAYS = 30;
 export const adminInviteBody = z.object({ email, days: z.optional(z.int().check(z.gte(1), z.lte(INVITE_MAX_DAYS))) });
-export type AdminInviteBody = z.infer<typeof adminInviteBody>;
 /** Quotas between 10 MB and 2 GB (Neon's free plan holds 0.5 GB for everyone). */
 export const QUOTA_MIN_BYTES = 10 * 1_048_576;
 export const QUOTA_MAX_BYTES = 2_048 * 1_048_576;

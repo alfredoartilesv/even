@@ -35,7 +35,7 @@ const monthTitle = (m: string) => utc(`${m}-15`).toLocaleDateString(undefined, {
 const hours = (s: number) => s / 3600;
 
 /** "Sat 17 Oct", with the year added when it is not this year. */
-export function fmtDayYear(day: string): string {
+function fmtDayYear(day: string): string {
   const d = fmtDay(day);
   return day.slice(0, 4) === today().slice(0, 4) ? d : `${d} ${day.slice(0, 4)}`;
 }
@@ -267,7 +267,7 @@ function TrainingEffect({ label, value }: { label: string; value: number }) {
  * without one) large with time, pace or speed and heart rate beside it. Tap it for the rest the
  * watch measured, as small tiles, and training effect as a 0-5 scale.
  */
-export function WorkoutRow({ w }: { w: Workout }) {
+function WorkoutRow({ w }: { w: Workout }) {
   const mark = SPORT_MARK[w.sport];
   const speed = w.sport === "cycling" ? fmtSpeed(w.durationS, w.distanceM) : fmtPace(w.durationS, w.distanceM);
   const hero = w.distanceM ? fmtDistance(w.distanceM) : w.durationS ? fmtDuration(w.durationS) : null;

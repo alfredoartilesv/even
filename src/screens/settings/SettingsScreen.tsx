@@ -23,7 +23,7 @@ import type { SecretStore } from "../../domain/settings/secrets";
 export type SettingsPage = "targets" | "profile" | "sync" | "friends" | "connections" | "privacy" | "logs" | "about" | "admin";
 
 /** Rows in Settings that open another section rather than a page of Settings: How I feel (2.0). */
-export type YouLink = "feel";
+type YouLink = "feel";
 
 interface Props {
   db: SqlDriver;

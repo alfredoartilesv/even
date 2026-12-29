@@ -15,8 +15,8 @@ const log = createLogger("mealprep");
  * Kept in app_settings beside the tuppers a day (one small JSON value per device, like that one),
  * days before the last month dropped as it is written.
  */
-export type PrepMeal = "breakfast" | "lunch" | "dinner";
-export const PREP_MEALS: PrepMeal[] = ["breakfast", "lunch", "dinner"];
+type PrepMeal = "breakfast" | "lunch" | "dinner";
+const PREP_MEALS: PrepMeal[] = ["breakfast", "lunch", "dinner"];
 
 const MEALS_KEY = "meal_prep.meals";
 const SKIPS_KEY = "meal_prep.skips";
@@ -85,7 +85,7 @@ export async function skipTupper(db: SqlDriver, day: string, today: string, by: 
   return setDaySkips(db, day, today, n, nowMs);
 }
 
-export interface DaySkips {
+interface DaySkips {
   /** Skipped by hand. */
   manual: number;
   /** Meals the tuppers are for that were logged as something else. */
@@ -118,10 +118,7 @@ export async function skipsBetween(db: SqlDriver, from: string, to: string, meal
  * 10 Nov 2026: skipping tomorrow's lunch, then logging lunch out, dropped dinner's tupper too).
  * Only meals eaten out beyond the planned skips add to them.
  */
-export const daySkipCount = (d: DaySkips) => Math.max(d.manual, d.ateOut.length);
-
-/** Hand skips not yet used up by a meal logged as something else that day. */
-export const skipsLeft = (d: DaySkips) => Math.max(0, d.manual - d.ateOut.length);
+const daySkipCount = (d: DaySkips) => Math.max(d.manual, d.ateOut.length);
 
 /** Tuppers not eaten each day, for the plan (planDefrost's skips). */
 export const skipCounts = (s: Map<string, DaySkips>) => new Map([...s].map(([d, v]) => [d, daySkipCount(v)]));

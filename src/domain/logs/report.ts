@@ -8,7 +8,7 @@ import { format, type Level, type LogRecord, type Threshold } from "../../core/l
  * report adds nothing that is not on screen in the Logs tab.
  */
 
-export interface ReportContext {
+interface ReportContext {
   /** "android", "ios" or "web". */
   platform: string;
   /** Version and kind, "0.1.0, production". */

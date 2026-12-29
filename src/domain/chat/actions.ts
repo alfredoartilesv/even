@@ -32,7 +32,7 @@ type BetaTool = Anthropic.Beta.Messages.BetaTool;
  */
 
 /** One reversible effect of an applied action. */
-export type ActionRow =
+type ActionRow =
   | { op: "food"; table: "food_entries"; id: string }
   | { op: "saved_meal"; table: "saved_meals"; id: string }
   | { op: "meal_prep"; table: "meal_preps"; id: string }
@@ -98,7 +98,6 @@ const OP_TABLES: Record<ActionRow["op"], readonly string[]> = {
   drink_type_edit: ["drink_types"],
   restore: ["food_entries", "drink_entries", "drink_types"],
 };
-export const AGENT_TABLES = [...new Set(Object.values(OP_TABLES).flat())];
 
 export interface ActionContext {
   db: SqlDriver;
@@ -132,7 +131,7 @@ const DEFAULT_TIME: Record<string, string> = { breakfast: "08:30", lunch: "14:00
 export const nullableNumber = (description: string) => ({ type: ["number", "null"], description });
 export const nullableString = (description: string) => ({ type: ["string", "null"], description });
 export const nullableMeal = { type: ["string", "null"], enum: [...MEALS, null], description: "breakfast, lunch, dinner, snack, prep, or null" };
-export const TIME_DESC = "Local time HH:MM, or null (today: now; another day: a usual time for the meal)";
+const TIME_DESC = "Local time HH:MM, or null (today: now; another day: a usual time for the meal)";
 
 export const text = (max: number) => z.string().trim().min(1).max(max);
 export const optText = (max: number) =>
@@ -960,7 +959,7 @@ export const WRITE_TOOLS_BY_NAME = new Map(WRITE_TOOLS.map((t) => [t.definition.
 
 // ---- action log and undo --------------------------------------------------------------------
 
-export type ActionStatus = "applied" | "declined" | "failed" | "undone";
+type ActionStatus = "applied" | "declined" | "failed" | "undone";
 
 export async function logAgentAction(
   db: SqlDriver,

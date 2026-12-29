@@ -9,7 +9,7 @@ import { fromB64, SYNC_SECRET_BYTES, toB64 } from "./seal.js";
  */
 
 export const PASSPHRASE_ITERATIONS = 600_000;
-export const MIN_PASSPHRASE = 12;
+const MIN_PASSPHRASE = 12;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -121,7 +121,7 @@ export async function fingerprint(publicJwk: string): Promise<string> {
 
 // ---- Pairing: seal the account keys to the new device's one-time key ----
 
-export interface PairingPayload {
+interface PairingPayload {
   adk: string;
   identityPrivate: JsonWebKey;
   identityPublic: string;

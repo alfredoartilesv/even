@@ -175,7 +175,7 @@ export function assertBackupOwner(o: {
  * Restore guard: a backup whose data belongs to another Google account must not be merged in.
  * `backupSubject` is the live owner in the backup file, if any. Throws a message safe to show.
  */
-export function assertSameOwner(current: Owner | null, backupSubject: string | null, backupEmail: string | null): void {
+function assertSameOwner(current: Owner | null, backupSubject: string | null, backupEmail: string | null): void {
   if (current && backupSubject && current.subject !== backupSubject) {
     throw new Error(
       `This backup belongs to another Google account${backupEmail ? ` (${backupEmail})` : ""}. Restore it on a phone owned by that account, or release ownership here first.`,

@@ -10,7 +10,7 @@ import { loadClaudeKey, loadGarminKey, type SecretStore } from "./secrets";
  * install that already has a profile or a key never sees it, so phones set up before 0.7 skip it.
  * Device-local: app_settings syncs only the profile.
  */
-export const FIRST_RUN_KEY = "onboarding.done";
+const FIRST_RUN_KEY = "onboarding.done";
 
 export async function needsFirstRun(db: SqlDriver, secrets: SecretStore): Promise<boolean> {
   if ((await getSetting(db, FIRST_RUN_KEY)) !== null) return false;
@@ -22,15 +22,12 @@ export async function finishFirstRun(db: SqlDriver, nowMs: number = Date.now()):
   await setSetting(db, FIRST_RUN_KEY, String(nowMs), nowMs);
 }
 
-export interface FirstTargets {
+interface FirstTargets {
   kcal: number;
   proteinG: number;
   /** Standard drinks a week, at most; 0 sets no limit. */
   drinksPerWeek: number;
 }
-
-/** Gentle starting points the Targets step opens with. */
-export const FIRST_TARGETS: FirstTargets = { kcal: 2300, proteinG: 150, drinksPerWeek: 10 };
 
 /**
  * The Targets step's three numbers as goals: the daily calorie and protein targets (as the food

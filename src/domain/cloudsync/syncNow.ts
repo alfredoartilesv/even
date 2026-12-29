@@ -11,8 +11,8 @@ import { sessionApi, type SyncSession } from "./session";
 
 const log = createLogger("cloudsync");
 
-export const LAST_CLOUD_SYNC_KEY = "cloudsync.last_ms";
-export const LAST_CLOUD_ERROR_KEY = "cloudsync.last_error";
+const LAST_CLOUD_SYNC_KEY = "cloudsync.last_ms";
+const LAST_CLOUD_ERROR_KEY = "cloudsync.last_error";
 
 export type CloudSyncResult = CloudSyncReport & { shared: number };
 

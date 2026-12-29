@@ -39,7 +39,7 @@ export function readGarminZip(bytes: Uint8Array): GarminFile[] {
  * nothing) and catalog rows (their daily aggregation defaults come from classifyMetric).
  * One transaction. Returns the number of samples written.
  */
-export async function storeGarminImport(
+async function storeGarminImport(
   db: SqlDriver,
   parsed: GarminImport,
   nowMs: number = Date.now(),
@@ -65,10 +65,7 @@ export async function importGarminZip(
   return { written, parsed };
 }
 
-/** Largest ZIP the phone reads in one go (it is held in memory while the JSON files are unpacked). */
-export const MAX_ZIP_BYTES = 1024 * 1024 * 1024;
-
-export interface ExportCoverage {
+interface ExportCoverage {
   readings: number;
   from: string | null;
   to: string | null;

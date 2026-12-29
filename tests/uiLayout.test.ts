@@ -9,7 +9,6 @@ import { SideNav, type SideNavState } from "../src/apps/web/SideNav";
 import { TABS, visibleTabs } from "../src/shell/tabs";
 import { connectGate } from "../src/apps/web/connectGate";
 import type { SyncSession } from "../src/domain/cloudsync/session";
-import { greeting } from "../src/domain/dashboard/greeting";
 import { MEAL_PREP_VIEWS } from "../src/screens/mealprep/MealPrepScreen";
 import { ConnectorSettings } from "../src/screens/cloudsync/ConnectorSettings";
 import { ADMIN_MENU, SETTINGS_MENU, youLinkShown } from "../src/screens/settings/SettingsScreen";
@@ -17,7 +16,6 @@ import { Ring } from "../src/ui/charts";
 import { ChipGroup, RangePicker, ScaleRating, Switch } from "../src/ui/controls";
 import { Icon, ICON_NAMES } from "../src/ui/icons";
 import { MenuList, NavMenu, PageHeader, QuickActions, SectionHeader, Segmented, SubTabs } from "../src/ui/layout";
-import { drinkKind } from "../src/screens/alcohol/AlcoholView";
 
 const noop = () => {};
 
@@ -243,13 +241,6 @@ test("Ring: progress against a goal or a limit, in words as well as the arc", ()
   assert.doesNotMatch(renderToStaticMarkup(h(Ring, { label: "Steps", value: 5000, target: null })), /ring-fill/, "no arc without a target");
 });
 
-test("greeting: Hi with the first name when there is one", () => {
-  assert.equal(greeting("Alex Rivera"), "Hi, Alex");
-  assert.equal(greeting("Sam"), "Hi, Sam");
-  assert.equal(greeting(null), "Hi");
-  assert.equal(greeting("  "), "Hi");
-});
-
 // Consistency rules: screens use the shared frame, not their own copies of it.
 const SRC = resolve(import.meta.dirname, "../src");
 function walk(dir: string, out: string[] = []): string[] {
@@ -355,16 +346,4 @@ test("the Claude connector page gives the address to add in Claude, or asks to s
   );
   assert.match(on, /<code>https:\/\/even\.example\/mcp\/health<\/code>/);
   assert.match(on, /Add custom connector/);
-});
-
-test("drinks: each gets a kind for its icon from its name, or its strength when the name says nothing", () => {
-  assert.equal(drinkKind("Cerveza", 5), "beer");
-  assert.equal(drinkKind("Michelada", 4), "beer");
-  assert.equal(drinkKind("Vino tinto", 13), "wine");
-  assert.equal(drinkKind("Kalimotxo", 6.5), "wine");
-  assert.equal(drinkKind("Ron con cola", 10), "mixed");
-  assert.equal(drinkKind("Mojito", 12), "cocktail");
-  assert.equal(drinkKind("Florero", 6.5), "beer");
-  assert.equal(drinkKind("Something", 13), "wine");
-  assert.equal(drinkKind("Something", 40), "mixed");
 });

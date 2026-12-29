@@ -17,7 +17,7 @@ type Content = Anthropic.Beta.Messages.BetaMessageContentParam;
  * message; deleting a conversation is a soft delete of the whole thing.
  */
 
-export interface Conversation {
+interface Conversation {
   id: string;
   title: string | null;
   model: string | null;
@@ -25,7 +25,7 @@ export interface Conversation {
   updatedAt: number;
 }
 
-export interface StoredMessage {
+interface StoredMessage {
   id: string;
   seq: number;
   role: "user" | "assistant";

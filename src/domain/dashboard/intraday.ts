@@ -1,7 +1,7 @@
 import { localDayStart } from "../../core/tz";
 
 /** One point of a day's eaten-against-burned chart: an hour of the day, or the current time. */
-export interface EnergyPoint {
+interface EnergyPoint {
   /** Minutes after the day's local midnight. */
   minute: number;
   /** Food and drinks logged up to this time, kcal. */

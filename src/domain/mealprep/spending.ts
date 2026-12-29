@@ -23,7 +23,7 @@ export interface Trip {
   createdBy: "user" | "assistant";
 }
 
-export interface NewTrip {
+interface NewTrip {
   shop: string;
   amount: number | null;
   /** Local day it was paid; today by default. */
@@ -120,7 +120,7 @@ export async function knownShops(db: SqlDriver, limit = 8): Promise<string[]> {
   return rows.map((r) => r.shop);
 }
 
-export interface ShopTotal {
+interface ShopTotal {
   shop: string;
   total: number;
   trips: number;
@@ -152,8 +152,6 @@ export async function spending(db: SqlDriver, from: string, to: string): Promise
 }
 
 // ---- Months ("2026-10") ----
-
-export const monthOf = (day: string) => day.slice(0, 7);
 
 export function addMonths(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);

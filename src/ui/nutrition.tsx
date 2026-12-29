@@ -1,7 +1,5 @@
 import { Meter, StackedBar, type RingMacro } from "./charts/figures";
 import { seriesColor } from "./charts/frame";
-import { kcalFromMacros } from "../core/health";
-import { numOrNull } from "./common";
 import { fmtValue } from "./charts/scale";
 
 /**
@@ -32,7 +30,7 @@ export function CalorieMeter({ eaten, target, fromDrinks = 0 }: { eaten: number;
   );
 }
 
-export interface MacroNumbers {
+interface MacroNumbers {
   calories: number | null;
   proteinG: number | null;
   carbsG: number | null;
@@ -110,183 +108,6 @@ export function MacroSplit({ proteinG, carbsG, fatG }: { proteinG: number | null
     { label: `Fat ${fmtValue(f)} g`, value: f * 9, slot: 3 },
   ];
   return <StackedBar parts={parts} format={kcal} unit="kcal" label="Calories by macro" />;
-}
-
-/** The text a kcal and macros form holds: what the person typed, numbers parsed on save. */
-export interface MacroDraft {
-  calories: string;
-  proteinG: string;
-  carbsG: string;
-  fatG: string;
-}
-
-/** kcal from the macros typed so far, when they are all valid numbers (4/4/9 kcal per gram); null otherwise. */
-export function estimateKcal(d: Pick<MacroDraft, "proteinG" | "carbsG" | "fatG">): number | null {
-  const m = { proteinG: numOrNull(d.proteinG), carbsG: numOrNull(d.carbsG), fatG: numOrNull(d.fatG) };
-  if (Object.values(m).some((v) => v !== null && !(v >= 0))) return null;
-  const k = kcalFromMacros(m);
-  return k === null ? null : Math.round(k);
-}
-
-/**
- * kcal, protein, carbs and fat as four decimal fields in a grid: a meal in the food log, a portion
- * of a recipe. `kcalHint` is the estimate from the macros, shown when kcal is left empty.
- */
-export function MacroInputs({ draft, set, kcalHint = null }: { draft: MacroDraft; set: (patch: Partial<MacroDraft>) => void; kcalHint?: number | null }) {
-  const field = (label: string, key: keyof MacroDraft) => (
-    <label>
-      {label}
-      <input
-        inputMode="decimal"
-        value={draft[key]}
-        placeholder={key === "calories" && kcalHint !== null ? `≈ ${kcalHint}` : undefined}
-        title={key === "calories" && kcalHint !== null ? "Left empty, kcal is estimated from the macros" : undefined}
-        onChange={(e) => set({ [key]: e.target.value })}
-      />
-    </label>
-  );
-  return (
-    <div className="grid macro-grid">
-      {field("kcal", "calories")}
-      {field("Protein g", "proteinG")}
-      {field("Carbs g", "carbsG")}
-      {field("Fat g", "fatG")}
-    </div>
-  );
-}
-
-/** "689" from 689, "12.5" from 12.5: what a stepper writes back into its field. */
-const stepText = (n: number) => String(Math.round(n * 10) / 10);
-
-/**
- * A number typed in or nudged with − and + (the owner's ask, 15 Nov 2026): never below 0, and an
- * empty field starts from `base` (the kcal the macros add up to), so + is never a jump from 0.
- */
-export function NumberStepper({
-  label,
-  value,
-  onChange,
-  step,
-  unit,
-  base = 0,
-  placeholder,
-  color,
-  big = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  step: number;
-  unit: string;
-  base?: number;
-  placeholder?: string;
-  /** The macro's colour, as a dot before the label. */
-  color?: string;
-  big?: boolean;
-}) {
-  const nudge = (dir: 1 | -1) => {
-    const n = numOrNull(value);
-    onChange(stepText(Math.max(0, (n !== null && n >= 0 ? n : base) + dir * step)));
-  };
-  return (
-    <div className={big ? "num-step big" : "num-step"}>
-      <span className="num-step-label">
-        {color && <span className="num-step-dot" style={{ background: color }} aria-hidden />}
-        {label}
-      </span>
-      <span className="num-step-controls">
-        <button type="button" className="secondary num-step-btn" aria-label={`Less ${label.toLowerCase()}`} onClick={() => nudge(-1)}>
-          −
-        </button>
-        <span className="num-step-field">
-          <input
-            inputMode="decimal"
-            aria-label={`${label}, ${unit}`}
-            value={value}
-            placeholder={placeholder ?? "0"}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <span className="num-step-unit">{unit}</span>
-        </span>
-        <button type="button" className="secondary num-step-btn" aria-label={`More ${label.toLowerCase()}`} onClick={() => nudge(1)}>
-          +
-        </button>
-      </span>
-    </div>
-  );
-}
-
-/**
- * A meal's calories (large, 10 kcal a tap) and protein, carbs and fat (5 g a tap) as steppers, with
- * what the macros add up to under them. Left empty, the calories are estimated from the macros.
- */
-export function MacroSteppers({ draft, set }: { draft: MacroDraft; set: (patch: Partial<MacroDraft>) => void }) {
-  const hint = estimateKcal(draft);
-  return (
-    <div className="macro-steppers">
-      <NumberStepper
-        big
-        label="Calories"
-        unit="kcal"
-        step={10}
-        base={hint ?? 0}
-        value={draft.calories}
-        placeholder={hint !== null ? `≈ ${hint}` : undefined}
-        onChange={(v) => set({ calories: v })}
-      />
-      <NumberStepper label="Protein" unit="g" step={5} color={seriesColor(1)} value={draft.proteinG} onChange={(v) => set({ proteinG: v })} />
-      <NumberStepper label="Carbs" unit="g" step={5} color={seriesColor(2)} value={draft.carbsG} onChange={(v) => set({ carbsG: v })} />
-      <NumberStepper label="Fat" unit="g" step={5} color={seriesColor(3)} value={draft.fatG} onChange={(v) => set({ fatG: v })} />
-      {hint !== null && <span className="muted small">Protein, carbs and fat add up to ≈ {hint.toLocaleString()} kcal</span>}
-    </div>
-  );
-}
-
-/**
- * Protein, carbs and fat against their daily targets as three bars (handoff 0.7, Today's balance
- * card), in the macro colours every screen shares. A bar without a target shows the grams only.
- */
-export function MacroBars({
-  grams,
-  targets,
-  mode = "of",
-}: {
-  /** "of": 80 / 150 g (Today). "left": 70 g left (Food's log). */
-  mode?: "of" | "left";
-  grams: { protein: number | null; carbs: number | null; fat: number | null };
-  targets: { protein: number | null; carbs: number | null; fat: number | null };
-}) {
-  const rows = [
-    { key: "protein", label: "Protein", slot: 1 },
-    { key: "carbs", label: "Carbs", slot: 2 },
-    { key: "fat", label: "Fat", slot: 3 },
-  ] as const;
-  return (
-    <div className="macro-bars">
-      {rows.map((m) => {
-        const g = grams[m.key] ?? 0;
-        const t = targets[m.key];
-        const pct = t ? Math.min(100, (g / t) * 100) : 0;
-        return (
-          <div key={m.key} className="macro-bar">
-            <span className="muted">{m.label}</span>
-            <span className="macro-track" aria-hidden>
-              <span style={{ width: `${pct}%`, background: `var(--series-${m.slot})` }} />
-            </span>
-            <span className="macro-num">
-              {!t
-                ? `${Math.round(g)} g`
-                : mode === "of"
-                  ? `${Math.round(g)} / ${Math.round(t)} g`
-                  : g > t
-                    ? `${Math.round(g - t)} g over`
-                    : `${Math.round(t - g)} g left`}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 type Grams = { protein: number | null; carbs: number | null; fat: number | null };

@@ -19,7 +19,7 @@ export interface Ingredient {
   unit: string | null;
 }
 
-export interface MealPrepInput {
+interface MealPrepInput {
   /** Omit to create. */
   id?: string;
   name: string;
@@ -166,7 +166,7 @@ export async function deleteMealPrep(db: SqlDriver, id: string, nowMs: number = 
 }
 
 /** A recipe's own fields in their stored, snake_case names: a meal_preps row, or the chat tool's input. */
-export type PrepColumns = Omit<PrepRow, "id">;
+type PrepColumns = Omit<PrepRow, "id">;
 
 /** Those fields in the app's names (MealPrepInput without id, tags and ingredients). */
 export function prepFromColumns(p: PrepColumns) {
@@ -251,7 +251,7 @@ export async function listTags(db: SqlDriver): Promise<{ tag: string; recipes: n
   );
 }
 
-export interface LogBatchInput {
+interface LogBatchInput {
   mealPrepId: string;
   /** Defaults to the recipe's portions. */
   portions?: number;
@@ -390,7 +390,7 @@ export async function loadStock(db: SqlDriver, opts: { tag?: string | null; batc
   });
 }
 
-export interface MoveInput {
+interface MoveInput {
   batchId: string;
   kind: MoveKind;
   /** Only needed for discard; freeze, eat come from the fridge and thaw from the freezer. */

@@ -3,7 +3,7 @@ import type { SqlDriver } from "../../db/driver";
 import { getSetting, setSetting } from "../../db/settings";
 
 /** The log level chosen in Settings, kept in app_settings so it survives restarts. */
-export const LOG_LEVEL_KEY = "log.level";
+const LOG_LEVEL_KEY = "log.level";
 
 const log = createLogger("settings");
 

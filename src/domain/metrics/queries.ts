@@ -2,7 +2,7 @@ import type { DailyAgg, MetricCategory } from "./catalog.js";
 import type { SqlDriver } from "../../db/driver.js";
 import { applyOverrides, weightDayOverrides } from "../me/weightOverride.js";
 
-export interface DayValue {
+interface DayValue {
   metric: string;
   label: string;
   category: MetricCategory;
@@ -27,7 +27,7 @@ function pickDaily(r: Aggregates, agg: DailyAgg | null): number {
   return { avg: r.avg_num, sum: r.sum_num, min: r.min_num, max: r.max_num, last: r.last_num }[agg ?? "avg"];
 }
 
-export interface SeriesPoint {
+interface SeriesPoint {
   day: string;
   value: number;
   partial: boolean;

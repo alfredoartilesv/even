@@ -16,7 +16,7 @@ const log = createLogger("alcohol");
 
 export type CreatedBy = "user" | "assistant";
 
-export interface DrinkTypeInput {
+interface DrinkTypeInput {
   id?: string;
   name: string;
   volumeMl: number;
@@ -124,7 +124,7 @@ export async function deleteDrinkType(db: SqlDriver, id: string, nowMs: number =
 
 // ---- The drink log ----
 
-export interface LogDrinkInput {
+interface LogDrinkInput {
   /** Log a saved type; its size, ABV, kcal and price are the defaults. */
   typeId?: string | null;
   /** Without a type: what it was. */
@@ -205,7 +205,7 @@ export async function restoreDrink(db: SqlDriver, id: string, nowMs: number = Da
   log.info("drink restored", { id });
 }
 
-export interface DrinkUpdate {
+interface DrinkUpdate {
   name: string;
   volumeMl: number;
   abvPercent: number;
@@ -348,7 +348,7 @@ export async function drinkKcalByDay(db: SqlDriver, from: string, to: string): P
 
 // ---- Currency ----
 
-export const CURRENCY_KEY = "currency";
+const CURRENCY_KEY = "currency";
 
 export async function getCurrency(db: SqlDriver): Promise<string> {
   return (await getSetting(db, CURRENCY_KEY)) ?? "EUR";
@@ -375,7 +375,7 @@ export async function latestWeight(db: SqlDriver, onOrBefore: string): Promise<W
   return w ? { kg: w.kg, day: w.day, source: w.source } : null;
 }
 
-export interface WeightWithoutAlcohol {
+interface WeightWithoutAlcohol {
   totals: AlcoholTotals;
   weight: Weight | null;
   /** kcal / 7700. */

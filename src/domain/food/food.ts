@@ -18,7 +18,7 @@ export interface Macros {
   fatG: number | null;
 }
 
-export interface FoodInput extends Macros {
+interface FoodInput extends Macros {
   name: string;
   meal: Meal | null;
   notes?: string | null;
@@ -106,7 +106,7 @@ function checkMacros(m: Macros): void {
 const scale = (v: number | null, k: number) => (v === null ? null : Math.round(v * k * 10) / 10);
 
 /** Local hour 0 to 23 of an instant in a zone. */
-export const localHour = (ms: number, timeZone: string) => Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone }).format(ms));
+const localHour = (ms: number, timeZone: string) => Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone }).format(ms));
 
 export async function logFood(db: SqlDriver, f: FoodInput): Promise<string> {
   const name = f.name.trim();
@@ -182,7 +182,7 @@ export async function updateFood(
 }
 
 /** The usual clock time of a meal slot, for logging on a past day when the time is not asked. */
-export const MEAL_TIME: Record<Meal, string> = { breakfast: "08:30", lunch: "13:30", snack: "17:00", dinner: "20:30", prep: "13:30" };
+const MEAL_TIME: Record<Meal, string> = { breakfast: "08:30", lunch: "13:30", snack: "17:00", dinner: "20:30", prep: "13:30" };
 
 /**
  * When to log something on a day: now for today, otherwise the slot's usual time on that day
@@ -291,7 +291,7 @@ export async function loggedDaysBefore(db: SqlDriver, before: string, limit = 30
 
 /** The four numbers a meal carries, each of which can have a daily target. */
 export type Nutrient = keyof Macros;
-export const NUTRIENTS: Nutrient[] = ["calories", "proteinG", "carbsG", "fatG"];
+const NUTRIENTS: Nutrient[] = ["calories", "proteinG", "carbsG", "fatG"];
 
 /** Per nutrient: the daily_nutrition column its goal measures, the goal's title and unit, and which way is good. Protein is a floor, the rest are budgets. */
 const NUTRIENT_GOAL: Record<Nutrient, { metric: string; title: string; unit: string; comparator: ">=" | "<="; what: string }> = {
@@ -301,7 +301,7 @@ const NUTRIENT_GOAL: Record<Nutrient, { metric: string; title: string; unit: str
   fatG: { metric: "fat_g", title: "Daily fat", unit: "g", comparator: "<=", what: "fat" },
 };
 
-export interface CalorieGoal {
+interface CalorieGoal {
   id: string;
   target: number;
   startDay: string;
@@ -376,7 +376,7 @@ export async function setNutritionTarget(db: SqlDriver, n: Nutrient, target: num
 
 // ---- Saved meals and photos ----
 
-export interface SavedMealInput extends Macros {
+interface SavedMealInput extends Macros {
   id?: string;
   name: string;
   meal: Meal | null;
@@ -385,7 +385,7 @@ export interface SavedMealInput extends Macros {
   photo?: PhotoInput | null;
 }
 
-export interface SavedMeal extends Macros {
+interface SavedMeal extends Macros {
   id: string;
   name: string;
   meal: Meal | null;

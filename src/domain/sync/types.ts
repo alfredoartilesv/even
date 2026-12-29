@@ -41,7 +41,7 @@ export interface Source {
 }
 
 /** When a numeric sample happened: its start and end, and the UTC offset of its day. */
-export interface SampleTime {
+interface SampleTime {
   startMs: number;
   endMs: number;
   offsetMin: number;

@@ -27,7 +27,7 @@ export const NavMenu = createContext<{ open: boolean; onOpen: () => void } | nul
  * the title with an optional line under it, and actions on the right (sync, History, New).
  */
 /** The side menu's button, at the top of a section on a narrow web screen (nothing without a frame's menu). */
-export function MenuButton() {
+function MenuButton() {
   const menu = useContext(NavMenu);
   if (!menu) return null;
   return (
@@ -136,93 +136,7 @@ export function Segmented<T extends string>({ items, value, onChange, label }: {
   );
 }
 
-/**
- * ‹ title › between periods (a day, a week, a month), with a pill back to the current one when
- * another is open; the same row on Today and in the logs. The date is never cut and the arrows
- * never split from it: the pill moves to the next line when the row is full. The next button is
- * disabled past today. With currentIcon the way back is a round calendar button at the end of the
- * row instead of the pill (Today on a phone: the row keeps its height, so nothing under it jumps).
- */
-export function PeriodNav({
-  title,
-  unit,
-  onPrev,
-  onNext,
-  nextDisabled,
-  prevDisabled = false,
-  onCurrent,
-  currentLabel,
-  currentIcon = false,
-  bar = false,
-}: {
-  title: string;
-  /** "day", "week", "month": read out on the arrows. */
-  unit: string;
-  onPrev: () => void;
-  onNext: () => void;
-  nextDisabled: boolean;
-  /** For a view that only looks ahead (meal prep's plan): no period before the current one. */
-  prevDisabled?: boolean;
-  /** Shown as a pill when set: back to today, this week... */
-  onCurrent?: (() => void) | null;
-  /** What the pill does, read out ("Back to this week"); the pill itself says "Today" or "This week". */
-  currentLabel?: string;
-  /** The way back as a round calendar button, named by currentLabel, instead of the pill. */
-  currentIcon?: boolean;
-  /**
-   * Today's phone date row on another page (Food and drinks' day and week, 15 Nov 2026): the date
-   * centered between arrows that stay put, the way back as the round calendar button at the end.
-   */
-  bar?: boolean;
-}) {
-  if (bar)
-    return (
-      <div className="today-datebar page-datebar">
-        <PeriodNav
-          title={title}
-          unit={unit}
-          onPrev={onPrev}
-          onNext={onNext}
-          nextDisabled={nextDisabled}
-          prevDisabled={prevDisabled}
-          onCurrent={onCurrent}
-          currentLabel={currentLabel}
-          currentIcon
-        />
-      </div>
-    );
-  return (
-    <div className={currentIcon ? "period-nav date-nav icon-back" : "period-nav date-nav"}>
-      <span className="date-steps">
-        <button type="button" className="date-step" aria-label={`Previous ${unit}`} disabled={prevDisabled} onClick={onPrev}>
-          <Icon name="back" size={18} />
-        </button>
-        <span className="today-date-text">{title}</span>
-        <button type="button" className="date-step" aria-label={`Next ${unit}`} disabled={nextDisabled} onClick={onNext}>
-          <Icon name="chevron" size={18} />
-        </button>
-      </span>
-      {onCurrent &&
-        (currentIcon ? (
-          <button
-            type="button"
-            className="date-back"
-            aria-label={currentLabel ?? `Back to this ${unit}`}
-            title={currentLabel ?? `Back to this ${unit}`}
-            onClick={onCurrent}
-          >
-            <Icon name="calendar" size={18} />
-          </button>
-        ) : (
-          <button type="button" className="date-today" aria-label={currentLabel ?? `Back to this ${unit}`} onClick={onCurrent}>
-            {unit === "day" ? "Today" : `This ${unit}`}
-          </button>
-        ))}
-    </div>
-  );
-}
-
-export interface QuickAction {
+interface QuickAction {
   id: string;
   label: string;
   icon: IconName;

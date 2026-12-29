@@ -6,7 +6,7 @@ export interface ImageAttachment {
 
 export const MAX_IMAGES_PER_MESSAGE = 4;
 /** The API's limit per image is 5 MB. Photos are resized before this (camera.ts), so this is a backstop. */
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MEDIA_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export function imageBytes(base64: string): number {

@@ -19,9 +19,9 @@ const log = createLogger("journal.entries");
 // ---- Measurements ----
 
 /** How a kind is entered: one number, a pair (blood pressure), or words (a supplement taken). */
-export type KindShape = "number" | "pair" | "text";
+type KindShape = "number" | "pair" | "text";
 
-export interface KindPreset {
+interface KindPreset {
   kind: string;
   label: string;
   shape: KindShape;
@@ -36,7 +36,7 @@ export interface KindPreset {
 }
 
 /** The kinds offered first. Any lower_snake_case kind works (the chat may add others). */
-export const KIND_PRESETS: KindPreset[] = [
+const KIND_PRESETS: KindPreset[] = [
   { kind: "weight", label: "Weight", shape: "number", unit: "kg", min: 20, max: 400 },
   { kind: "body_fat", label: "Body fat", shape: "number", unit: "%", min: 2, max: 75 },
   { kind: "waist", label: "Waist", shape: "number", unit: "cm", min: 30, max: 250 },
@@ -56,7 +56,7 @@ export function presetFor(kind: string): KindPreset {
 
 export const kindLabel = (kind: string) => PRESET.get(kind)?.label ?? (kind.charAt(0).toUpperCase() + kind.slice(1)).replace(/_/g, " ");
 
-export interface Measurement {
+interface Measurement {
   id: string;
   kind: string;
   day: string;
@@ -77,7 +77,7 @@ export function fmtMeasurement(m: Pick<Measurement, "value" | "value2" | "text" 
   return [num && `${num}${unit}`, m.text].filter(Boolean).join(" · ") || "–";
 }
 
-export interface NewMeasurement {
+interface NewMeasurement {
   kind: string;
   value?: number | null;
   value2?: number | null;
@@ -166,7 +166,7 @@ export async function listMeasurements(db: SqlDriver, from: string, to: string, 
   return rows.map(toMeasurement);
 }
 
-export interface KindSummary {
+interface KindSummary {
   kind: string;
   count: number;
   latest: Measurement;

@@ -59,10 +59,3 @@ export function todayCards(a: {
     next: a.isToday && a.next != null,
   };
 }
-
-export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
-
-/** The meal the next hours are about, from the local hour: what Next up is called. */
-export function slotAt(hour: number): MealSlot {
-  return hour < 10 ? "breakfast" : hour < 15 ? "lunch" : hour < 21 ? "dinner" : "snack";
-}

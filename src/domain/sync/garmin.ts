@@ -47,7 +47,7 @@ export class GarminApiError extends Error {
   }
 }
 
-export interface GarminApiOptions {
+interface GarminApiOptions {
   apiKey: string;
   /** Inject for tests, or a native-HTTP fetch on the phone. Defaults to global fetch. */
   fetch?: typeof fetch;
@@ -150,7 +150,7 @@ export class GarminApi {
   }
 }
 
-export interface GarminOptions {
+interface GarminOptions {
   api: GarminApi;
   /** Used when the profile settings do not give the account timezone. */
   timeZone?: string;

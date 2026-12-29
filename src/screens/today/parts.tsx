@@ -256,7 +256,7 @@ export const hm = (s: number) => {
 };
 
 /** Where a value sits against the owner's last 4 weeks: the band is the middle half of those days. */
-export function rangeTrack(v: number, past: number[]): { p: number; q1: number; q3: number } | null {
+function rangeTrack(v: number, past: number[]): { p: number; q1: number; q3: number } | null {
   const xs = past.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   if (xs.length < 4) return null;
   const lo = Math.min(xs[0], v);

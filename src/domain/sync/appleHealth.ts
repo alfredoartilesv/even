@@ -100,7 +100,7 @@ const SLEEP_METRIC: Partial<Record<SleepState, string>> = {
 };
 const ASLEEP: SleepState[] = ["asleep", "deep", "light", "rem"];
 
-export interface AppleHealthOptions {
+interface AppleHealthOptions {
   store: HealthStore;
   /** The phone's time zone, for local days. */
   timeZone?: string;
@@ -283,7 +283,7 @@ export class AppleHealthSource implements Source {
 }
 
 /** Whether the owner connected Apple Health. HealthKit never says whether reading was allowed (Apple hides it), so the app remembers the choice. */
-export const APPLE_HEALTH_ENABLED_KEY = "appleHealth.enabled";
+const APPLE_HEALTH_ENABLED_KEY = "appleHealth.enabled";
 
 export async function appleHealthEnabled(db: SqlDriver): Promise<boolean> {
   return (await getSetting(db, APPLE_HEALTH_ENABLED_KEY)) === "1";

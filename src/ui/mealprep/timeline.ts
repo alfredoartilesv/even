@@ -50,7 +50,7 @@ export function daysCovered(plan: Pick<PlanLike, "coveredThrough">, today: strin
 }
 
 /** A run of days in the plan: one day with its meals, or several days in a row with nothing. */
-export type PlanRow = { kind: "day"; day: TimelineDay } | { kind: "gap"; from: string; to: string; days: number };
+type PlanRow = { kind: "day"; day: TimelineDay } | { kind: "gap"; from: string; to: string; days: number };
 
 /** The timeline with consecutive short days that have nothing at all folded into one gap row. */
 export function planRows(days: TimelineDay[]): PlanRow[] {
