@@ -1,27 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SqlDriver } from "../../db/driver";
-import { deviceId } from "../../db/settings";
 import { backupFileName, saveBackupFile } from "../../platform/files";
 import { failed, fmtDay, MsgLine, today, timeZone, type Msg } from "../../ui/common";
-import { SecretInput, StatusBadge, Switch } from "../../ui/controls";
+import { SecretInput, StatusBadge } from "../../ui/controls";
 import { localDay } from "../../core/tz";
 import { exportBackup, lastBackupSaved, markBackupSaved, restoreBackup, type RestoreReport } from "../../domain/backup/backup";
 import { backUpToAccount, listAccountBackups, restoreFromAccount } from "../../domain/backup/accountBackups";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import type { BackupInfo } from "../../core/syncWire";
 import { deviceFetch } from "../../platform/device";
-import { ALL_SCOPES, consentStatus, CONSENT_TEXT, recordConsent, type ConsentScope } from "../../domain/claude/consent";
 import { listDisclosures, type Disclosure } from "../../domain/claude/store";
 import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, nextBackupDue, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadBackupPassword, saveBackupPassword, type SecretStore } from "../../domain/settings/secrets";
 import { Seg } from "../../ui/kit";
-
-const SCOPE_TITLE: Record<ConsentScope, string> = {
-  "claude.aggregates": "Questions and summaries",
-  "claude.raw_series": "Detailed records",
-  "claude.notes": "Your notes",
-};
 
 const CLASS_WORD: Record<Disclosure["dataClass"], string> = { aggregate: "summary", raw: "detailed", note: "notes", photo: "photo", file: "file" };
 const SHOWN = 1;
@@ -87,16 +79,13 @@ export function PrivacySettings({
   onChanged: () => void;
   session: SyncSession | null;
 }) {
-  const [consent, setConsent] = useState<Record<ConsentScope, boolean> | null>(null);
   const [sent, setSent] = useState<Disclosure[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
-  const [consentMsg, setConsentMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
-    const [c, d, inv, b] = await Promise.all([consentStatus(db), listDisclosures(db), dataInventory(db), lastBackupSaved(db)]);
-    setConsent(c);
+    const [d, inv, b] = await Promise.all([listDisclosures(db), dataInventory(db), lastBackupSaved(db)]);
     setSent(d);
     setInventory(inv);
     setLastBackup(b);
@@ -106,46 +95,17 @@ export function PrivacySettings({
     void load();
   }, [load]);
 
-  async function decide(scope: ConsentScope, granted: boolean) {
-    try {
-      await recordConsent(db, scope, granted, await deviceId(db));
-      setConsent(await consentStatus(db));
-      setConsentMsg({ kind: "ok", text: `${SCOPE_TITLE[scope]}: ${granted ? "allowed" : "not allowed"}. Your choice is kept with its date.` });
-    } catch (err) {
-      setConsentMsg(failed(err, "settings.privacy"));
-    }
-  }
-
   const stored = inventory.filter((r) => r.count > 0);
   const empty = inventory.filter((r) => r.count === 0);
 
   return (
     <div className="settings-cards">
       <section className="card">
-        <h2>What Claude can see</h2>
-        <p className="muted small">
-          Claude reads nothing on its own: Even answers its questions with what you allow here, and lists every answer below. Change your mind any time.
-        </p>
-        {consent &&
-          ALL_SCOPES.map((s) => (
-            <Switch
-              key={s}
-              checked={consent[s]}
-              onChange={(on) => void decide(s, on)}
-              label={SCOPE_TITLE[s]}
-              note={s === "claude.aggregates" ? "needed for any answer" : undefined}
-              description={CONSENT_TEXT[s]}
-            />
-          ))}
-        <MsgLine msg={consentMsg} />
-      </section>
-
-      <section className="card">
         <div className="card-head">
           <h2>Sent to Claude recently</h2>
           {sent.length > 0 && <span className="muted small">{kb(sent.reduce((n, d) => n + d.bytes, 0))} in all</span>}
         </div>
-        <p className="muted small">Each line is one answer Even gave Claude: when, what and how much.</p>
+        <p className="muted small">Each line is one answer Even gave Claude: when, what and how much. What it may see is in Connections, under Claude.</p>
         {sent.length === 0 ? (
           <p className="sent-box muted small">Nothing yet.</p>
         ) : (

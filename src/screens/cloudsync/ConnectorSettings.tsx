@@ -2,11 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { HEALTH_MCP_PATH, type McpGrant } from "../../core/syncWire";
 import type { SqlDriver } from "../../db/driver";
 import { deviceId } from "../../db/settings";
-import { CONNECTOR_TEXT, consentStatus, hasConsent, recordConsent, type ConnectorScope } from "../../domain/claude/consent";
+import {
+  ALL_SCOPES,
+  CONNECTOR_TEXT,
+  CONSENT_TEXT,
+  consentStatus,
+  hasConsent,
+  recordConsent,
+  type ConnectorScope,
+  type ConsentScope,
+} from "../../domain/claude/consent";
 import { sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { deviceFetch, shareText } from "../../platform/device";
 import { failed, MsgLine, type Msg } from "../../ui/common";
-import { ConnHead, Switch } from "../../ui/controls";
+import { ConnHead, DisconnectButton, Switch } from "../../ui/controls";
 
 /**
  * Settings > Connections > Claude (docs/users.md section 10): Claude's own apps, on the owner's Claude
@@ -16,6 +25,12 @@ import { ConnHead, Switch } from "../../ui/controls";
  * at the owner's ask: what it logs is edited or deleted in Food like any entry.
  */
 
+const SCOPE_TITLE: Record<ConsentScope, string> = {
+  "claude.aggregates": "Questions and summaries",
+  "claude.raw_series": "Detailed records",
+  "claude.notes": "Your notes",
+};
+
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
 
 /** Claude's sign-ins (MCP grants), each with a Disconnect. Also the admin server's (AdminSettings). */
@@ -24,17 +39,15 @@ export function GrantList({ grants, onDisconnect }: { grants: McpGrant[]; onDisc
   return (
     <ul className="device-list">
       {grants.map((g) => (
-        <li key={g.id} className="row">
-          <span className="grow small">
+        <li key={g.id} className="stack tight">
+          <span className="small">
             <strong>{g.clientName}</strong>
             <br />
             <span className="muted">
               connected {when(g.createdAt)} · last used {when(g.lastUsedAt)}
             </span>
           </span>
-          <button type="button" className="secondary" onClick={() => onDisconnect(g)}>
-            Disconnect
-          </button>
+          <DisconnectButton label={`Disconnect ${g.clientName}`} onClick={() => onDisconnect(g)} />
         </li>
       ))}
     </ul>
@@ -73,19 +86,19 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
   // The web app talks to its own origin, so its session has no server address: Claude needs the full one.
   const url = `${(session.serverUrl || location.origin).replace(/\/+$/, "")}${HEALTH_MCP_PATH}`;
   const [on, setOn] = useState<Record<ConnectorScope, boolean> | null>(null);
-  const [aggregates, setAggregates] = useState(true);
+  const [see, setSee] = useState<Record<ConsentScope, boolean> | null>(null);
   const [grants, setGrants] = useState<McpGrant[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
-    const [connector, changesOn, editsOn, agg] = await Promise.all([
+    const [connector, changesOn, editsOn, kinds] = await Promise.all([
       hasConsent(db, "claude.connector"),
       hasConsent(db, "claude.connector_changes"),
       hasConsent(db, "claude.connector_edits"),
-      consentStatus(db).then((c) => c["claude.aggregates"]),
+      consentStatus(db),
     ]);
     setOn({ "claude.connector": connector, "claude.connector_changes": changesOn, "claude.connector_edits": editsOn });
-    setAggregates(agg);
+    setSee(kinds);
     try {
       setGrants(await api.connectorGrants());
     } catch (err) {
@@ -110,7 +123,7 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
     }
   }
 
-  async function decide(scope: ConnectorScope, granted: boolean) {
+  async function decide(scope: ConnectorScope | ConsentScope, granted: boolean) {
     await act(
       async () => {
         const id = await deviceId(db);
@@ -161,11 +174,11 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
           grants={grants}
           onDisconnect={(g) => void act(() => api.revokeConnectorGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to reach your data.`)}
         />
-      </section>
 
-      <section className="card">
-        <h2>What it may do</h2>
-        {on && (
+        {/* What Claude may see and what it may do, in Claude's own card (the owner's ask, 29 Dec 2026); it was split with Privacy and data. */}
+        <h3>What Claude can see and do</h3>
+        <p className="muted small">Claude reads nothing on its own: Even answers its questions with what you allow here. Change your mind any time.</p>
+        {on && see && (
           <>
             <Switch
               checked={on["claude.connector"]}
@@ -173,6 +186,16 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
               label="Answer from your data"
               description={CONNECTOR_TEXT["claude.connector"]}
             />
+            {ALL_SCOPES.map((s) => (
+              <Switch
+                key={s}
+                checked={see[s]}
+                onChange={(v) => void decide(s, v)}
+                label={SCOPE_TITLE[s]}
+                note={s === "claude.aggregates" ? "needed for any answer" : undefined}
+                description={CONSENT_TEXT[s]}
+              />
+            ))}
             <Switch
               checked={on["claude.connector_changes"]}
               disabled={!on["claude.connector"]}
@@ -190,8 +213,8 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
           </>
         )}
         <p className="muted small">
-          Which kinds of data it may get (summaries, detailed records, notes) is what you allow in Privacy &amp; data.
-          {!aggregates && " Questions and summaries are off there, so it gets nothing yet."} Everything it is sent is listed there under Sent to Claude.
+          {see && !see["claude.aggregates"] && "Questions and summaries are off, so it gets nothing yet. "}Everything it is sent is listed in Privacy and data,
+          under Sent to Claude.
         </p>
         <MsgLine msg={msg} />
       </section>
