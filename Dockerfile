@@ -4,7 +4,7 @@
 # the same on this PC, another computer and CI. Development and the emulator stay native
 # (docs/dev-setup.md section 4).
 #
-#   npm run docker:test      # health checks (format, lint, types, duplicates, tests) (docker build --target test .)
+#   npm run docker:test      # health checks (format, lint, types, duplicates, tests with coverage, budget) (docker build --target test .)
 #   npm run docker:apk       # debug APK into out/app-debug.apk            (docker build --target apk --output out .)
 #   npm run docker:release   # signed release APK into out/app-release.apk (target release-apk, keystore as BuildKit secrets)
 #   npm run docker:up        # the sync environment (docker-compose.yml): db (Postgres), sync (target sync), web (target web)

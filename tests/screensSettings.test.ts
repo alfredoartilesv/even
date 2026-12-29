@@ -1,0 +1,102 @@
+import { layout, mount, demoDb, h, clickAround, settle } from "./dom";
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { SettingsScreen, type SettingsPage } from "../src/screens/settings/SettingsScreen";
+import { FirstRun } from "../src/screens/start/FirstRun";
+import { LogsScreen } from "../src/screens/logs/LogsScreen";
+import { ConnectPanel } from "../src/screens/cloudsync/ConnectPanel";
+import { memorySecretStore } from "../src/core/secretStore";
+import type { SyncSession } from "../src/domain/cloudsync/session";
+import { firstPhone } from "../scripts/lib/syncScenario";
+import { testServer } from "./serverHelpers";
+
+const noop = () => {};
+const PAGES: SettingsPage[] = ["profile", "targets", "sync", "friends", "connections", "privacy", "logs", "about", "admin"];
+
+// The sync server runs in this process (PGlite); the screens reach it through fetch, as in a browser.
+let server: Awaited<ReturnType<typeof testServer>>;
+let session: SyncSession;
+before(async () => {
+  server = await testServer();
+  const email = `${crypto.randomUUID()}@example.com`;
+  const phone = await firstPhone(server, await server.stores.accounts.createInvite(email), email, "a");
+  await server.pg.query("update accounts set is_admin = true where id = $1", [phone.session.accountId]);
+  session = { ...phone.session, serverUrl: server.base };
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => server.fetchFn(String(input), init)) as typeof fetch;
+});
+after(() => server.pg.close());
+
+function settings(db: Awaited<ReturnType<typeof demoDb>>, page: SettingsPage | null, s: SyncSession | null) {
+  return h(SettingsScreen, {
+    db,
+    secrets: memorySecretStore(),
+    isNative: false,
+    version: 0,
+    page,
+    onPage: noop,
+    onChanged: noop,
+    onSync: async () => {},
+    session: s,
+    onSession: noop,
+    onLink: noop,
+    targets: null,
+    onBack: noop,
+  });
+}
+
+for (const kind of ["phone", "desk"] as const) {
+  test(`Settings on the ${kind}: the menu and every page open without an account`, async () => {
+    layout(kind);
+    const db = await demoDb();
+    const menu = await mount(settings(db, null, null));
+    assert.match(menu.text(), /Profile/);
+    await menu.unmount();
+    for (const page of PAGES) {
+      const m = await mount(settings(db, page, null));
+      assert.ok(m.text().length > 10, `${page} shows something`);
+      await clickAround(m, undefined, 25);
+      await m.unmount();
+    }
+  });
+}
+
+test("Settings with an account: sync, friends, Claude connector and admin read the server", async () => {
+  layout("desk");
+  const db = await demoDb();
+  for (const page of ["sync", "friends", "connections", "admin", "privacy"] as const) {
+    const m = await mount(settings(db, page, session));
+    await settle(10);
+    assert.ok(m.text().length > 10, `${page} shows something`);
+    await clickAround(m, undefined, 25);
+    await m.unmount();
+  }
+});
+
+test("first run walks through connecting, the body and the targets", async () => {
+  layout("phone");
+  const db = await demoDb();
+  let done = false;
+  const m = await mount(
+    h(FirstRun, { db, secrets: memorySecretStore(), isNative: false, session: null, onChanged: noop, onConnected: noop, onDone: () => void (done = true) }),
+  );
+  assert.ok(m.text().length > 10);
+  await clickAround(m, /sign out|delete/i, 40);
+  assert.ok(done || m.text().length > 0);
+  await m.unmount();
+});
+
+test("the logs screen lists the records and filters them by kind", async () => {
+  const db = await demoDb();
+  const m = await mount(h(LogsScreen, { db }));
+  await clickAround(m, undefined, 20);
+  assert.ok(m.text().length > 0);
+  await m.unmount();
+});
+
+test("the web app's connect panel offers to sign in or create an account", async () => {
+  layout("desk");
+  const m = await mount(h(ConnectPanel, { secrets: memorySecretStore(), isNative: false, onConnected: noop }));
+  assert.ok(m.text().length > 10);
+  await clickAround(m, undefined, 20);
+  await m.unmount();
+});

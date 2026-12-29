@@ -756,7 +756,7 @@ Times: `day` + `time` (HH:MM local) become UTC ms + offset with `localDateTimeTo
 
 ## 12. Tests
 
-Run with `npm test` (`tsx --import ./tests/setup.ts --test tests/*.test.ts`), 476 tests, no device needed. `npm run docker:test` runs the same suite in the pinned Docker toolchain. CI does not run the tests: PRs run only the leak check (`npm run public:check`, dev-setup.md 6b). On a device: `npm run test:device` (section 13).
+Run with `npm test` (`tsx --import ./tests/setup.ts --experimental-test-module-mocks --test tests/*.test.ts`), no device needed, or with coverage as `npm run coverage` (part of `npm run health`: 80% of lines, branches and functions overall and of the lines a PR changes). `npm run docker:test` runs the same suite in the pinned Docker toolchain, and CI runs `npm run health` on every PR (`.github/workflows/checks.yml`, required to merge). Screens are rendered in happy-dom (`tests/dom.ts`, `tests/domGlobals.ts`; `tests/styleHooks.mjs` stands in for Vite: stylesheets, `?url` assets, `import.meta.env`) on the demo month of invented data (`scripts/screens/demoSeed.ts`, shared with the captures). On a device: `npm run test:device` (section 13).
 
 | File | Covers |
 |---|---|

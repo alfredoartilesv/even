@@ -604,7 +604,7 @@ export function AutoNumber({
 }
 
 /** A macro (or any figure) against its goal: name, the value over the goal, and a bar that fills toward it. */
-export interface MacroFigure {
+interface MacroFigure {
   name: string;
   v: number | null;
   goal: number | null;

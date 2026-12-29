@@ -63,7 +63,7 @@ A phone instead of the emulator: enable Developer options > USB debugging, plug 
 1. `npm run dev` for screens that do not need the database (the browser build has no SQLite).
 2. `npm test` for logic: everything except `src/platform/` runs in Node.
 3. "Android: run on emulator or phone" to try it for real, `chrome://inspect` to debug.
-4. Before a PR: `npm run health` (or `npm run docker:test`, the same checks inside Docker; CI no longer runs them), and `npm run test:device` on the emulator when a change touches the phone side.
+4. Before a PR: `npm run health` (or `npm run docker:test`, the same checks inside Docker; CI runs them on every PR as the required `Checks` workflow), and `npm run test:device` on the emulator when a change touches the phone side.
 
 **Health checks** (`npm run health`, also the Docker test stage and so CI):
 
@@ -73,7 +73,8 @@ A phone instead of the emulator: enable Developer options > USB debugging, plug 
 | `npm run lint` | oxlint (`.oxlintrc.json`): correctness, React Hooks, TypeScript and import rules, no warnings allowed. typescript-eslint does not support TypeScript 7 yet; oxlint does not need the TypeScript package. |
 | `npm run typecheck` | the app (`tsconfig.json`) and the tests and scripts (`tsconfig.node.json`). |
 | `npm run dupes` | copied blocks of 8+ lines in `src/` and `scripts/` (`scripts/dupes.mjs`), at most 0.5% (0% on 29 Dec 2026). Tests are left out on purpose. |
-| `npm test` | every Node test. |
+| `npm run coverage` | every Node test, with V8 coverage (`scripts/coverage.mjs`): at least 80% of the lines, branches and functions of `src/`, `server/` and `api/`, and 80% of the lines the branch changes against its base (`COVERAGE_BASE` in CI, else the merge-base with `origin/develop`; skipped without git, as in Docker). `--report` lists the least covered files; `coverage/lcov.info` is left for an editor. Screens run in happy-dom (`tests/dom.ts`) on the demo month of invented data. `npm test` runs the same tests without it. |
+| `npm run budget` | builds both targets into `dist/budget/` and checks what `index.html` loads before Today, gzipped (`scripts/bundle-budget.mjs`): at most 195 KB for Android, 210 KB for the web. |
 | `npm run audit` | known vulnerabilities in runtime dependencies (network, so not in `health`). |
 
 **Start-up timings** (`npm run perf:device`, `scripts/perf-device.mjs`): compares two debug builds on the emulator. Build each with `VITE_PERF_SEED=1` (about 42,000 readings, `src/shell/perfSeed.ts`) and an `applicationIdSuffix ".perf"` for the debug build type in the generated `android/app/build.gradle`, so it installs next to the normal app. Then `npm run perf:device -- --apk <apk> --label before --out before.json`, the same for the other build, and `npm run perf:device -- --compare before.json after.json`. It reads Android's launch time, first paint, and the app's marks (`even:db-open`, `even:dashboard-ready`, one per step of the database open) through the WebView's DevTools socket.
@@ -191,7 +192,7 @@ A release is a merge of `develop` into `master`. The push to `master` runs `.git
    - the web app inside.
 3. **Publish.** `gh release create v<version>` tags the merge commit and publishes a GitHub release. It attaches `even-v<version>.apk` and its `.sha256`, with notes generated from the merged PRs.
 
-PRs (to `develop` or `master`) run only the leak check (section 6b); the tests and the release emulator check were removed from CI on 30 Oct 2026 to save Actions minutes. Test locally with `npm run docker:test`. The emulator check can still be run locally with `node scripts/release-check.mjs --device`. `develop` is the repo's default branch, so GitHub never deletes it when it is merged into `master`, even with "delete head branches" on.
+PRs (to `develop` or `master`) run the leak check (section 6b) and, since 29 Dec 2026, the health checks with coverage (`.github/workflows/checks.yml`, about 2 minutes; the owner asked for them to be required on every PR, after the tests had been taken out of CI on 30 Oct 2026 to save Actions minutes). Both are required to merge. The emulator check can still be run locally with `node scripts/release-check.mjs --device`. `develop` is the repo's default branch, so GitHub never deletes it when it is merged into `master`, even with "delete head branches" on.
 
 **Version code.** `versionCode` comes from the version: `MAJOR*10000 + MINOR*100 + PATCH`, so 0.1.0 is 100. Android only installs an update with a higher code, so versions only go up, and minor and patch stay below 100 (`scripts/android-gradle.mjs`, tested).
 

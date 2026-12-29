@@ -41,3 +41,4 @@ imports/*
 # gitleaks reports (scripts/public-check.mjs prints findings redacted; a report could hold the secret)
 gitleaks-report*.json
 .gitleaks-report*.json
+coverage/

@@ -146,3 +146,102 @@ test("every build names its target: web for Vercel, the web container and dev:we
   assert.match(read("index.html"), /src="\/src\/apps\/%TARGET%\/main\.tsx"/);
   assert.match(read("scripts/android-harden.mjs"), /builtFor !== "android"/);
 });
+
+test("no module imports itself back at runtime: the import graph has no cycles", () => {
+  // Tarjan's strongly connected components over runtime imports (a type-only cycle costs nothing).
+  const index = new Map<string, number>();
+  const low = new Map<string, number>();
+  const stack: string[] = [];
+  const onStack = new Set<string>();
+  const cycles: string[][] = [];
+  let next = 0;
+  const visit = (v: string) => {
+    index.set(v, next);
+    low.set(v, next++);
+    stack.push(v);
+    onStack.add(v);
+    for (const i of graph.get(v) ?? []) {
+      if (i.typeOnly || !i.target || !graph.has(i.target)) continue;
+      if (!index.has(i.target)) {
+        visit(i.target);
+        low.set(v, Math.min(low.get(v)!, low.get(i.target)!));
+      } else if (onStack.has(i.target)) low.set(v, Math.min(low.get(v)!, index.get(i.target)!));
+    }
+    if (low.get(v) !== index.get(v)) return;
+    const part: string[] = [];
+    let w: string;
+    do {
+      w = stack.pop()!;
+      onStack.delete(w);
+      part.push(rel(w));
+    } while (w !== v);
+    if (part.length > 1) cycles.push(part);
+  };
+  for (const f of files) if (!index.has(f)) visit(f);
+  assert.deepEqual(cycles, [], "modules that import each other: move what both need into a lower module");
+});
+
+/** Files already over the limit, at most as long as they are now: they may only shrink. */
+const LONG_FILES: Record<string, number> = {
+  "domain/claude/actions.ts": 1113,
+  "domain/claude/tools.ts": 755,
+  "domain/food/food.ts": 602,
+  "domain/mealprep/mealPrep.ts": 507,
+  "screens/food/FoodHome.tsx": 909,
+  "screens/me/MeHome.tsx": 679,
+  "screens/mealprep/ReadyView.tsx": 667,
+  "screens/mealprep/RecipesView.tsx": 511,
+  "screens/today/TodayDesk.tsx": 589,
+  "screens/today/TodayScreen.tsx": 648,
+  "ui/kit.tsx": 639,
+};
+const MAX_LINES = 500;
+
+test(`no source file grows past ${MAX_LINES} lines, and the longer ones only get shorter`, () => {
+  const over: string[] = [];
+  for (const f of files) {
+    const n = readFileSync(f, "utf8").split("\n").length;
+    const cap = LONG_FILES[rel(f)] ?? MAX_LINES;
+    if (n > cap) over.push(`${rel(f)}: ${n} lines (at most ${cap}); split it by what its parts do`);
+  }
+  assert.deepEqual(over, []);
+  for (const [f, cap] of Object.entries(LONG_FILES)) {
+    const p = join(SRC, f);
+    if (existsSync(p) && readFileSync(p, "utf8").split("\n").length < cap) {
+      assert.fail(`${f} is shorter now: lower its entry in LONG_FILES to its length (or drop it under ${MAX_LINES})`);
+    }
+  }
+});
+
+const ROOT = resolve(SRC, "..");
+const codeFiles = (dir: string) => (existsSync(join(ROOT, dir)) ? walk(join(ROOT, dir)) : []);
+
+test("every export is used somewhere else: by other code or by a test", () => {
+  const exporting = [...files, ...codeFiles("server")];
+  const everything = [...exporting, ...codeFiles("api"), ...codeFiles("scripts"), ...codeFiles("tests")].map((f) => [f, readFileSync(f, "utf8")] as const);
+  const unused: string[] = [];
+  for (const f of exporting) {
+    const src = readFileSync(f, "utf8");
+    for (const m of src.matchAll(/^export\s+(?:default\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type|enum)\s+(\w+)/gm)) {
+      const word = new RegExp(`\\b${m[1]}\\b`);
+      if (!everything.some(([g, text]) => g !== f && word.test(text))) unused.push(`${relative(ROOT, f).split("\\").join("/")}: ${m[1]}`);
+    }
+  }
+  assert.deepEqual(unused, [], "drop the export (or the code, if its own file does not use it either)");
+});
+
+test("no any in the code, and the lint opt-outs only go down", () => {
+  const code = [...files, ...codeFiles("server"), ...codeFiles("api")].map((f) => readFileSync(f, "utf8")).join("\n");
+  // Comments say "any" in plain English; only code counts.
+  const statements = code
+    .split("\n")
+    .filter((l) => !/^\s*(\/\/|\/?\*)/.test(l))
+    .join("\n");
+  const anys = statements.match(/(:\s*any\b|\bas any\b|<any>)/g) ?? [];
+  assert.equal(anys.length, 0, "type it, or use unknown and narrow it");
+  // Each is a hook whose dependencies are left out on purpose (it would re-run on every change);
+  // remove one when its hook no longer needs it.
+  const optOuts = code.match(/(eslint|oxlint)-disable/g) ?? [];
+  assert.ok(optOuts.length <= 7, `${optOuts.length} lint opt-outs, at most 7`);
+  assert.equal(code.match(/@ts-(ignore|expect-error|nocheck)/g)?.length ?? 0, 0, "no type checks switched off");
+});

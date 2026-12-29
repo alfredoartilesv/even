@@ -51,7 +51,7 @@ export const CONNECTOR_TEXT: Record<ConnectorScope, string> = {
     "Also let Claude change or delete entries already in your food and drink logs, and your saved drink types. Claude asks you before each change, and you can undo any of them here.",
 };
 
-export const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, string> = {
+const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, string> = {
   "claude.aggregates": "2026-10-25",
   "claude.raw_series": "2026-10-25",
   "claude.notes": "2026-10-25",

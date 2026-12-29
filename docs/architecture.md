@@ -64,6 +64,12 @@ Code structure (26 Oct 2026):
 - Writes that touch several rows go through `withTransaction` (`src/db/tx.ts`).
 - **Server code (30 Oct 2026):** relative imports in the files the Vercel function loads (`api/index.ts` and what it reaches in `server/` and `src/core/`) name the `.js` file (`./pg.js`, `../src/core/log.js`). Vercel compiles each file on its own and Node loads it as ESM, which resolves no extensions; Vite and tsx map `.js` to the `.ts` file. No TypeScript parameter properties there either (Node's type stripping rejects them). `tests/vercelFunction.test.ts` loads the function as Vercel does.
 
+Quality gates (**decision 29 Dec 2026**, the owner's ask: every PR must meet them; `npm run health`, and CI's `Checks` workflow, required to merge):
+- **Coverage:** the tests run at least 80% of the lines, branches and functions of `src/`, `server/` and `api/` together, and at least 80% of the lines a PR adds or changes (`scripts/coverage.mjs`). A file no test loads counts as not covered at all. Screens are tested in happy-dom with the demo month of invented data (`tests/dom.ts`), the sync server in process.
+- **No import cycles** at runtime, **no export** nothing else uses (code or test), **no `any`** and no switched-off type checks, and the 7 lint opt-outs only go down (`tests/architecture.test.ts`).
+- **File length:** at most 500 lines; the 11 files already longer are capped at their length on 29 Dec 2026 and may only shrink.
+- **Start-up budget:** what `index.html` loads before Today, gzipped: at most 195 KB for Android and 210 KB for the web (187.6 and 203.3 KB on 29 Dec 2026; `scripts/bundle-budget.mjs`, `npm run budget`). Raise one only on purpose, in the PR that needs it.
+
 Logging (26 Oct 2026):
 - Use `createLogger(scope)` from `src/core/log.ts`, never `console.*` in `src/`. Default level `info` in the built app, `debug` in development; changeable in Settings > Debug logs and stored in `app_settings` (`log.level`).
 - Log what happened, not the data: ids, counts, kinds, durations, statuses. Never health values, food or recipe names, notes, chat text, URLs or keys. The logger redacts secret-looking fields as a backstop and `tests/logging.test.ts` checks real flows.

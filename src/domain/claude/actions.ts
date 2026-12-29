@@ -103,7 +103,7 @@ export interface ActionContext {
 }
 
 /** What the owner is asked to confirm. `lines` is one readable line per thing to be saved. */
-export interface ActionProposal {
+interface ActionProposal {
   tool: string;
   summary: string;
   lines: string[];
