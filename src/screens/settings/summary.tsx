@@ -4,10 +4,9 @@ import { lastBackupSaved } from "../../domain/backup/backup";
 import { backupIsDue, getBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadTargets, type DailyTargets } from "../../domain/me/targets";
 import { loadIdentity, loadProfile } from "../../domain/settings/profile";
-import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import type { SecretStore } from "../../domain/settings/secrets";
 import { garminConnection } from "../../domain/sync/garminConnect";
-import { fmtDay, today } from "../../ui/common";
+import { today } from "../../ui/common";
 
 export const PLATFORM: Record<string, string> = { android: "Android", web: "Browser" };
 
@@ -25,7 +24,6 @@ interface SettingsSummary {
   lastBackupMs: number | null;
   backupFrequency: BackupFrequency;
   schema: number | null;
-  inventory: InventoryRow[];
 }
 
 export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version: number): SettingsSummary | null {
@@ -38,11 +36,10 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
       garminConnection(db, secrets).catch(() => null),
       lastBackupSaved(db),
       db.all<{ user_version: number }>("PRAGMA user_version"),
-      dataInventory(db),
       getBackupFrequency(db),
       loadProfile(db),
       db.all<{ day: string }>("SELECT MAX(local_day) AS day FROM day_notes WHERE deleted_at IS NULL AND (mood IS NOT NULL OR energy IS NOT NULL)"),
-    ]).then(([who, targets, garmin, backup, v, inventory, backupFrequency, profile, check]) => {
+    ]).then(([who, targets, garmin, backup, v, backupFrequency, profile, check]) => {
       if (!live) return;
       setS({
         name: who.name,
@@ -55,7 +52,6 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
         lastBackupMs: backup,
         backupFrequency,
         schema: Number(v[0]?.user_version ?? 0) || null,
-        inventory,
       });
     });
     return () => void (live = false);
@@ -65,31 +61,3 @@ export function useSettingsSummary(db: SqlDriver, secrets: SecretStore, version:
 
 /** The menu nudges when a backup is due at the owner's chosen frequency (Never: no nudge). */
 export const backupDue = (s: SettingsSummary, nowMs: number = Date.now()) => backupIsDue(s.backupFrequency, s.lastBackupMs, nowMs);
-
-/** What is stored, as label and count cells, with the days it spans; empty kinds in one line under. */
-export function InventoryGrid({ rows, wide = false }: { rows: InventoryRow[]; wide?: boolean }) {
-  const stored = rows.filter((r) => r.count > 0 && !r.label.startsWith("Data sent"));
-  const empty = rows.filter((r) => r.count === 0 && !r.label.startsWith("Data sent"));
-  return (
-    <>
-      <dl className={wide ? "inventory wide" : "inventory"}>
-        {stored.map((r) => (
-          <div key={r.label}>
-            <dt>
-              {r.label.replace(/ \((?!synced).*\)$/, "")}
-              {wide && r.from && r.to && (
-                <span className="muted small block">
-                  {fmtDay(r.from)} to {fmtDay(r.to)}
-                </span>
-              )}
-            </dt>
-            <dd>{r.count.toLocaleString()}</dd>
-          </div>
-        ))}
-      </dl>
-      {wide && empty.length > 0 && (
-        <p className="muted small">Nothing stored yet: {empty.map((r) => r.label.replace(/ \(.*\)$/, "").toLowerCase()).join(", ")}.</p>
-      )}
-    </>
-  );
-}

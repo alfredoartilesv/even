@@ -188,7 +188,7 @@ const LONG_FILES: Record<string, number> = {
   "domain/food/food.ts": 602,
   "domain/mealprep/mealPrep.ts": 507,
   "screens/food/FoodHome.tsx": 909,
-  "screens/me/MeHome.tsx": 679,
+  "screens/me/MeHome.tsx": 666,
   "screens/mealprep/ReadyView.tsx": 667,
   "screens/mealprep/RecipesView.tsx": 511,
   "screens/today/TodayDesk.tsx": 589,

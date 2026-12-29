@@ -3049,3 +3049,31 @@ button.v-desk-line {
   flex-direction: column;
   gap: 12px;
 }
+
+/* Profile (29 Dec 2026): Targets' rows, with a note under a name, a field or a choice on the right. */
+.v-row-sub {
+  display: block;
+  font-size: 12px;
+}
+.v-row-input {
+  width: auto;
+  max-width: 58%;
+  margin: 0;
+}
+.v-profile .v-seg {
+  flex: none;
+  min-width: 8.5rem;
+}
+.v-unit-pair {
+  display: flex;
+  gap: 6px;
+}
+.v-unit-pair .v-seg {
+  min-width: 5.5rem;
+}
+/* The stepper's value in a row sits in line with its minus and plus. */
+.v-profile .v-target-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

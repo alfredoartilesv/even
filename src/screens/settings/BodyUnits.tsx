@@ -5,8 +5,7 @@ import type { Weight } from "../../domain/alcohol/alcohol";
 import { addMeasurement } from "../../domain/journal/entries";
 import { saveProfile, type Profile } from "../../domain/settings/profile";
 import { failed, MsgLine, timeZone, today, type Msg } from "../../ui/common";
-import { Stepper } from "../../ui/controls";
-import { Segmented } from "../../ui/layout";
+import { Seg } from "../../ui/kit";
 
 /**
  * You > Profile, Height and weight (handoff 0.7): the units read everywhere (saved at once), the
@@ -38,75 +37,85 @@ export function BodyUnits({ db, saved, weight, onSaved }: { db: SqlDriver; saved
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [height]);
 
+  const changed = weight === null || Math.abs(kg - weight.kg) >= 0.05;
+  const step = (label: string, value: number, set: (n: number) => void, by: number, min: number, max: number, text: string) => (
+    <span className="v-target-step">
+      <button type="button" className="v-btn-2" aria-label={`${label}, less`} onClick={() => set(Math.max(min, value - by))}>
+        −
+      </button>
+      <b className="v-target-val">{text}</b>
+      <button type="button" className="v-btn-2" aria-label={`${label}, more`} onClick={() => set(Math.min(max, value + by))}>
+        +
+      </button>
+    </span>
+  );
+
+  // Rows as on Targets (29 Dec 2026): the name on the left, its control on the right.
   return (
-    <section className="card body-units" aria-labelledby="body-units">
-      <h2 id="body-units">Height and weight</h2>
-      <div className="body-row">
-        <span className="grow">
-          <strong>Height</strong>
+    <section aria-labelledby="body-units">
+      <div className="v-targets-head">
+        <span className="v-muted" id="body-units">
+          Height and weight
         </span>
-        <Segmented
-          items={[
-            { id: "cm", label: "cm" },
-            { id: "ftin", label: "ft + in" },
-          ]}
-          value={saved.heightUnit}
-          onChange={(u: HeightUnit) => void save({ heightUnit: u }, "Height unit saved.")}
-          label="Height unit"
-        />
       </div>
-      <Stepper
-        label="Height"
-        value={height}
-        onChange={setHeight}
-        min={120}
-        max={230}
-        step={heightStepCm(saved.heightUnit)}
-        format={(n) => fmtHeight(n, saved.heightUnit)}
-      />
-      <div className="body-row">
-        <span className="grow">
-          <strong>Weight</strong>
-          <span className="muted small block">{weight ? `Last weigh-in ${fmtWeight(weight.kg, saved.weightUnit)}` : "No weigh-in yet"}</span>
-        </span>
-        <Segmented
-          items={[
-            { id: "kg", label: "kg" },
-            { id: "lb", label: "lb" },
-          ]}
-          value={saved.weightUnit}
-          onChange={(u: WeightUnit) => void save({ weightUnit: u }, "Weight unit saved.")}
-          label="Weight unit"
-        />
-      </div>
-      <div className="body-row">
-        <Stepper
-          label="Weight"
-          value={kg}
-          onChange={setKg}
-          min={30}
-          max={300}
-          step={weightStepKg(saved.weightUnit)}
-          format={(n) => fmtWeight(n, saved.weightUnit)}
-        />
-        <button
-          type="button"
-          className="secondary"
-          disabled={weight !== null && Math.abs(kg - weight.kg) < 0.05}
-          onClick={async () => {
-            try {
-              await addMeasurement(db, { kind: "weight", value: Number(kg.toFixed(1)), unit: "kg", timeZone: timeZone() });
-              setMsg({ kind: "ok", text: "Weigh-in saved for today." });
-              onSaved(saved);
-            } catch (err) {
-              setMsg(failed(err, "settings.weight"));
-            }
-          }}
-        >
-          Save weigh-in
-        </button>
-      </div>
-      <p className="muted small">The units you pick here show on Today and your profile, and in what Claude reports. Data is stored in cm and kg.</p>
+      <ul className="v-list">
+        <li className="v-target-row">
+          <span>Height</span>
+          {step("Height", height, setHeight, heightStepCm(saved.heightUnit), 120, 230, fmtHeight(height, saved.heightUnit))}
+        </li>
+        <li className="v-target-row">
+          <span>
+            Weight
+            <span className="v-muted v-row-sub">{weight ? `Last weigh-in ${fmtWeight(weight.kg, saved.weightUnit)}` : "No weigh-in yet"}</span>
+          </span>
+          {step("Weight", kg, setKg, weightStepKg(saved.weightUnit), 30, 300, fmtWeight(kg, saved.weightUnit))}
+        </li>
+        {changed && (
+          <li className="v-target-row">
+            <span className="v-muted">Today's weigh-in</span>
+            <button
+              type="button"
+              className="v-btn-2"
+              onClick={async () => {
+                try {
+                  await addMeasurement(db, { kind: "weight", value: Number(kg.toFixed(1)), unit: "kg", timeZone: timeZone() });
+                  setMsg({ kind: "ok", text: "Weigh-in saved for today." });
+                  onSaved(saved);
+                } catch (err) {
+                  setMsg(failed(err, "settings.weight"));
+                }
+              }}
+            >
+              Save weigh-in
+            </button>
+          </li>
+        )}
+        <li className="v-target-row">
+          <span>
+            Units<span className="v-muted v-row-sub">everywhere in Even and in what Claude reports</span>
+          </span>
+          <span className="v-unit-pair">
+            <Seg
+              label="Height unit"
+              items={[
+                { id: "cm", label: "cm" },
+                { id: "ftin", label: "ft" },
+              ]}
+              value={saved.heightUnit}
+              onChange={(u: HeightUnit) => void save({ heightUnit: u }, "Height unit saved.")}
+            />
+            <Seg
+              label="Weight unit"
+              items={[
+                { id: "kg", label: "kg" },
+                { id: "lb", label: "lb" },
+              ]}
+              value={saved.weightUnit}
+              onChange={(u: WeightUnit) => void save({ weightUnit: u }, "Weight unit saved.")}
+            />
+          </span>
+        </li>
+      </ul>
       <MsgLine msg={msg} />
     </section>
   );

@@ -313,15 +313,30 @@ const SCREENS: Screen[] = [
     go: (p) => seg(p, "Activities"),
   },
   {
+    id: "feel",
+    tab: "Today",
+    title: "How I feel",
+    about: "Beside Activities and Weight, from the picture on Today: a month at a time, mood over energy for each day; tap a day to change it.",
+    go: (p) => seg(p, "How I feel"),
+  },
+  {
     id: "settings-menu",
     tab: "Settings",
     title: "Settings",
     about:
-      "From the gear on Today: Profile, Targets, How I feel and Friends, then Connections, Sync and devices, Privacy and data, and About, each saying where it stands. A banner asks for a backup when one is due.",
+      "From the gear on Today: Profile, Targets and Friends, then Connections, Sync and devices, Privacy and data, and About, each saying where it stands. A banner asks for a backup when one is due.",
     go: async (p) => {
       await back(p);
       await p.click('[aria-label="Settings"]');
     },
+  },
+  {
+    id: "settings-profile",
+    tab: "Settings",
+    title: "Profile",
+    about:
+      "Cards for About you (picture, name, birth date, sex, activity and weight goal), Height and weight with each unit beside its name, the account, and the estimates.",
+    go: (p) => settings(p, "Profile"),
   },
   {
     id: "settings-targets",
@@ -330,13 +345,6 @@ const SCREENS: Screen[] = [
     about:
       "Calories, macros, steps and drinks with minus and plus, saved by themselves; then goals to choose from, sleep, runs and km a week, groceries a month among them.",
     go: (p) => settings(p, "Targets"),
-  },
-  {
-    id: "settings-feel",
-    tab: "Settings",
-    title: "How I feel",
-    about: "A month at a time, mood over energy for each day; tap a day to change it.",
-    go: (p) => settings(p, "How I feel"),
   },
   {
     id: "settings-privacy",
@@ -422,7 +430,7 @@ const SCREENS: Screen[] = [
     about: "The line on the left, every weigh-in beside it.",
     viewport: WIDE,
     go: async (p) => {
-      await p.click(".sidenav-item", "Activities and weight");
+      await p.click(".sidenav-item", "Activities, weight and feel");
       await seg(p, "Weight");
     },
   },
@@ -433,7 +441,10 @@ const SCREENS: Screen[] = [
     title: "How I feel on a computer",
     about: "Last month beside this one, so a bad week across the turn of a month reads in one look.",
     viewport: WIDE,
-    go: (p) => p.click(".sidenav-item", "How I feel"),
+    go: async (p) => {
+      await p.click(".sidenav-item", "Activities, weight and feel");
+      await seg(p, "How I feel");
+    },
   },
   {
     id: "wide-settings",

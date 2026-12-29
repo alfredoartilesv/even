@@ -1,8 +1,9 @@
 import { BodyUnits } from "./BodyUnits";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { fmtWeight, type WeightUnit } from "../../core/units";
+import { useCallback, useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { googleSignIn, googleSignInAvailable, googleSignOut, googleWebClientId } from "../../platform/googleSignIn";
-import { StatTile } from "../../ui/charts";
+import { Seg } from "../../ui/kit";
 import { failed, fmtDay, MsgLine, numOrNull, today, type Msg } from "../../ui/common";
 import { getOwner, releaseOwnership, type Owner } from "../../domain/account/account";
 import { signInWithGoogle, signOutOfGoogle } from "../../domain/account/service";
@@ -95,12 +96,13 @@ export function ProfileSettings({
     void load();
   }, [load]);
 
-  async function save(e: FormEvent) {
-    e.preventDefault();
+  /** Each choice is saved as it is made, as on Targets (29 Dec 2026): no Save button to forget. */
+  async function commit(next: Draft) {
+    setDraft(next);
     try {
-      // Merge into the saved profile: fields set elsewhere (sports, on the Me tab) are kept.
-      setSaved(await saveProfile(db, { ...saved, ...fromDraft(draft) }, today()));
-      setMsg({ kind: "ok", text: "Profile saved." });
+      // Merge into the saved profile: fields set elsewhere (sports, units) are kept.
+      setSaved(await saveProfile(db, { ...saved, ...fromDraft(next) }, today()));
+      setMsg(null);
       onChanged();
     } catch (err) {
       setMsg(failed(err, "settings.profile"));
@@ -118,49 +120,72 @@ export function ProfileSettings({
     await load();
   }
 
-  const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
   // Live estimates follow the form, so the owner sees the effect before saving; a half-typed
   // value the form would refuse falls back to the saved profile.
   const live = liveEstimates(draft, saved, weight?.kg ?? null);
   const kcal = (n: number | null) => (n === null ? null : Math.round(n).toLocaleString());
 
+  const unit = saved.weightUnit;
+  const estimateRows: [string, string | null, string?][] = [
+    ["Age", live.ageYears === null ? null : `${live.ageYears} years`],
+    ["BMI", live.bmi ? live.bmi.value.toFixed(1) : null, live.bmi ? BMI_WORD[live.bmi.class] : undefined],
+    ["Basal (BMR)", live.bmrKcal === null ? null : `${kcal(live.bmrKcal)} kcal`],
+    ["Daily energy", live.tdeeKcal === null ? null : `${kcal(live.tdeeKcal)} kcal`],
+    ["Calorie target", live.target ? `${kcal(live.target.kcal)} kcal` : null, live.target?.floored ? "held at BMR: the goal would need less" : undefined],
+    ["Protein", live.proteinG === null ? null : `${live.proteinG} g a day`],
+  ];
   return (
-    <div>
-      <h2>About you</h2>
-      <p className="muted small">
-        Used for the calorie target, BMI and the energy figures, here and in the chat. Stays on this phone and in your backups. Every field is optional.
-      </p>
+    <div className="v-targets v-profile">
       <PhotoPicker db={db} name={saved.name} onChanged={onChanged} />
-      <form onSubmit={save} className="stack">
-        <label>
-          Name
-          <input value={draft.name} onChange={(e) => set({ name: e.target.value })} autoComplete="given-name" maxLength={60} />
-        </label>
-        <div className="grid">
-          <label>
-            Birth date
-            <input type="date" value={draft.birthDate} max={today()} onChange={(e) => set({ birthDate: e.target.value })} />
-          </label>
-        </div>
-        <fieldset>
-          <legend className="small">Sex (for the energy formula)</legend>
-          <div className="chips">
-            {(["female", "male"] as const).map((s) => (
-              <button
-                type="button"
-                key={s}
-                className={draft.sex === s ? "chip active" : "chip"}
-                aria-pressed={draft.sex === s}
-                onClick={() => set({ sex: draft.sex === s ? "" : s })}
-              >
-                {s === "female" ? "Female" : "Male"}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <label>
-          Activity level
-          <select value={draft.activity} onChange={(e) => set({ activity: e.target.value })}>
+      <div className="v-targets-head">
+        <span className="v-muted">About you</span>
+      </div>
+      <ul className="v-list">
+        <li className="v-target-row">
+          <label htmlFor="profile-name">Name</label>
+          <input
+            id="profile-name"
+            className="v-input v-row-input"
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            onBlur={() => draft.name.trim() !== (saved.name ?? "") && void commit(draft)}
+            autoComplete="given-name"
+            maxLength={60}
+          />
+        </li>
+        <li className="v-target-row">
+          <label htmlFor="profile-birth">Birth date</label>
+          <input
+            id="profile-birth"
+            type="date"
+            className="v-input v-row-input"
+            value={draft.birthDate}
+            max={today()}
+            onChange={(e) => void commit({ ...draft, birthDate: e.target.value })}
+          />
+        </li>
+        <li className="v-target-row">
+          <span>
+            Sex<span className="v-muted v-row-sub">for the energy formula</span>
+          </span>
+          <Seg
+            label="Sex, for the energy formula"
+            items={[
+              { id: "female", label: "Female" },
+              { id: "male", label: "Male" },
+            ]}
+            value={draft.sex}
+            onChange={(sex) => void commit({ ...draft, sex: draft.sex === sex ? "" : sex })}
+          />
+        </li>
+        <li className="v-target-row">
+          <label htmlFor="profile-activity">Activity</label>
+          <select
+            id="profile-activity"
+            className="v-input v-row-input"
+            value={draft.activity}
+            onChange={(e) => void commit({ ...draft, activity: e.target.value })}
+          >
             <option value="">Not set</option>
             {ACTIVITY_LEVELS.map((a) => (
               <option key={a} value={a}>
@@ -168,20 +193,24 @@ export function ProfileSettings({
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Weight goal, kg per week
-          <select value={draft.kgPerWeek} onChange={(e) => set({ kgPerWeek: e.target.value })}>
+        </li>
+        <li className="v-target-row">
+          <label htmlFor="profile-goal">Weight goal</label>
+          <select
+            id="profile-goal"
+            className="v-input v-row-input"
+            value={draft.kgPerWeek}
+            onChange={(e) => void commit({ ...draft, kgPerWeek: e.target.value })}
+          >
             {["-1", "-0.75", "-0.5", "-0.25", "0", "0.25", "0.5"].map((v) => (
               <option key={v} value={v}>
-                {v === "0" ? "Keep my weight" : Number(v) < 0 ? `Lose ${-Number(v)} kg a week` : `Gain ${v} kg a week`}
+                {goalText(Number(v), unit)}
               </option>
             ))}
           </select>
-        </label>
-        <button type="submit">Save profile</button>
-        <MsgLine msg={msg} />
-      </form>
+        </li>
+      </ul>
+      <MsgLine msg={msg} />
 
       <BodyUnits
         db={db}
@@ -195,7 +224,33 @@ export function ProfileSettings({
         }}
       />
 
-      <h2>Account</h2>
+      <div className="v-targets-head">
+        <span className="v-muted">Your estimates</span>
+      </div>
+      <ul className="v-list">
+        {estimateRows.map(([label, value, note]) => (
+          <li key={label} className="v-target-row">
+            <span>
+              {label}
+              {note && <span className="v-muted v-row-sub">{note}</span>}
+            </span>
+            <b>{value ?? "–"}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="v-muted v-small">
+        {weight
+          ? `From ${fmtWeight(weight.kg, unit)}, ${weight.source === "manual" ? "your last weigh-in" : "your scale or watch"}, ${fmtDay(weight.day)}.`
+          : "No weight yet: it comes from a synced weigh-in or one you log."}
+        {live.missing.length > 0 && ` Missing for the energy figures: ${live.missing.join(", ")}.`}
+        {live.healthyWeight &&
+          ` A healthy weight for your height (BMI 18.5 to 24.9) is ${fmtWeight(live.healthyWeight.minKg, unit)} to ${fmtWeight(live.healthyWeight.maxKg, unit)}; BMI does not tell fat from muscle.`}{" "}
+        Mifflin-St Jeor, usually within about 10%, not medical advice. The target you follow is set in Settings &gt; Targets.
+      </p>
+
+      <div className="v-targets-head">
+        <span className="v-muted">Account</span>
+      </div>
       {connected ? (
         <div className="stack tight">
           <p className="muted small">
@@ -276,36 +331,14 @@ export function ProfileSettings({
         </div>
       )}
       <MsgLine msg={accountMsg} />
-
-      <h2>Your estimates</h2>
-      <p className="muted small">
-        {weight
-          ? `Weight ${weight.kg.toFixed(1)} kg from ${weight.source === "manual" ? "your last weigh-in" : "your scale or watch"}, ${fmtDay(weight.day)}.`
-          : "No weight yet: it comes from a synced weigh-in or one you log."}
-        {live.missing.length > 0 && ` Missing for the energy figures: ${live.missing.join(", ")}.`}
-      </p>
-      <div className="viz-tiles">
-        <StatTile label="Age" value={live.ageYears === null ? null : String(live.ageYears)} unit="years" />
-        <StatTile label="BMI" value={live.bmi ? live.bmi.value.toFixed(1) : null} note={live.bmi ? BMI_WORD[live.bmi.class] : undefined} />
-        <StatTile label="Basal (BMR)" value={kcal(live.bmrKcal)} unit="kcal" />
-        <StatTile label="Daily energy" value={kcal(live.tdeeKcal)} unit="kcal" />
-        <StatTile
-          label="Calorie target"
-          value={kcal(live.target?.kcal ?? null)}
-          unit="kcal"
-          note={live.target?.floored ? "held at BMR: the goal would need less" : undefined}
-        />
-        <StatTile label="Protein" value={live.proteinG === null ? null : String(live.proteinG)} unit="g a day" />
-      </div>
-      {live.healthyWeight && (
-        <p className="muted small">
-          Healthy weight for your height (BMI 18.5 to 24.9): {live.healthyWeight.minKg} to {live.healthyWeight.maxKg} kg. BMI does not tell fat from muscle.
-        </p>
-      )}
-      <p className="muted small">
-        Estimates (Mifflin-St Jeor, activity factor, 7,700 kcal per kg), usually within about 10%. Not medical advice. Set the calorie target you want to follow
-        in Food.
-      </p>
+      <p className="v-muted v-small">Kept on this phone, in your Even account sealed like the rest, and in your backups. Every field is optional.</p>
     </div>
   );
+}
+
+/** "Lose 0.5 kg a week", or in pounds for an owner who weighs in pounds. */
+function goalText(kg: number, unit: WeightUnit): string {
+  if (kg === 0) return "Keep my weight";
+  const amount = unit === "kg" ? `${Math.abs(kg)} kg` : fmtWeight(Math.abs(kg), "lb");
+  return `${kg < 0 ? "Lose" : "Gain"} ${amount} a week`;
 }

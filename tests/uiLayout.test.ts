@@ -53,7 +53,7 @@ const navState = (over: Partial<SideNavState>): SideNavState => ({ docked: false
 test("Android tab bar (2.0): Today, Food and Meal prep as words, no Add, the open one aria-current", () => {
   assert.deepEqual(
     TABS.map((t) => t.id),
-    ["today", "food", "prep", "me", "feel", "you"],
+    ["today", "food", "prep", "me", "you"],
   );
   const html = renderToStaticMarkup(h(TabBar, { tab: "food", onTab: noop }));
   assert.equal((html.match(/<button/g) ?? []).length, 3);
@@ -64,8 +64,8 @@ test("Android tab bar (2.0): Today, Food and Meal prep as words, no Add, the ope
 
 test("web side menu: every section but You in the list, each with a tile in its area, You at the foot, the open one aria-current", () => {
   const html = renderToStaticMarkup(h(SideNav, { tab: "food", onTab: noop, nav: navState({ open: true }), account: null }));
-  assert.equal((html.match(/class="sidenav-item/g) ?? []).length, 6);
-  assert.equal((html.match(/class="sidenav-tile"/g) ?? []).length, 6);
+  assert.equal((html.match(/class="sidenav-item/g) ?? []).length, 5);
+  assert.equal((html.match(/class="sidenav-tile"/g) ?? []).length, 5);
   assert.match(
     html,
     /data-area="food" class="sidenav-item active" aria-current="page"><span class="sidenav-tile"[^]*?<span class="sidenav-label">Food<\/span>/,
@@ -279,9 +279,9 @@ test("Segmented and ChipGroup: radio groups with exactly one checked option", ()
   assert.match(chips, /aria-checked="false" class="chip">7 days/);
 });
 
-test("Settings menu (2.0): every page once, How I feel as a link, each with an icon and a description, Debug logs only under Admin", () => {
+test("Settings menu (2.0): every page once (How I feel lives beside Activities and Weight), each with an icon and a description, Debug logs only under Admin", () => {
   const items = SETTINGS_MENU.flatMap((g) => g.items);
-  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "connections", "feel", "friends", "privacy", "profile", "sync", "targets"]);
+  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "connections", "friends", "privacy", "profile", "sync", "targets"]);
   assert.deepEqual(
     ADMIN_MENU.items.map((i) => i.id),
     ["admin", "logs"],

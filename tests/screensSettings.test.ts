@@ -125,3 +125,30 @@ test("Admin shows each account with the invite it came from, and lists only the 
   assert.match(accounts.textContent ?? "", /invited .+, joined /);
   await m.unmount();
 });
+
+test("Sync and devices: the recovery passphrase is a titled row whose Change opens its form", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "sync", session));
+  await settle(10);
+  assert.match(m.text(), /Recovery passphrase/);
+  assert.doesNotMatch(m.text(), /New passphrase/);
+  const row = [...m.el.querySelectorAll<HTMLElement>(".row")].find((r) => /Recovery passphrase/.test(r.textContent ?? ""))!;
+  row.querySelector("button")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await settle(4);
+  assert.match(m.text(), /New passphrase/);
+  await m.unmount();
+});
+
+test("Connections: one Claude card, off until allowed, then waiting for a sign-in, with its address and no Coach", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "connections", session));
+  await settle(10);
+  const heads = [...m.el.querySelectorAll(".card")].filter((c) => (c.textContent?.trim() ?? "").startsWith("Claude"));
+  assert.equal(heads.length, 1, "one card for Claude");
+  assert.match(heads[0]!.textContent ?? "", /Off|Not signed in yet|Connected/);
+  assert.match(heads[0]!.textContent ?? "", /\/mcp\/health/);
+  assert.doesNotMatch(m.text(), /Coach chat\b(?! is)|Even on your computer|same as for Coach/);
+  await m.unmount();
+});

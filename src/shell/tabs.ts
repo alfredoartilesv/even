@@ -2,8 +2,9 @@ import type { IconName } from "../ui/icons";
 
 /**
  * The app's sections (2.0, design canvas 23 Dec 2026). The phone has three tabs: Today, Food and
- * Meal prep. Today's photo opens Me (Activities and Weight), its gear opens Settings ("you"), and
- * How I feel opens from Settings. Activity, Journal and Coach are no longer sections.
+ * Meal prep. Today's photo opens Me (Activities, Weight and How I feel, the last since 29 Dec 2026),
+ * its gear opens Settings ("you"). "feel" stays a route for links made before. Activity, Journal and
+ * Coach are no longer sections.
  */
 export type Tab = "today" | "food" | "prep" | "me" | "feel" | "you";
 
@@ -22,7 +23,6 @@ export const TABS: TabItem[] = [
   { id: "today", label: "Today", short: "Today", icon: "dashboard", phone: true },
   { id: "food", label: "Food", short: "Food", icon: "food", phone: true },
   { id: "prep", label: "Meal prep", short: "Meal prep", icon: "mealprep", phone: true },
-  { id: "me", label: "Activities and weight", short: "Me", icon: "scale", phone: false },
-  { id: "feel", label: "How I feel", short: "Feel", icon: "note", phone: false },
+  { id: "me", label: "Activities, weight and feel", short: "Me", icon: "scale", phone: false },
   { id: "you", label: "Settings", short: "Settings", icon: "settings", phone: false },
 ];
