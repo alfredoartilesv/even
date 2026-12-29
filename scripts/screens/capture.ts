@@ -324,6 +324,14 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    id: "settings-profile",
+    tab: "Settings",
+    title: "Profile",
+    about:
+      "Cards for About you (picture, name, birth date, sex, activity and weight goal), Height and weight with each unit beside its name, the account, and the estimates.",
+    go: (p) => settings(p, "Profile"),
+  },
+  {
     id: "settings-targets",
     tab: "Settings",
     title: "Targets",

@@ -307,11 +307,21 @@ function Passphrase({ session, fetchFn }: { session: SyncSession; fetchFn: typeo
       setBusy(false);
     }
   }
+  const [open, setOpen] = useState(false);
+  // A titled row with a button, as the backup password has, rather than a lone link in an empty card (29 Dec 2026).
   return (
     <section className="card">
-      <details className="more">
-        <summary className="small accent">Change the recovery passphrase</summary>
-        <form onSubmit={submit} className="stack">
+      <div className="row">
+        <span className="grow">
+          <strong>Recovery passphrase</strong>
+          <span className="muted small block">Logs in on a new phone or browser, and gets your data back if you lose every device.</span>
+        </span>
+        <button type="button" className={open ? undefined : "secondary"} aria-expanded={open} onClick={() => setOpen(!open)}>
+          Change
+        </button>
+      </div>
+      {open && (
+        <form onSubmit={submit} className="stack fade-in">
           <label>
             New passphrase
             <SecretInput value={next} onChange={setNext} noun="passphrase" autoComplete="new-password" required />
@@ -320,8 +330,8 @@ function Passphrase({ session, fetchFn }: { session: SyncSession; fetchFn: typeo
             {busy ? "Sealing…" : "Change passphrase"}
           </button>
         </form>
-        <MsgLine msg={msg} />
-      </details>
+      )}
+      <MsgLine msg={msg} />
     </section>
   );
 }

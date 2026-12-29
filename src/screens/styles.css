@@ -530,6 +530,10 @@ h2 {
   font-size: 1.15rem;
   margin: 1.4rem 0 0.6rem;
 }
+/* A card's own title starts at its top: the page's spacing above a heading is for headings between cards. */
+.card > h2:first-child {
+  margin-top: 0;
+}
 .good {
   color: var(--good);
 }
@@ -1900,7 +1904,18 @@ body[data-area="journal"] .screen > section > .segmented {
 }
 .body-row .segmented {
   margin: 0;
-  min-width: 10rem;
+}
+/* The name on the left and its unit choice on the right, on one line even on a phone. */
+.body-head {
+  flex-wrap: nowrap;
+}
+.body-head > .grow {
+  flex-basis: 0;
+  min-width: 0;
+}
+.body-head .segmented {
+  flex: none;
+  width: 9.5rem;
 }
 
 /* Privacy and data: what was sent, in the board's tinted box. */
