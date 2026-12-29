@@ -81,6 +81,9 @@ test("a run picked from the list opens under the chart, alone; hiding it brings 
 
 test("Activities, every way to pick a run: a dot, another dot, the same dot, the chart, a month, the period", async () => {
   layout("phone");
+  // As Android's WebView: a smooth scrollIntoView returns a Promise. Returned from an effect it crashed the page (30 Dec 2026).
+  const scroll = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as never;
   const db = await demoDb();
   const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
   await click(find(m.el, "Activities"));
@@ -141,4 +144,5 @@ test("Activities, every way to pick a run: a dot, another dot, the same dot, the
   await settle(10);
   assert.equal(card(), null, "a new period starts with no pick");
   await m.unmount();
+  Element.prototype.scrollIntoView = scroll;
 });
