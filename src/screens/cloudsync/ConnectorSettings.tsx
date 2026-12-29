@@ -1,21 +1,12 @@
+import { Icon } from "../../ui/icons";
 import { useCallback, useEffect, useState } from "react";
 import { HEALTH_MCP_PATH, type McpGrant } from "../../core/syncWire";
 import type { SqlDriver } from "../../db/driver";
-import { deviceId } from "../../db/settings";
-import {
-  ALL_SCOPES,
-  CONNECTOR_TEXT,
-  CONSENT_TEXT,
-  consentStatus,
-  hasConsent,
-  recordConsent,
-  type ConnectorScope,
-  type ConsentScope,
-} from "../../domain/claude/consent";
+import { hasConsent } from "../../domain/claude/consent";
 import { sessionApi, type SyncSession } from "../../domain/cloudsync/session";
-import { deviceFetch, shareText } from "../../platform/device";
+import { copyText, deviceFetch } from "../../platform/device";
 import { failed, MsgLine, type Msg } from "../../ui/common";
-import { ConnHead, DisconnectButton, Switch } from "../../ui/controls";
+import { ConnHead, DisconnectButton } from "../../ui/controls";
 
 /**
  * Settings > Connections > Claude (docs/users.md section 10): Claude's own apps, on the owner's Claude
@@ -24,12 +15,6 @@ import { ConnHead, DisconnectButton, Switch } from "../../ui/controls";
  * and sees and cuts off its connections. The list of what Claude added, with Undo, went on 29 Dec 2026
  * at the owner's ask: what it logs is edited or deleted in Food like any entry.
  */
-
-const SCOPE_TITLE: Record<ConsentScope, string> = {
-  "claude.aggregates": "Questions and summaries",
-  "claude.raw_series": "Detailed records",
-  "claude.notes": "Your notes",
-};
 
 /** Claude's sign-ins (MCP grants), each with a Disconnect. Also the admin server's (AdminSettings). */
 export function GrantList({ grants, onDisconnect }: { grants: McpGrant[]; onDisconnect: (g: McpGrant) => void }) {
@@ -51,17 +36,15 @@ interface Props {
   db: SqlDriver;
   session: SyncSession | null;
   onConnect: () => void;
-  /** Sync now: the server reads the consents from the synced rows, and the connector's changes arrive that way. */
-  onSync: () => Promise<void>;
   /** Bumped after a sync, so changes Claude made show up. */
   version: number;
 }
 
-export function ConnectorSettings({ db, session, onConnect, onSync, version }: Props) {
+export function ConnectorSettings({ db, session, onConnect, version }: Props) {
   if (!session) {
     return (
       <section className="card">
-        <ConnHead name="Claude" tone="info" status="Off" note="Through Claude's own apps, on your Claude plan" />
+        <ConnHead name="Claude MCP" tone="info" status="Off" note="Through Claude's own apps, on your Claude plan" />
         <p className="muted small">The connector reaches your data through your Even account: connect this device first.</p>
         <div className="actions">
           <button type="button" onClick={onConnect}>
@@ -71,27 +54,19 @@ export function ConnectorSettings({ db, session, onConnect, onSync, version }: P
       </section>
     );
   }
-  return <Connector db={db} session={session} onSync={onSync} version={version} />;
+  return <Connector db={db} session={session} version={version} />;
 }
 
-function Connector({ db, session, onSync, version }: { db: SqlDriver; session: SyncSession; onSync: () => Promise<void>; version: number }) {
+function Connector({ db, session, version }: { db: SqlDriver; session: SyncSession; version: number }) {
   const api = sessionApi(session, deviceFetch({ connectTimeoutMs: 15_000, readTimeoutMs: 30_000 }));
   // The web app talks to its own origin, so its session has no server address: Claude needs the full one.
   const url = `${(session.serverUrl || location.origin).replace(/\/+$/, "")}${HEALTH_MCP_PATH}`;
-  const [on, setOn] = useState<Record<ConnectorScope, boolean> | null>(null);
-  const [see, setSee] = useState<Record<ConsentScope, boolean> | null>(null);
+  const [allowed, setAllowed] = useState(false);
   const [grants, setGrants] = useState<McpGrant[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
-    const [connector, changesOn, editsOn, kinds] = await Promise.all([
-      hasConsent(db, "claude.connector"),
-      hasConsent(db, "claude.connector_changes"),
-      hasConsent(db, "claude.connector_edits"),
-      consentStatus(db),
-    ]);
-    setOn({ "claude.connector": connector, "claude.connector_changes": changesOn, "claude.connector_edits": editsOn });
-    setSee(kinds);
+    setAllowed(await hasConsent(db, "claude.connector"));
     try {
       setGrants(await api.connectorGrants());
     } catch (err) {
@@ -116,41 +91,27 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
     }
   }
 
-  async function decide(scope: ConnectorScope | ConsentScope, granted: boolean) {
-    await act(
-      async () => {
-        const id = await deviceId(db);
-        await recordConsent(db, scope, granted, id);
-        // Turning the connector off takes its changes with it.
-        if (scope === "claude.connector" && !granted) {
-          if (on?.["claude.connector_changes"]) await recordConsent(db, "claude.connector_changes", false, id);
-          if (on?.["claude.connector_edits"]) await recordConsent(db, "claude.connector_edits", false, id);
-        }
-        // The server reads consents from the synced rows: they count once this device has synced.
-        await onSync();
-      },
-      granted ? "Allowed. Your choice is kept with its date and synced." : "Not allowed any more. Your choice is kept with its date and synced.",
-    );
-  }
-
   // One card for Claude (the owner's ask, 29 Dec 2026): green once a Claude sign-in is live, and each one's Disconnect in it.
-  const connected = !!on?.["claude.connector"] && grants.length > 0;
+  const connected = allowed && grants.length > 0;
   return (
     <>
       <section className="card">
-        <ConnHead name="Claude" tone={connected ? "good" : "info"} status={connected ? "Connected" : on?.["claude.connector"] ? "Not signed in yet" : "Off"} />
+        <ConnHead name="Claude MCP" tone={connected ? "good" : "info"} status={connected ? "Connected" : allowed ? "Not signed in yet" : "Off"} />
         {/* The address as one code line with its copy button at the end (the owner's ask, 29 Dec 2026). */}
+        <span className="v-muted v-small">Address</span>
         <div className="code-copy">
           <code>{url}</code>
           <button
             type="button"
-            className="link small"
             aria-label="Copy address"
             onClick={() =>
-              void shareText("Even connector", url).then((how) => setMsg({ kind: "ok", text: how === "copied" ? "Address copied." : "Address shared." }))
+              void copyText(url).then(
+                () => setMsg({ kind: "ok", text: "Address copied." }),
+                (err: unknown) => setMsg(failed(err, "settings.connector")),
+              )
             }
           >
-            Copy
+            <Icon name="copy" size={18} />
           </button>
         </div>
         <GrantList
@@ -158,42 +119,6 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
           onDisconnect={(g) => void act(() => api.revokeConnectorGrant(g.id), `${g.clientName} is disconnected. It has to sign in again to reach your data.`)}
         />
 
-        {/* What Claude may see and what it may do, in Claude's own card (the owner's ask, 29 Dec 2026); it was split with Privacy and data. */}
-        <h3>What Claude can see and do</h3>
-        {on && see && (
-          <>
-            <Switch
-              checked={on["claude.connector"]}
-              onChange={(v) => void decide("claude.connector", v)}
-              label="Answer from your data"
-              description={CONNECTOR_TEXT["claude.connector"]}
-            />
-            {ALL_SCOPES.map((s) => (
-              <Switch
-                key={s}
-                checked={see[s]}
-                onChange={(v) => void decide(s, v)}
-                label={SCOPE_TITLE[s]}
-                note={s === "claude.aggregates" ? "needed for any answer" : undefined}
-                description={CONSENT_TEXT[s]}
-              />
-            ))}
-            <Switch
-              checked={on["claude.connector_changes"]}
-              disabled={!on["claude.connector"]}
-              onChange={(v) => void decide("claude.connector_changes", v)}
-              label="Add entries"
-              description={CONNECTOR_TEXT["claude.connector_changes"]}
-            />
-            <Switch
-              checked={on["claude.connector_edits"]}
-              disabled={!on["claude.connector"]}
-              onChange={(v) => void decide("claude.connector_edits", v)}
-              label="Change and delete entries"
-              description={CONNECTOR_TEXT["claude.connector_edits"]}
-            />
-          </>
-        )}
         <MsgLine msg={msg} />
       </section>
     </>

@@ -12,6 +12,7 @@ import { dataBytes, fmtBytes } from "../../domain/settings/dataInventory";
 import { BACKUP_FREQUENCIES, backupIsDue, getBackupFrequency, nextBackupDue, setBackupFrequency, type BackupFrequency } from "../../domain/backup/schedule";
 import { loadBackupPassword, type SecretStore } from "../../domain/settings/secrets";
 import { Seg } from "../../ui/kit";
+import { ClaudePermissions } from "../cloudsync/ClaudePermissions";
 
 /** "Meal photos" -> "meal photos", but a name keeps its capital ("Claude ..."). */
 const kb = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`);
@@ -33,11 +34,14 @@ export function PrivacySettings({
   secrets,
   onChanged,
   session,
+  onSync,
 }: {
   db: SqlDriver;
   secrets: SecretStore;
   onChanged: () => void;
   session: SyncSession | null;
+  /** Sync now: the server reads Claude's permissions from the synced rows. */
+  onSync: () => Promise<void>;
 }) {
   const [bytes, setBytes] = useState<number | null>(null);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
@@ -54,6 +58,7 @@ export function PrivacySettings({
 
   return (
     <div className="settings-cards">
+      <ClaudePermissions db={db} onSync={onSync} />
       <Backup db={db} secrets={secrets} session={session} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
 
       {/* Just the size, on one line (the owner's ask, 29 Dec 2026). */}

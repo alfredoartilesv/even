@@ -3072,3 +3072,11 @@ button.v-desk-line {
   align-items: center;
   justify-content: center;
 }
+
+/* A tapped run dot shows its ring and line, not the browser's blue focus box (the owner, 29 Dec 2026); keys still get one. */
+.v-run-chart [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+.v-run-chart [role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}

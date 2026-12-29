@@ -35,3 +35,12 @@ export async function shareText(title: string, text: string): Promise<"shared" |
   await navigator.clipboard.writeText(text);
   return "copied";
 }
+
+/**
+ * Copy text on the phone and in the browser. The logs went through the share sheet before, and a
+ * long report is more than Android hands to another app in one go, so nothing arrived (the owner,
+ * 29 Dec 2026); the clipboard has no such limit.
+ */
+export async function copyText(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text);
+}

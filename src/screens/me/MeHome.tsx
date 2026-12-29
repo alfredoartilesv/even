@@ -204,6 +204,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
               <span className="v-muted v-run-longer">Longer</span>
               <Chart w={W} h={H} group label="Each dot is a run: higher is faster, further right is longer">
                 <rect x="0" y="0" width={W} height={H} fill="transparent" onClick={() => setOpen(null)} />
+                {open && <line x1={x(open.distanceM! / 1000)} x2={x(open.distanceM! / 1000)} y1="0" y2={H} stroke="var(--v-ink)" strokeWidth="1" />}
                 {drawn.map((w) => {
                   const cx = x(w.distanceM! / 1000);
                   const cy = y(pace(w)!);
@@ -271,11 +272,10 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                       </span>
                     ))}
             </div>
-            {/* A picked run opens under the chart, alone: the list steps aside (the owner's ask, 29 Dec 2026). */}
+            {/* A picked run opens under the chart, alone; the month list below steps aside (the owner's ask, 29 Dec 2026). */}
             {open && <RunCard w={open} onClose={() => setOpen(null)} />}
           </section>
           <div className="v-col">
-            {/* Every run of the time shown, month by month: it follows the period and the arrows. */}
             {(open ? [] : months).map((g) => (
               <section key={g.m} aria-label={monthName(`${g.m}-01`)} className="v-run-month">
                 <div className="v-h-row" style={{ margin: "14px 0 2px" }}>

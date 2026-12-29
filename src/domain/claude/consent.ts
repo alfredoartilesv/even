@@ -29,10 +29,10 @@ export const SCOPE_FOR: Record<DataClass, ConsentScope> = {
 
 /** Text the UI shows when asking. Change a text -> bump its version: older consents to it stop counting. */
 export const CONSENT_TEXT: Record<ConsentScope, string> = {
-  "claude.aggregates":
-    "Let Claude, through the Even connector, get summaries of your health data (averages, ranges, trends, counts), your goals and meal plans to answer your questions.",
-  "claude.raw_series": "Also send detailed records when Claude asks for them: day-by-day values of a metric and individual food log entries.",
-  "claude.notes": "Also send the notes you wrote (day notes, mood and energy) when Claude asks for them.",
+  // Short and plain (the owner's ask, 29 Dec 2026); the same scope as before, so nobody is asked again.
+  "claude.aggregates": "Averages, trends and counts, your goals and meal plans. Needed for any answer.",
+  "claude.raw_series": "Day-by-day values and single food entries, when Claude asks.",
+  "claude.notes": "Day notes, mood and energy, when Claude asks.",
 };
 
 /**
@@ -44,11 +44,9 @@ export type ConnectorScope = "claude.connector" | "claude.connector_changes" | "
 
 export const CONNECTOR_TEXT: Record<ConnectorScope, string> = {
   "claude.connector":
-    "Let Claude's own apps (claude.ai, the Claude app), signed in to your Claude account, ask Even about your data through the Even connector. While a connection is live, Even's server opens your synced data to answer each request and keeps nothing readable afterwards. What Claude receives then falls under your Claude plan's terms. The choices above still decide what kinds of data it may get.",
-  "claude.connector_changes":
-    "Also let Claude add entries through the connector: food, drinks, meal prep, shopping, measurements, notes and goals. Claude asks you before each one, and you can edit or delete any of them in Food like your own.",
-  "claude.connector_edits":
-    "Also let Claude change or delete entries already in your food and drink logs, and your saved drink types. Claude asks you before each change, and you can fix any of them in Food like your own.",
+    "Claude's apps can ask Even about your data while connected. Even's server opens it only to answer, and what Claude gets follows your Claude plan's terms.",
+  "claude.connector_changes": "Food, drinks, meal prep, shopping, measurements, notes and goals. Claude asks first; you can edit or delete them.",
+  "claude.connector_edits": "In your food and drink logs and drink types. Claude asks first.",
 };
 
 const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, string> = {
