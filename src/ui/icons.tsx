@@ -210,6 +210,12 @@ const PATHS = {
       <path d="M14 3v4h4M9 12h6M9 16h6" />
     </>
   ),
+  copy: (
+    <>
+      <rect x="8" y="8" width="12.5" height="12.5" rx="2.5" />
+      <path d="M16 8V5.5A2 2 0 0 0 14 3.5H5.5a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2H8" />
+    </>
+  ),
   qr: (
     <>
       <rect x="4" y="4" width="6" height="6" rx="1" />

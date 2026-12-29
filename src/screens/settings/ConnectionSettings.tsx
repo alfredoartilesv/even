@@ -28,8 +28,6 @@ interface Props {
   onChanged: () => void;
   /** Sync now: after Garmin is connected, so the data comes in without a trip to the Dashboard. */
   onConnected: () => void;
-  /** Sync and wait: the connector's consents count on the server once they are synced. */
-  onSync: () => Promise<void>;
   /** You > Sync & devices, for the connector, which needs an account. */
   onOpenSync: () => void;
   version: number;
@@ -41,11 +39,11 @@ const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined,
  * Where the data comes from (the Garmin sync, the Garmin export) and where questions go (Claude, through
  * the connector). Pairing another device is in Sync and devices only (the owner's ask, 29 Dec 2026).
  */
-export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onSync, onOpenSync, version }: Props) {
+export function ConnectionSettings({ db, secrets, isNative, session, onChanged, onConnected, onOpenSync, version }: Props) {
   return (
     <div className="settings-cards">
       <GarminSync db={db} secrets={secrets} isNative={isNative} session={session} onChanged={onChanged} onConnected={onConnected} />
-      <ClaudeCard db={db} secrets={secrets} session={session} onChanged={onChanged} onSync={onSync} onOpenSync={onOpenSync} version={version} />
+      <ClaudeCard db={db} secrets={secrets} session={session} onChanged={onChanged} onOpenSync={onOpenSync} version={version} />
     </div>
   );
 }
@@ -88,7 +86,7 @@ const GARMIN_STEPS = [
   "Copy it and paste it here. The app checks it with Garmin before saving it in this device's secure storage.",
 ] as const;
 
-export function GarminSync({ db, secrets, isNative, session, onChanged, onConnected }: Omit<Props, "onSync" | "onOpenSync" | "version">) {
+export function GarminSync({ db, secrets, isNative, session, onChanged, onConnected }: Omit<Props, "onOpenSync" | "version">) {
   const [conn, setConn] = useState<GarminConnection | null>(null);
   const [key, setKey] = useState("");
   const [remind, setRemind] = useState(true);
@@ -196,7 +194,6 @@ function ClaudeCard({
   secrets,
   session,
   onChanged,
-  onSync,
   onOpenSync,
   version,
 }: {
@@ -204,7 +201,6 @@ function ClaudeCard({
   secrets: SecretStore;
   session: SyncSession | null;
   onChanged: () => void;
-  onSync: () => Promise<void>;
   onOpenSync: () => void;
   version: number;
 }) {
@@ -222,7 +218,7 @@ function ClaudeCard({
   // The Claude card itself is ConnectorSettings'; here only a key the old Coach chat left, to forget.
   return (
     <>
-      <ConnectorSettings db={db} session={session} onConnect={onOpenSync} onSync={onSync} version={version} />
+      <ConnectorSettings db={db} session={session} onConnect={onOpenSync} version={version} />
       {claude && claude.status !== "not_connected" && (
         <section className="card">
           <p className="muted small">An API key from the old Coach chat is still saved on this phone, key {claude.keyHint}. Even no longer uses it.</p>
