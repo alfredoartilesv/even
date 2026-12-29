@@ -66,8 +66,8 @@ export function MeHome({
           label="Show"
           items={[
             { id: "activities", label: "Activities" },
-            { id: "weight", label: "Weight" },
             { id: "feel", label: "How I feel" },
+            { id: "weight", label: "Weight" },
           ]}
           value={tab}
           onChange={setTab}

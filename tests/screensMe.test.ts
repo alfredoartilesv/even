@@ -52,6 +52,11 @@ test("How I feel is a tab beside Activities and Weight, under the page's own hea
   layout("phone");
   const db = await demoDb();
   const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
+  assert.deepEqual(
+    [...m.el.querySelectorAll(".v-seg button")].slice(0, 3).map((b) => b.textContent),
+    ["Activities", "How I feel", "Weight"],
+    "How I feel in the middle, Weight last (the owner's order)",
+  );
   await click(find(m.el, "How I feel"));
   assert.match(m.text(), /Mood|mood/);
   assert.equal(m.el.querySelectorAll(".v-page").length, 1, "one page, not a page inside a page");
