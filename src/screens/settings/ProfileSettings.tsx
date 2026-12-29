@@ -128,7 +128,7 @@ export function ProfileSettings({
   const unit = saved.weightUnit;
   return (
     <div className="settings-cards">
-      <section className="card stack">
+      <section className="card">
         <h2>About you</h2>
         <p className="muted small">
           Used for the calorie target, BMI and the energy figures. Kept on this phone, in your Even account sealed like the rest, and in your backups. Every
@@ -201,7 +201,7 @@ export function ProfileSettings({
         }}
       />
 
-      <section className="card stack">
+      <section className="card">
         <h2>Account</h2>
         {connected ? (
           <div className="stack tight">
@@ -285,7 +285,7 @@ export function ProfileSettings({
         <MsgLine msg={accountMsg} />
       </section>
 
-      <section className="card stack">
+      <section className="card">
         <h2>Your estimates</h2>
         <p className="muted small">
           {weight
