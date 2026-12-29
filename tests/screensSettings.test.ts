@@ -125,3 +125,17 @@ test("Admin shows each account with the invite it came from, and lists only the 
   assert.match(accounts.textContent ?? "", /invited .+, joined /);
   await m.unmount();
 });
+
+test("Sync and devices: the recovery passphrase is a titled row whose Change opens its form", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(settings(db, "sync", session));
+  await settle(10);
+  assert.match(m.text(), /Recovery passphrase/);
+  assert.doesNotMatch(m.text(), /New passphrase/);
+  const row = [...m.el.querySelectorAll<HTMLElement>(".row")].find((r) => /Recovery passphrase/.test(r.textContent ?? ""))!;
+  row.querySelector("button")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  await settle(4);
+  assert.match(m.text(), /New passphrase/);
+  await m.unmount();
+});

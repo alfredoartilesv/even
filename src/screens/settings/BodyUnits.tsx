@@ -41,7 +41,7 @@ export function BodyUnits({ db, saved, weight, onSaved }: { db: SqlDriver; saved
   return (
     <section className="card body-units" aria-labelledby="body-units">
       <h2 id="body-units">Height and weight</h2>
-      <div className="body-row">
+      <div className="body-row body-head">
         <span className="grow">
           <strong>Height</strong>
         </span>
@@ -64,7 +64,7 @@ export function BodyUnits({ db, saved, weight, onSaved }: { db: SqlDriver; saved
         step={heightStepCm(saved.heightUnit)}
         format={(n) => fmtHeight(n, saved.heightUnit)}
       />
-      <div className="body-row">
+      <div className="body-row body-head">
         <span className="grow">
           <strong>Weight</strong>
           <span className="muted small block">{weight ? `Last weigh-in ${fmtWeight(weight.kg, saved.weightUnit)}` : "No weigh-in yet"}</span>
@@ -89,24 +89,25 @@ export function BodyUnits({ db, saved, weight, onSaved }: { db: SqlDriver; saved
           step={weightStepKg(saved.weightUnit)}
           format={(n) => fmtWeight(n, saved.weightUnit)}
         />
-        <button
-          type="button"
-          className="secondary"
-          disabled={weight !== null && Math.abs(kg - weight.kg) < 0.05}
-          onClick={async () => {
-            try {
-              await addMeasurement(db, { kind: "weight", value: Number(kg.toFixed(1)), unit: "kg", timeZone: timeZone() });
-              setMsg({ kind: "ok", text: "Weigh-in saved for today." });
-              onSaved(saved);
-            } catch (err) {
-              setMsg(failed(err, "settings.weight"));
-            }
-          }}
-        >
-          Save weigh-in
-        </button>
+        {/* Shown once the stepper moves off the last weigh-in, so it never sits there greyed out. */}
+        {(weight === null || Math.abs(kg - weight.kg) >= 0.05) && (
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await addMeasurement(db, { kind: "weight", value: Number(kg.toFixed(1)), unit: "kg", timeZone: timeZone() });
+                setMsg({ kind: "ok", text: "Weigh-in saved for today." });
+                onSaved(saved);
+              } catch (err) {
+                setMsg(failed(err, "settings.weight"));
+              }
+            }}
+          >
+            Save weigh-in
+          </button>
+        )}
       </div>
-      <p className="muted small">The units you pick here show on Today and your profile, and in what Claude reports. Data is stored in cm and kg.</p>
+      <p className="muted small">The units show everywhere in Even and in what Claude reports.</p>
       <MsgLine msg={msg} />
     </section>
   );
