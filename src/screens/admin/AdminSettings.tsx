@@ -1,4 +1,3 @@
-import { Svg } from "../../ui/kit";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { StatTile } from "../../ui/charts";
 import type { AdminAccount, AdminDevice, AdminInvite, ServiceHealth } from "../../core/syncWire";
@@ -127,9 +126,8 @@ function NewInvite({ api, serverUrl, onMade }: { api: AdminApi; serverUrl: strin
   // A row like Debug logs until it is tapped (the owner's ask, 29 Dec 2026): the form opens under it.
   if (!open && !made)
     return (
-      <button type="button" className="v-row-btn" style={{ marginBottom: 12 }} aria-expanded={false} onClick={() => setOpen(true)}>
-        <span className="v-grow">Invite someone</span>
-        <span className="v-chev">{Svg.chev}</span>
+      <button type="button" className="v-btn v-wide" style={{ marginBottom: 12 }} aria-expanded={false} onClick={() => setOpen(true)}>
+        Invite someone
       </button>
     );
   return (

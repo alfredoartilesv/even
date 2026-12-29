@@ -239,9 +239,9 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
             </div>
             <h2 className="settings-page-title wide-only">{LABEL[page]}</h2>
             {page === "admin" && admin && (
-              <button type="button" className="v-row-btn" style={{ marginBottom: 12 }} onClick={() => onPage("logs")}>
-                <span className="v-grow">Debug logs</span>
-                <span className="v-chev">{Svg.chev}</span>
+              // A plain dark button, centred, no arrow, as Invite someone (the owner's ask, 29 Dec 2026).
+              <button type="button" className="v-btn v-wide" style={{ marginBottom: 12 }} onClick={() => onPage("logs")}>
+                Debug logs
               </button>
             )}
             {pageBody()}
