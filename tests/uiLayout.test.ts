@@ -13,9 +13,9 @@ import { MEAL_PREP_VIEWS } from "../src/screens/mealprep/MealPrepScreen";
 import { ConnectorSettings } from "../src/screens/cloudsync/ConnectorSettings";
 import { ADMIN_MENU, SETTINGS_MENU } from "../src/screens/settings/SettingsScreen";
 import { Ring } from "../src/ui/charts";
-import { ChipGroup, RangePicker, ScaleRating, Switch } from "../src/ui/controls";
+import { ChipGroup, ScaleRating, Switch } from "../src/ui/controls";
 import { Icon, ICON_NAMES } from "../src/ui/icons";
-import { MenuList, NavMenu, PageHeader, QuickActions, SectionHeader, Segmented, SubTabs } from "../src/ui/layout";
+import { NavMenu, PageHeader, SectionHeader, Segmented } from "../src/ui/layout";
 
 const noop = () => {};
 
@@ -34,59 +34,6 @@ test("PageHeader: one h1, optional subtitle, optional back button named for wher
 
   const full = renderToStaticMarkup(h(PageHeader, { title: "Dashboard", leading: h("img", { alt: "me" }), actions: h("button", null, "Sync") }));
   assert.ok(full.indexOf("<img") < full.indexOf("<h1") && full.indexOf("<h1") < full.indexOf("Sync"), "leading, title, actions in that order");
-});
-
-test("SubTabs: a labelled nav, the open view marked aria-current", () => {
-  const html = renderToStaticMarkup(
-    h(SubTabs<"a" | "b">, {
-      items: [
-        { id: "a", label: "Stock" },
-        { id: "b", label: "Recipes" },
-      ],
-      value: "b",
-      onChange: noop,
-      label: "Views",
-    }),
-  );
-  assert.match(html, /^<nav class="tabs sub" aria-label="Views">/);
-  assert.match(html, /<button type="button" class="">Stock<\/button>/);
-  assert.match(html, /class="active" aria-current="page">Recipes/);
-  assert.equal((html.match(/aria-current/g) ?? []).length, 1);
-});
-
-test("Segmented and ChipGroup: radio groups with exactly one checked option", () => {
-  const seg = renderToStaticMarkup(
-    h(Segmented<"day" | "week">, {
-      items: [
-        { id: "day", label: "Day" },
-        { id: "week", label: "Week" },
-      ],
-      value: "week",
-      onChange: noop,
-      label: "Period",
-    }),
-  );
-  assert.match(seg, /role="radiogroup" aria-label="Period"/);
-  assert.equal((seg.match(/aria-checked="true"/g) ?? []).length, 1);
-  assert.match(seg, /aria-checked="true" class="active">Week/);
-
-  const chips = renderToStaticMarkup(
-    h(ChipGroup<string>, {
-      options: [
-        { id: "today", label: "Today" },
-        { id: "week", label: "7 days" },
-      ],
-      value: "today",
-      onChange: noop,
-      label: "Period",
-    }),
-  );
-  assert.match(chips, /class="chip active">Today/);
-  assert.match(chips, /aria-checked="false" class="chip">7 days/);
-
-  // RangePicker is a ChipGroup keyed by days.
-  const range = renderToStaticMarkup(h(RangePicker, { value: 30, onChange: noop }));
-  assert.match(range, /aria-checked="true" class="chip active">30 days/);
 });
 
 test("icons: every one is a hidden 24 px line drawing in the current color", () => {
@@ -188,40 +135,6 @@ test("meal prep (2.0): three sections, Ready, Recipes and Shopping", () => {
   );
 });
 
-test("Settings menu (2.0): every page once, How I feel as a link, each with an icon and a description, Debug logs only under Admin", () => {
-  const items = SETTINGS_MENU.flatMap((g) => g.items);
-  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "connections", "feel", "friends", "privacy", "profile", "sync", "targets"]);
-  assert.deepEqual(
-    ADMIN_MENU.items.map((i) => i.id),
-    ["admin", "logs"],
-  );
-  for (const i of [...items, ...ADMIN_MENU.items]) assert.ok(i.description && ICON_NAMES.includes(i.icon), i.id);
-  const html = renderToStaticMarkup(h(MenuList<string>, { groups: SETTINGS_MENU, onOpen: noop }));
-  assert.equal((html.match(/class="menu-row"/g) ?? []).length, 8);
-  assert.doesNotMatch(html, /Debug logs|Activity|Journal|Coach/);
-  const admin = renderToStaticMarkup(h(MenuList<string>, { groups: [...SETTINGS_MENU, ADMIN_MENU], onOpen: noop }));
-  assert.match(admin, /<span class="menu-label">Debug logs<\/span><span class="menu-desc muted small">/);
-});
-
-test("SectionHeader and QuickActions: headings with an optional link, actions as labelled icon buttons", () => {
-  assert.equal(renderToStaticMarkup(h(SectionHeader, { title: "Energy" })), '<div class="section-head"><h2>Energy</h2></div>');
-  assert.match(
-    renderToStaticMarkup(h(SectionHeader, { title: "Workouts", action: "Your activity", onAction: noop })),
-    /<button type="button" class="link accent small">Your activity ›<\/button>/,
-  );
-  const qa = renderToStaticMarkup(
-    h(QuickActions, {
-      actions: [
-        { id: "a", label: "Log food", icon: "food", onClick: noop },
-        { id: "b", label: "Ask Claude", icon: "sparkle", onClick: noop },
-      ],
-    }),
-  );
-  assert.match(qa, /role="group" aria-label="Quick actions"/);
-  assert.equal((qa.match(/<svg/g) ?? []).length, 2);
-  assert.match(qa, /<span>Ask Claude<\/span>/);
-});
-
 test("Ring: progress against a goal or a limit, in words as well as the arc", () => {
   const steps = renderToStaticMarkup(h(Ring, { label: "Steps", value: 7500, target: 10000 }));
   assert.match(steps, /role="meter" aria-label="Steps"/);
@@ -261,10 +174,6 @@ test("screens title themselves with PageHeader, never their own <h1>", () => {
   assert.deepEqual(screens.filter((f) => /<h1[\s>]/.test(readFileSync(f, "utf8"))).map(rel), []);
 });
 
-test("screens switch views with SubTabs and Segmented, not hand-made tab rows", () => {
-  assert.deepEqual(screens.filter((f) => /className="(tabs sub|segmented)"/.test(readFileSync(f, "utf8"))).map(rel), []);
-});
-
 test("screens draw icons with <Icon>, not inline SVG", () => {
   assert.deepEqual(screens.filter((f) => /<svg[\s>]/.test(readFileSync(f, "utf8"))).map(rel), []);
 });
@@ -289,13 +198,6 @@ test("Switch: a labelled checkbox with role switch, the whole row the tap target
   assert.match(on, /Send the photos you attach/);
   assert.match(on, /<input type="checkbox" role="switch" class="switch" checked=""/);
   assert.doesNotMatch(renderToStaticMarkup(h(Switch, { checked: false, onChange: noop, label: "Photos" })), /checked=""/);
-});
-
-test("menu rows show a picture in place of the icon when given one", () => {
-  const items = [{ id: "profile", label: "Profile", icon: "user" as const, picture: h("img", { alt: "me" }) }];
-  const html = renderToStaticMarkup(h(MenuList, { groups: [{ items }], onOpen: noop }));
-  assert.match(html, /<img alt="me"\/>/);
-  assert.doesNotMatch(html, /menu-icon/);
 });
 
 test("profile pictures come from the phone's picker: no input forces the camera", () => {
@@ -345,4 +247,57 @@ test("the Claude connector page gives the address to add in Claude, or asks to s
   );
   assert.match(on, /<code>https:\/\/even\.example\/mcp\/health<\/code>/);
   assert.match(on, /Add custom connector/);
+});
+
+test("Segmented and ChipGroup: radio groups with exactly one checked option", () => {
+  const seg = renderToStaticMarkup(
+    h(Segmented<"day" | "week">, {
+      items: [
+        { id: "day", label: "Day" },
+        { id: "week", label: "Week" },
+      ],
+      value: "week",
+      onChange: noop,
+      label: "Period",
+    }),
+  );
+  assert.match(seg, /role="radiogroup" aria-label="Period"/);
+  assert.equal((seg.match(/aria-checked="true"/g) ?? []).length, 1);
+  assert.match(seg, /aria-checked="true" class="active">Week/);
+
+  const chips = renderToStaticMarkup(
+    h(ChipGroup<string>, {
+      options: [
+        { id: "today", label: "Today" },
+        { id: "week", label: "7 days" },
+      ],
+      value: "today",
+      onChange: noop,
+      label: "Period",
+    }),
+  );
+  assert.match(chips, /class="chip active">Today/);
+  assert.match(chips, /aria-checked="false" class="chip">7 days/);
+});
+
+test("Settings menu (2.0): every page once, How I feel as a link, each with an icon and a description, Debug logs only under Admin", () => {
+  const items = SETTINGS_MENU.flatMap((g) => g.items);
+  assert.deepEqual(items.map((i) => i.id).sort(), ["about", "connections", "feel", "friends", "privacy", "profile", "sync", "targets"]);
+  assert.deepEqual(
+    ADMIN_MENU.items.map((i) => i.id),
+    ["admin", "logs"],
+  );
+  for (const i of [...items, ...ADMIN_MENU.items]) assert.ok(i.description && ICON_NAMES.includes(i.icon), i.id);
+});
+
+test("SectionHeader: a heading with an optional link", () => {
+  assert.equal(renderToStaticMarkup(h(SectionHeader, { title: "Energy" })), '<div class="section-head"><h2>Energy</h2></div>');
+  assert.match(
+    renderToStaticMarkup(h(SectionHeader, { title: "Workouts", action: "Your activity", onAction: noop })),
+    /<button type="button" class="link accent small">Your activity ›<\/button>/,
+  );
+});
+
+test("screens switch views with Segmented, not hand-made tab rows", () => {
+  assert.deepEqual(screens.filter((f) => /className="(tabs sub|segmented)"/.test(readFileSync(f, "utf8"))).map(rel), []);
 });

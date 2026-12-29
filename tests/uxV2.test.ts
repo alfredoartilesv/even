@@ -8,7 +8,6 @@ import { byMonth, listWorkouts, trainingEffectLabel, weeklyVolume, weekOf, type 
 import { upsertCatalog } from "../src/domain/metrics/catalog";
 import { upsertSamples } from "../src/domain/metrics/samples";
 import type { SampleInput } from "../src/domain/sync/types";
-import { budgetText } from "../src/ui/nutrition";
 import { migratedDb } from "./helpers";
 
 /**
@@ -82,14 +81,6 @@ test("an entry moves to another time and day when edited; a meal prep portion ke
   await updateFood(db, eaten, { name: "Chili", meal: "prep", ...none, calories: 450, atMs: NOON, timeZone: TZ }, NOON);
   await deleteFood(db, eaten, NOON);
   assert.equal((await loadStock(db))[0].fridgeCount, 4);
-});
-
-test("budget text: left, over, still to go for protein, and the amount alone without a target", () => {
-  assert.deepEqual(budgetText(1500, 2000, "kcal"), { big: "500", small: "kcal left · 1,500 of 2,000", over: false });
-  assert.deepEqual(budgetText(2300, 2000, "kcal"), { big: "300", small: "kcal over · 2,300 of 2,000", over: true });
-  assert.deepEqual(budgetText(90, 150, "g", true), { big: "60", small: "g to go · 90 of 150", over: false });
-  assert.deepEqual(budgetText(170, 150, "g", true), { big: "170", small: "g · target met", over: false });
-  assert.deepEqual(budgetText(42, null, "g"), { big: "42", small: "g eaten · no target", over: false });
 });
 
 test("dashboard recovery: resting HR, sleep, HRV, Body Battery, stress, intensity minutes", async () => {

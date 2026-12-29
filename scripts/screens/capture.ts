@@ -524,25 +524,20 @@ function indexHtml(): string {
   const components = [
     ["PageHeader", "src/ui/layout.tsx", "The sticky title row of every tab: back button or profile picture, title and subtitle, actions (sync, History, New)."],
     ["SectionHeader", "src/ui/layout.tsx", "Section headings with a link (Workouts › Your activity, Meal prep › Open)."],
-    ["QuickActions", "src/ui/layout.tsx", "Log food, Log a drink, Ask Claude, Check-in on the Dashboard."],
     ["ScaleRating", "src/ui/controls.tsx", "Mood and energy, 1 to 5 in words, on the check-in."],
     ["Switch", "src/ui/controls.tsx", "On/off settings as rows: what Claude may see, the sync reminder."],
-    ["MenuList", "src/ui/layout.tsx", "The Settings menu."],
-    ["SubTabs", "src/ui/layout.tsx", "The views inside a Meal prep group."],
     ["Segmented", "src/ui/layout.tsx", "Day / Week / Month on the Dashboard; Food log / Meal prep."],
     ["Ring", "src/ui/charts/figures.tsx", "Calories eaten against the target and steps against the goal."],
-    ["ChipGroup, RangePicker", "src/ui/controls.tsx", "Periods and filters: Alcohol periods, profile activity ranges, chart ranges."],
-    ["Icon", "src/ui/icons.tsx", "Tab bar and side menu icons, the chat's attach, microphone and send buttons."],
+    ["ChipGroup", "src/ui/controls.tsx", "Periods and filters: Alcohol periods, profile activity ranges, chart ranges."],
+    ["Icon", "src/ui/icons.tsx", "Tab bar and side menu icons."],
     ["TabBar", "src/apps/android/TabBar.tsx", "Android: the five tabs at the bottom."],
     [
       "SideNav",
       "src/apps/web/SideNav.tsx",
       "Web app: the five sections in a side menu, a drawer on a phone held upright, docked on the left on a wider screen.",
     ],
-    ["StatTile, Meter, BarChart, LineChart, CalendarHeatmap", "src/ui/charts/", "Numbers and charts: Dashboard tiles and charts, goals, supermarket spending."],
+    ["StatTile, Meter, BarChart", "src/ui/charts/", "Numbers and charts: Dashboard tiles and charts, goals, supermarket spending."],
     ["StatusBadge, Stepper", "src/ui/controls.tsx", "States as icon and words; portion counts."],
-    ["CalorieMeter, MacroSplit", "src/ui/nutrition.tsx", "Calories against the target, macro shares (Log food)."],
-    ["StockSummary, PlanDays, PlanStrip, StockAlerts, BatchBar", "src/ui/mealprep/", "Meal prep stock and the tupper plan."],
   ];
   return `${docHead("Even screens")}
 <body data-show="light">

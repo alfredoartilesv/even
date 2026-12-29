@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense } from "react";
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { initLogging } from "./logging";
@@ -21,18 +21,9 @@ export function startApp(target: Target): void {
   applyTheme(storedTheme());
   startOpeningDatabase();
 
-  // The UI kit gallery (?gallery) exists in dev builds only; production never loads it.
-  const Gallery = import.meta.env.DEV && new URLSearchParams(location.search).has("gallery") ? lazy(() => import("./Gallery")) : null;
-
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      {Gallery ? (
-        <Suspense>
-          <Gallery />
-        </Suspense>
-      ) : (
-        <App target={target} />
-      )}
+      <App target={target} />
     </StrictMode>,
   );
 }

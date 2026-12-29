@@ -5,7 +5,6 @@ import { available, foldBatch, type BatchInfo, type BatchStock, type Location, t
 import type { SqlDriver, SqlValue } from "../../db/driver.js";
 import { deviceId, getSetting, setSetting } from "../../db/settings.js";
 import { createLogger } from "../../core/log.js";
-import { getPrepMeals } from "./skips.js";
 
 const log = createLogger("mealprep");
 
@@ -487,24 +486,6 @@ export async function undoMove(db: SqlDriver, moveId: string, nowMs: number = Da
     }
   });
   log.info("move undone", { id: moveId, foodEntry: row.food_entry_id });
-}
-
-/**
- * Planned prep portions per day: without a tag, one for each meal the tuppers are for
- * (./skips.ts getPrepMeals); with a tag filter, the number kept for it. Default 1.
- */
-const perDayKey = (tag?: string | null) => `meal_prep.portions_per_day.${tag ? normalizeTag(tag) : "all"}`;
-
-export async function getPortionsPerDay(db: SqlDriver, tag?: string | null): Promise<number> {
-  if (!tag) return (await getPrepMeals(db)).length;
-  const raw = await getSetting(db, perDayKey(tag));
-  const v = raw === null ? NaN : Number(raw);
-  return Number.isInteger(v) && v >= 0 ? v : 1;
-}
-
-export async function setPortionsPerDay(db: SqlDriver, n: number, tag?: string | null, nowMs: number = Date.now()): Promise<void> {
-  await setSetting(db, perDayKey(tag), String(posInt(n, "Portions per day", 0)), nowMs);
-  log.debug("portions per day set", { tag: tag ?? null, n });
 }
 
 const THAWED_DAYS_KEY = "meal_prep.thawed_days";
