@@ -31,22 +31,15 @@ const SCOPE_TITLE: Record<ConsentScope, string> = {
   "claude.notes": "Your notes",
 };
 
-const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
-
 /** Claude's sign-ins (MCP grants), each with a Disconnect. Also the admin server's (AdminSettings). */
 export function GrantList({ grants, onDisconnect }: { grants: McpGrant[]; onDisconnect: (g: McpGrant) => void }) {
   if (grants.length === 0) return null;
   return (
     <ul className="device-list">
       {grants.map((g) => (
+        // Just the name and its Disconnect: no dates (the owner's ask, 29 Dec 2026).
         <li key={g.id} className="stack tight">
-          <span className="small">
-            <strong>{g.clientName}</strong>
-            <br />
-            <span className="muted">
-              connected {when(g.createdAt)} · last used {when(g.lastUsedAt)}
-            </span>
-          </span>
+          <strong className="small">{g.clientName}</strong>
           <DisconnectButton label={`Disconnect ${g.clientName}`} onClick={() => onDisconnect(g)} />
         </li>
       ))}
@@ -146,18 +139,18 @@ function Connector({ db, session, onSync, version }: { db: SqlDriver; session: S
     <>
       <section className="card">
         <ConnHead name="Claude" tone={connected ? "good" : "info"} status={connected ? "Connected" : on?.["claude.connector"] ? "Not signed in yet" : "Off"} />
-        <p>
+        {/* The address as one code line with its copy button at the end (the owner's ask, 29 Dec 2026). */}
+        <div className="code-copy">
           <code>{url}</code>
-        </p>
-        <div className="actions">
           <button
             type="button"
-            className="secondary"
+            className="link small"
+            aria-label="Copy address"
             onClick={() =>
               void shareText("Even connector", url).then((how) => setMsg({ kind: "ok", text: how === "copied" ? "Address copied." : "Address shared." }))
             }
           >
-            Copy address
+            Copy
           </button>
         </div>
         <GrantList

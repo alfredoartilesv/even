@@ -67,6 +67,7 @@ test("a Claude sign-in's Disconnect is the same button as Garmin's", async () =>
   const button = m.el.querySelector(".actions button")!;
   assert.equal(button.className, garmin.el.querySelector(".actions button")!.className);
   assert.equal(button.textContent, "Disconnect");
+  assert.doesNotMatch(m.text(), /connected|last used/, "the name and its Disconnect, no dates");
   await click(button);
   assert.equal(cut, "Claude");
   await m.unmount();
