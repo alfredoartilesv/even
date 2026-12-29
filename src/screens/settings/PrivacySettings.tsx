@@ -58,8 +58,9 @@ export function PrivacySettings({
 
   return (
     <div className="settings-cards">
-      <ClaudePermissions db={db} onSync={onSync} />
       <Backup db={db} secrets={secrets} session={session} lastBackup={lastBackup} onSaved={load} onRestored={onChanged} />
+      {/* Backup first, then what Claude may see (the owner, 29 Dec 2026). */}
+      <ClaudePermissions db={db} onSync={onSync} />
 
       {/* Just the size, on one line (the owner's ask, 29 Dec 2026). */}
       <section className="card row">
