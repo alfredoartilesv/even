@@ -89,7 +89,7 @@ test("get_profile gives Claude age and estimates, never the name or birth date",
 
 test("the data size grows with what is stored, and reads in KB or MB", async () => {
   const { db } = await migratedDb();
-  const before = await dataBytes(db);
+  const before = (await dataBytes(db))!;
   assert.ok(before > 0);
   const t = Date.UTC(2026, 9, 20, 10);
   await upsertSamples(
@@ -105,7 +105,7 @@ test("the data size grows with what is stored, and reads in KB or MB", async () 
       valueNum: i,
     })),
   );
-  assert.ok((await dataBytes(db)) > before);
+  assert.ok((await dataBytes(db))! > before);
   assert.equal(fmtBytes(10), "1 KB");
   assert.equal(fmtBytes(820 * 1024), "820 KB");
   assert.equal(fmtBytes(1.45 * 1_048_576), "1.4 MB");

@@ -244,8 +244,11 @@ test("the Claude connector page gives the address to copy into Claude, or asks t
   const on = renderToStaticMarkup(
     h(ConnectorSettings, { db: {} as never, session: session as SyncSession, onConnect: noop, onSync: async () => {}, version: 0 }),
   );
-  assert.match(on, /<code>https:\/\/even\.example\/mcp\/health<\/code>/);
-  assert.match(on, /Copy address/);
+  assert.match(
+    on,
+    /<div class="code-copy"><code>https:\/\/even\.example\/mcp\/health<\/code><button[^>]*aria-label="Copy address"/,
+    "one code line with its copy button",
+  );
   assert.doesNotMatch(on, /Add custom connector/, "the address and its button, no instructions (29 Dec 2026)");
 });
 

@@ -10,7 +10,7 @@ import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries"
 import { timeZone, today } from "../../ui/common";
 import { listGoals } from "../../domain/me/goals";
 import { loadIdentity } from "../../domain/settings/profile";
-import { aSpan, fmtDur, fmtPace, pace, paceAxis, PeriodBar, RunCard, type APeriod } from "./runParts";
+import { aSpan, pace, paceAxis, PeriodBar, RunCard, RunRow, type APeriod } from "./runParts";
 import { ActivitiesDesk, WeightDesk } from "./MeDesk";
 import { useDesk } from "../../ui/wide";
 import { Scrub } from "../../ui/scrub";
@@ -89,9 +89,7 @@ export function MeHome({
 }
 
 // ---- Activities ----
-
 const hm = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : `${Math.round(s / 60)} min`);
-
 /** This month dark, the one before lighter, older grey: the canvas's December, Late November, Before. */
 function dotTone(day: string, now: string): 0 | 1 | 2 {
   const m = now.slice(0, 7);
@@ -125,6 +123,8 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const [back, setBack] = useState(0);
   const [list, setList] = useState<Workout[] | null>(null);
   const [open, setOpen] = useState<Workout | null>(null);
+  const runsRef = useRef<HTMLElement>(null);
+  useEffect(() => runsRef.current?.querySelector(".v-run-card")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" }), [open]); // under the chart
   // Year: a month picked in the legend shows its runs alone, the rest faded.
   const [month, setMonth] = useState<string | null>(null);
   const now = today();
@@ -191,7 +191,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
         <p className="v-empty">No runs in this time.</p>
       ) : (
         <div className="v-cols v-cols-main">
-          <section className="v-section v-col" aria-label="Runs">
+          <section ref={runsRef} className="v-section v-col" aria-label="Runs">
             <div>
               <span className="v-big">{km >= 100 ? int(km) : km.toFixed(1)}</span> km
             </div>
@@ -271,11 +271,12 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                       </span>
                     ))}
             </div>
+            {/* A picked run opens under the chart, alone: the list steps aside (the owner's ask, 29 Dec 2026). */}
+            {open && <RunCard w={open} onClose={() => setOpen(null)} />}
           </section>
           <div className="v-col">
-            {open && <RunCard w={open} onClose={() => setOpen(null)} />}
             {/* Every run of the time shown, month by month: it follows the period and the arrows. */}
-            {months.map((g) => (
+            {(open ? [] : months).map((g) => (
               <section key={g.m} aria-label={monthName(`${g.m}-01`)} className="v-run-month">
                 <div className="v-h-row" style={{ margin: "14px 0 2px" }}>
                   <h2 className="v-h2" style={{ margin: 0 }}>
@@ -286,22 +287,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                   </span>
                 </div>
                 {g.list.map((w) => (
-                  <button
-                    key={w.key}
-                    type="button"
-                    className="v-run-row"
-                    aria-pressed={open?.key === w.key}
-                    onClick={() => setOpen(open?.key === w.key ? null : w)}
-                  >
-                    <span>
-                      {fmtWeekday(w.day)} {fmtDM(w.day)}
-                      <span className="v-muted" style={{ display: "block", fontSize: 12 }}>
-                        Run, {w.durationS ? fmtDur(w.durationS) : ""} at {fmtPace(pace(w)!)}
-                      </span>
-                    </span>
-                    <b>{(w.distanceM! / 1000).toFixed(1)} km</b>
-                    <span className="v-chev">{Svg.chev}</span>
-                  </button>
+                  <RunRow key={w.key} w={w} onPick={setOpen} />
                 ))}
               </section>
             ))}

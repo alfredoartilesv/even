@@ -54,6 +54,10 @@ a {
 .v-head h1.v-title {
   padding-left: 0;
 }
+/* Today's greeting stands clear of the picture beside it (the owner, 29 Dec 2026). */
+.v-head .v-avatar + h1.v-title {
+  padding-left: 12px;
+}
 .v-icon-btn {
   width: 44px;
   height: 44px;
