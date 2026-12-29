@@ -210,6 +210,12 @@ const PATHS = {
       <path d="M14 3v4h4M9 12h6M9 16h6" />
     </>
   ),
+  keyboard: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11" />
+    </>
+  ),
   copy: (
     <>
       <rect x="8" y="8" width="12.5" height="12.5" rx="2.5" />

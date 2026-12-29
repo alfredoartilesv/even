@@ -188,6 +188,10 @@ test("Profile has the account: Change email, then Change password; Log out or De
   assert.doesNotMatch(sync.text(), /Scan the QR code/);
   await press(sync, "Add a device");
   assert.match(sync.text(), /Scan the QR code/);
+  assert.doesNotMatch(sync.text(), /Type the code instead/);
+  assert.equal(sync.el.querySelector('input[aria-label="Pairing code"]'), null, "the field waits for Type code");
+  await press(sync, "Type code");
+  assert.ok(sync.el.querySelector('input[aria-label="Pairing code"]'), "Type code opens the field");
   await sync.unmount();
 });
 
