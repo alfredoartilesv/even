@@ -42,6 +42,7 @@ test("About has no Where your data goes card; Privacy shows the latest send to C
   assert.doesNotMatch(about.text(), /Where your data goes/);
   await about.unmount();
   const privacy = await mount(settings(db, "privacy"));
+  assert.doesNotMatch(privacy.text(), /What Claude can see/, "the consents are in Connections, with what Claude may do");
   assert.match(privacy.text(), /Newest send, Mon,? 28 Dec \(5\)|Newest send, Mon,? Dec 28 \(5\)/, "one day, as a date");
   assert.doesNotMatch(privacy.text(), /2026-12-28/);
   assert.doesNotMatch(privacy.text(), /Older send/, "only the latest is listed");
@@ -63,4 +64,20 @@ test("what is stored lists the old Coach chats only while some remain", async ()
   const privacy = await mount(settings(db, "privacy"));
   assert.doesNotMatch(privacy.text(), /claude chats/);
   await privacy.unmount();
+});
+
+test("a Claude sign-in's Disconnect is the same button as Garmin's", async () => {
+  const { GrantList } = await import("../src/screens/cloudsync/ConnectorSettings");
+  const { DisconnectButton } = await import("../src/ui/controls");
+  let cut = "";
+  const grant = { id: "g1", clientName: "Claude", createdAt: 1, lastUsedAt: 2 } as never;
+  const m = await mount(h(GrantList, { grants: [grant], onDisconnect: (g: { clientName: string }) => void (cut = g.clientName) }));
+  const garmin = await mount(h(DisconnectButton, { onClick: () => {} }));
+  const button = m.el.querySelector(".actions button")!;
+  assert.equal(button.className, garmin.el.querySelector(".actions button")!.className);
+  assert.equal(button.textContent, "Disconnect");
+  await click(button);
+  assert.equal(cut, "Claude");
+  await m.unmount();
+  await garmin.unmount();
 });

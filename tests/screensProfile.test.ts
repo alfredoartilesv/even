@@ -6,7 +6,7 @@ import { loadProfile, saveProfile } from "../src/domain/settings/profile";
 import { localDay } from "../src/core/tz";
 
 const noop = () => {};
-const profile = (db: Awaited<ReturnType<typeof demoDb>>) => h(ProfileSettings, { db, onChanged: noop, connected: true, onOpenSync: noop });
+const profile = (db: Awaited<ReturnType<typeof demoDb>>) => h(ProfileSettings, { db, onChanged: noop });
 const day = () => localDay(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 test("Profile reads like Targets: titled groups of rows, no cards or Save button, and nothing speaks of a chat", async () => {
@@ -14,11 +14,12 @@ test("Profile reads like Targets: titled groups of rows, no cards or Save button
   const db = await demoDb();
   const m = await mount(profile(db));
   const groups = [...m.el.querySelectorAll(".v-targets-head")].map((x) => x.textContent?.trim());
-  assert.deepEqual(groups, ["About you", "Height and weight", "Your estimates", "Account"]);
+  assert.deepEqual(groups, ["About you", "Height and weight", "Your estimates"], "nothing after the estimates");
   assert.ok(!m.el.querySelector(".card, fieldset, button[type=submit]"), "rows only, saved as they change");
   assert.doesNotMatch(m.text(), /chat/i);
-  assert.match(m.text(), /in your Even account/);
-  assert.match(m.text(), /Settings > Targets/);
+  const rows = [...m.el.querySelectorAll(".v-list li")];
+  assert.ok(rows.at(-1)?.textContent?.startsWith("Protein"), "Protein is the last row");
+  assert.doesNotMatch(m.text(), /Mifflin|Sync & devices|Every field is optional/);
   await m.unmount();
 });
 

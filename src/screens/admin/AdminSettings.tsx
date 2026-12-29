@@ -81,14 +81,7 @@ export function AdminSettings({ session }: { session: SyncSession }) {
         <h2>Accounts</h2>
         <ul className="device-list">
           {accounts.map((a) => (
-            <AccountRow
-              key={a.id}
-              account={a}
-              invite={invites.find((i) => i.status === "used" && sameEmail(i.email, a.email)) ?? null}
-              self={a.id === session.accountId}
-              api={api}
-              act={act}
-            />
+            <AccountRow key={a.id} account={a} self={a.id === session.accountId} api={api} act={act} />
           ))}
         </ul>
       </section>
@@ -227,18 +220,14 @@ function Invites({ invites, onCancel }: { invites: AdminInvite[]; onCancel: (i: 
 }
 
 const sameEmail = (x: string, y: string) => x.trim().toLowerCase() === y.trim().toLowerCase();
-const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" });
 
 function AccountRow({
   account: a,
-  invite,
   self,
   api,
   act,
 }: {
   account: AdminAccount;
-  /** The invite the account was made from, when the server still has it. */
-  invite: AdminInvite | null;
   self: boolean;
   api: AdminApi;
   act: (fn: () => Promise<unknown>, ok: string) => Promise<void>;
@@ -255,9 +244,8 @@ function AccountRow({
           {a.suspendedAt !== null && <StatusBadge status="critical">suspended</StatusBadge>}
           <br />
           <span className="muted small">
-            {a.email} · {plural(a.devices, "device")} · {plural(a.friends, "friend")} · last seen {when(a.lastSeenAt)}
-            <br />
-            {mb(a.bytes)} of {mb(a.quotaBytes)} · {invite ? `invited ${day(invite.createdAt)}, joined ${day(a.createdAt)}` : `since ${day(a.createdAt)}`}
+            {/* Only when it was last seen (the owner's ask, 29 Dec 2026): Manage lists its devices. */}
+            last seen {when(a.lastSeenAt)}
           </span>
         </span>
         <button type="button" className="secondary" onClick={() => void showDevices()} aria-expanded={open}>

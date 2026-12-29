@@ -256,3 +256,14 @@ export function ConnHead({ name, status, tone, note, action }: { name: string; s
     </div>
   );
 }
+
+/** Disconnect for a connection (Garmin, each Claude sign-in): one look for every card (29 Dec 2026). */
+export function DisconnectButton({ onClick, label }: { onClick: () => void; label?: string }) {
+  return (
+    <div className="actions">
+      <button type="button" className="secondary danger" aria-label={label} onClick={onClick}>
+        Disconnect
+      </button>
+    </div>
+  );
+}
