@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { SettingsScreen, type SettingsPage } from "../src/screens/settings/SettingsScreen";
 import { memorySecretStore } from "../src/core/secretStore";
 import { deviceId } from "../src/db/settings";
-import { recordDisclosure } from "../src/domain/claude/store";
+import { listDisclosures, recordDisclosure } from "../src/domain/claude/store";
 import { dataInventory } from "../src/domain/settings/dataInventory";
 
 const noop = () => {};
@@ -24,7 +24,7 @@ const settings = (db: Awaited<ReturnType<typeof demoDb>>, page: SettingsPage) =>
     targets: null,
   });
 
-test("About has no Where your data goes card; Privacy shows the latest send to Claude and the backup password on a row of its own", async () => {
+test("About has no Where your data goes card; Privacy lists no sends to Claude, though they are recorded, and has the backup password on a row of its own", async () => {
   layout("phone");
   const db = await demoDb();
   const dev = await deviceId(db);
@@ -43,15 +43,12 @@ test("About has no Where your data goes card; Privacy shows the latest send to C
   await about.unmount();
   const privacy = await mount(settings(db, "privacy"));
   assert.doesNotMatch(privacy.text(), /What Claude can see/, "the consents are in Connections, with what Claude may do");
-  assert.match(privacy.text(), /Newest send, Mon,? 28 Dec \(5\)|Newest send, Mon,? Dec 28 \(5\)/, "one day, as a date");
-  assert.doesNotMatch(privacy.text(), /2026-12-28/);
-  assert.doesNotMatch(privacy.text(), /Older send/, "only the latest is listed");
+  assert.doesNotMatch(privacy.text(), /Sent to Claude|Newest send|Older send/, "the list of sends is gone");
+  assert.equal((await listDisclosures(db)).length, 2, "every send is still recorded");
   const pw = privacy.el.querySelector(".backup-pw")!;
   assert.match(pw.textContent ?? "", /Backup password.*Not set yet/);
   await click(find(pw, "Set password"));
   assert.match(privacy.text(), /Repeat password/, "the password form opens");
-  await click(find(privacy.el, "Show all 2"));
-  assert.match(privacy.text(), /Older send/);
   await privacy.unmount();
 });
 

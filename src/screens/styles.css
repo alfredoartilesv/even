@@ -1868,24 +1868,6 @@ body[data-area="journal"] .screen > section > .segmented {
 }
 
 /* You > Profile, Height and weight (settings/BodyUnits.tsx). */
-/* Privacy and data: what was sent, in the board's tinted box. */
-.sent-box {
-  list-style: none;
-  margin: 0;
-  padding: 0.75rem 0.9rem;
-  border-radius: 16px;
-  background: var(--area-wash);
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-}
-.sent-box li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.15rem 0.75rem;
-}
 
 /* On the page's tinted wash the area colour itself falls under 4.5:1 for small text (paprika is
    4.2), so links there take the area's deep shade; on a white card the area colour stays. */
@@ -1955,12 +1937,6 @@ body {
  * to the next line instead.
  */
 .theme-pick > .grow,
-.sent-box li > .grow {
-  flex: 1 1 12rem;
-}
-.sent-box li > .muted {
-  flex: 0 1 auto;
-}
 .theme-pick .segmented {
   min-width: min(16rem, 100%);
   flex: 1 1 16rem;
