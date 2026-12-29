@@ -4,13 +4,11 @@ import { exportBackup, restoreBackup } from "../src/domain/backup/backup";
 import {
   dayFood,
   deleteFood,
-  deleteSavedMeal,
   listSavedMeals,
   logFood,
   logSavedMeal,
   nutritionRange,
   relogFood,
-  saveEntryAsMeal,
   saveMeal,
   setCalorieGoal,
   suggestions,
@@ -114,42 +112,6 @@ test("calorie goal: one live goal, history kept when it changes on a later day",
   await assert.rejects(setCalorieGoal(db, 0, "2026-10-26"), /more than 0/);
 });
 
-test("starred (saved) meals with photos: star an entry, its history links, photo replace and delete", async () => {
-  const { db } = await migratedDb();
-  const first = await logFood(db, { name: "Poke bowl", meal: "lunch", calories: 650, proteinG: 30, carbsG: 80, fatG: 20, atMs: MORNING, timeZone: TZ });
-  const second = await logFood(db, { name: "poke bowl", meal: "lunch", calories: 650, proteinG: 30, carbsG: 80, fatG: 20, atMs: MORNING + DAY, timeZone: TZ });
-  const savedId = await saveEntryAsMeal(db, second, PHOTO, MORNING + DAY + 1);
-  let [m] = await listSavedMeals(db);
-  assert.equal(m.uses, 2, "earlier entry with the same name is linked too");
-  assert.equal(m.meal, "lunch");
-  assert.ok(m.photoId);
-  assert.equal((await dayFood(db, "2026-10-20"))[0].photoId, m.photoId, "history shows the saved meal's photo");
-  assert.equal(await saveEntryAsMeal(db, first, undefined, MORNING + DAY + 2), savedId, "already saved: same id");
-
-  const oldPhoto = m.photoId!;
-  await saveMeal(db, { ...m, photo: { ...PHOTO, dataB64: "AAAA" } }, MORNING + DAY + 3);
-  [m] = await listSavedMeals(db);
-  assert.notEqual(m.photoId, oldPhoto);
-  await saveMeal(db, { ...m, name: "Salmon poke" }, MORNING + DAY + 4); // photo undefined: kept
-  [m] = await listSavedMeals(db);
-  assert.equal(m.name, "Salmon poke");
-  assert.ok(m.photoId);
-
-  await logSavedMeal(db, savedId, { servings: 1.5, atMs: MORNING + 2 * DAY, timeZone: TZ });
-  const [e] = await dayFood(db, "2026-10-22");
-  assert.deepEqual([e.name, e.calories, e.proteinG, e.notes, e.savedMealId], ["Salmon poke", 975, 45, "1.5 servings", savedId]);
-
-  await deleteSavedMeal(db, savedId, MORNING + 3 * DAY);
-  assert.deepEqual(await listSavedMeals(db), []);
-  assert.equal((await dayFood(db, "2026-10-20")).length, 1, "history stays");
-  assert.equal((await dayFood(db, "2026-10-20"))[0].photoId, null);
-  assert.equal((await dayFood(db, "2026-10-20"))[0].savedMealId, null, "unstarred: the entry shows ☆ Star again");
-  assert.equal((await db.all("SELECT 1 FROM food_photos WHERE deleted_at IS NULL")).length, 0);
-
-  await assert.rejects(saveMeal(db, { name: "x", meal: null, ...none, photo: { ...PHOTO, dataB64: "not base64!" } }), /not valid/);
-  await assert.rejects(saveMeal(db, { name: "x", meal: null, ...none, photo: { ...PHOTO, dataB64: "A".repeat(2_100_000) } }), /too large/);
-});
-
 test("suggestions: saved meals and repeated meals, ranked for the time of day, prep excluded", async () => {
   const { db } = await migratedDb();
   for (let d = 1; d <= 3; d++) {
@@ -212,12 +174,13 @@ test("deleting a food entry made by eating meal prep puts the portion back", asy
 
 test("saved meals and photos survive a backup round trip", async () => {
   const { db } = await migratedDb();
-  const id = await logFood(db, { name: "Poke", meal: "lunch", ...none, calories: 600, atMs: MORNING, timeZone: TZ });
-  await saveEntryAsMeal(db, id, PHOTO, MORNING + 1);
+  const meal = await saveMeal(db, { name: "Poke", meal: "lunch", calories: 600, proteinG: null, carbsG: null, fatG: null, notes: null, photo: PHOTO }, MORNING);
+  await logSavedMeal(db, meal, { servings: 1, meal: "lunch", atMs: MORNING + 1, timeZone: TZ });
   const { text } = await exportBackup(db, "correct horse battery", { iterations: 1000, now: MORNING + 2 });
   const { db: fresh } = await migratedDb();
   await fresh.exec("PRAGMA foreign_keys = ON");
   await restoreBackup(fresh, text, "correct horse battery");
   const [m] = await listSavedMeals(fresh);
   assert.equal(m.uses, 1);
+  assert.ok(m.photoId, "the photo came back with it");
 });

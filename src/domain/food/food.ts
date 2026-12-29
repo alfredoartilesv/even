@@ -420,33 +420,6 @@ export async function saveMeal(db: SqlDriver, m: SavedMealInput, nowMs: number =
   });
 }
 
-/**
- * Bookmark a logged meal. Earlier entries with the same name that are not linked to a
- * saved meal get linked too, so the saved meal starts with its real history of uses.
- */
-export async function saveEntryAsMeal(db: SqlDriver, entryId: string, photo?: PhotoInput | null, nowMs: number = Date.now()): Promise<string> {
-  const [e] = await db.all<EntryRow>(`SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.id = ? AND e.deleted_at IS NULL`, [entryId]);
-  if (!e) throw new Error("That entry no longer exists");
-  const existing = e.saved_meal_id ? await getSavedMeal(db, e.saved_meal_id) : null;
-  if (existing) {
-    if (photo !== undefined) await saveMeal(db, { ...existing, photo }, nowMs);
-    return existing.id;
-  }
-  const id = await saveMeal(
-    db,
-    { name: e.name, meal: e.meal, calories: e.calories, proteinG: e.protein_g, carbsG: e.carbs_g, fatG: e.fat_g, notes: e.notes, photo: photo ?? null },
-    nowMs,
-  );
-  await db.run(
-    `UPDATE food_entries SET saved_meal_id = ?, updated_at = ?
-     WHERE deleted_at IS NULL AND lower(trim(name)) = lower(trim(?))
-       AND (saved_meal_id IS NULL OR saved_meal_id IN (SELECT id FROM saved_meals WHERE deleted_at IS NOT NULL))`,
-    [id, nowMs, e.name],
-  );
-  log.debug("earlier entries linked to the saved meal", { id });
-  return id;
-}
-
 /** Remove a bookmark and its photo. Logged entries stay in the history. */
 export async function deleteSavedMeal(db: SqlDriver, id: string, nowMs: number = Date.now()): Promise<void> {
   await withTransaction(db, async () => {

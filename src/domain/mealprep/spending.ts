@@ -152,16 +152,3 @@ export async function spending(db: SqlDriver, from: string, to: string): Promise
 }
 
 // ---- Months ("2026-10") ----
-
-export function addMonths(month: string, n: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const i = y * 12 + (m - 1) + n;
-  return `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`;
-}
-
-/** First and last local day of a month. */
-export function monthRange(month: string): { from: string; to: string } {
-  const [y, m] = month.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
-}
