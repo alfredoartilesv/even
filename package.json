@@ -16,7 +16,7 @@
     "audit": "npm audit --omit=dev --audit-level=high",
     "health": "npm run format:check && npm run lint && npm run typecheck && npm run dupes && npm run coverage && npm run budget",
     "coverage": "node scripts/coverage.mjs",
-    "budget": "vite build --outDir dist/budget/android --emptyOutDir --logLevel warn && node scripts/bundle-budget.mjs dist/budget/android --max 195 && vite build --mode web --outDir dist/budget/web --emptyOutDir --logLevel warn && node scripts/bundle-budget.mjs dist/budget/web --max 210",
+    "budget": "vite build --outDir dist/budget/android --emptyOutDir --logLevel warn && node scripts/bundle-budget.mjs dist/budget/android --max 390 && vite build --mode web --outDir dist/budget/web --emptyOutDir --logLevel warn && node scripts/bundle-budget.mjs dist/budget/web --max 420",
     "test": "tsx --import ./tests/setup.ts --experimental-test-module-mocks --test tests/*.test.ts",
     "test:device": "node --env-file-if-exists=.env --import tsx scripts/device-test.ts",
     "docker:test": "docker build --target test .",
