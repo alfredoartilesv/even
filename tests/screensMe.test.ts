@@ -146,3 +146,20 @@ test("Activities, every way to pick a run: a dot, another dot, the same dot, the
   await m.unmount();
   Element.prototype.scrollIntoView = scroll;
 });
+
+test("Activities tells months and weeks apart with different hues, the same January every year", async () => {
+  layout("phone");
+  const { monthTone, WEEK_TONE, TONE } = await import("../src/screens/me/runParts");
+  const year = Array.from({ length: 12 }, (_, i) => monthTone(`2026-${String(i + 1).padStart(2, "0")}-15`));
+  assert.equal(new Set(year).size, 12, "twelve months, twelve hues");
+  assert.equal(monthTone("2025-01-03"), monthTone("2026-01-20"), "a month keeps its hue from year to year");
+  assert.equal(new Set(WEEK_TONE).size, 4);
+  assert.equal(new Set(TONE).size, 3);
+  const db = await demoDb();
+  const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
+  await click(find(m.el, "Activities"));
+  assert.ok(await waitForText(m, /Run, /));
+  const keys = [...m.el.querySelectorAll<HTMLElement>(".v-legend .v-key")].map((k) => k.style.background);
+  assert.equal(new Set(keys).size, keys.length, "no two months alike in the legend");
+  await m.unmount();
+});

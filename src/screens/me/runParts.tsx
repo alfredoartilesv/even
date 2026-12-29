@@ -3,6 +3,29 @@ import type { Workout } from "../../domain/me/workouts";
 import { fmtDM, fmtTime, fmtWeekday, int, Seg, Svg } from "../../ui/kit";
 
 /** Minutes a km, from the moving time when the watch has it; none for a walk round the block. */
+// Contrasting hues, not one colour lighter and darker, so neighbouring months, weeks and the
+// month before tell apart at a glance (the owner, 30 Dec 2026). The chart series of palette.css
+// (1 to 12, the last four added for a whole year).
+export const TONE = ["var(--series-1)", "var(--series-2)", "var(--v-track-strong)"];
+/** The four weeks of 4 weeks, oldest to latest; the latest in the app's blue. */
+export const WEEK_TONE = ["var(--series-2)", "var(--series-3)", "var(--series-7)", "var(--series-1)"];
+/** One hue per calendar month, the same January every year; neighbours never alike. */
+const MONTH_TONE = [
+  "var(--series-2)",
+  "var(--series-7)",
+  "var(--series-3)",
+  "var(--series-5)",
+  "var(--series-4)",
+  "var(--series-9)",
+  "var(--series-8)",
+  "var(--series-10)",
+  "var(--series-11)",
+  "var(--series-6)",
+  "var(--series-12)",
+  "var(--series-1)",
+];
+export const monthTone = (m: string) => MONTH_TONE[Number(m.slice(5, 7)) - 1] ?? MONTH_TONE[0];
+
 export const pace = (w: Workout) => (w.distanceM && w.durationS && w.distanceM > 200 ? (w.movingS ?? w.durationS) / 60 / (w.distanceM / 1000) : null);
 export const fmtPace = (minPerKm: number) => `${Math.floor(minPerKm)}:${String(Math.round((minPerKm % 1) * 60) % 60).padStart(2, "0")} /km`;
 export const fmtDur = (s: number) =>
