@@ -200,7 +200,7 @@ export function ProfileSettings({
         }}
       />
 
-      <Estimates live={live} weightKg={weight?.kg ?? null} unit={unit} goal={goalText(Number(draft.kgPerWeek) || 0, unit)} />
+      <Estimates live={live} />
       {session && (
         <>
           <div className="v-targets-head">

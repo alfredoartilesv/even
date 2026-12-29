@@ -228,7 +228,7 @@ test("each target brings its navigation: Android the tab bar without a gate, the
   assert.doesNotMatch(entry("web"), /TabBar|android\.css/);
 });
 
-test("the Claude connector page gives the address to add in Claude, or asks to set up sync first", () => {
+test("the Claude connector page gives the address to copy into Claude, or asks to set up sync first", () => {
   const off = renderToStaticMarkup(h(ConnectorSettings, { db: {} as never, session: null, onConnect: noop, onSync: async () => {}, version: 0 }));
   assert.match(off, /connect this device first/);
   const session = {
@@ -245,7 +245,8 @@ test("the Claude connector page gives the address to add in Claude, or asks to s
     h(ConnectorSettings, { db: {} as never, session: session as SyncSession, onConnect: noop, onSync: async () => {}, version: 0 }),
   );
   assert.match(on, /<code>https:\/\/even\.example\/mcp\/health<\/code>/);
-  assert.match(on, /Add custom connector/);
+  assert.match(on, /Copy address/);
+  assert.doesNotMatch(on, /Add custom connector/, "the address and its button, no instructions (29 Dec 2026)");
 });
 
 test("Segmented and ChipGroup: radio groups with exactly one checked option", () => {

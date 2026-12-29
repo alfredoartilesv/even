@@ -74,26 +74,24 @@ function FriendsList({ session, onSync }: { session: SyncSession; onSync: () => 
   return (
     <>
       <Invite api={api} onAccepted={load} />
-      {friends.length === 0 ? (
-        <p className="muted small">No friends yet. Send someone your friend code, or type theirs.</p>
-      ) : (
-        friends.map((f) => (
-          <FriendCard
-            key={f.accountId}
-            friend={f}
-            sharing={new Set(outgoing.filter((s) => s.friendId === f.accountId).map((s) => s.kind))}
-            theyShare={incoming.filter((s) => s.ownerId === f.accountId).map((s) => s.kind)}
-            onToggle={(kind, on) => void toggle(f, kind, on)}
-            load={() => friendData(api, session, f.accountId)}
-            onRemove={() =>
-              void api
-                .removeFriend(f.accountId)
-                .then(load)
-                .catch((err: unknown) => setMsg(failed(err, "friends")))
-            }
-          />
-        ))
-      )}
+      {friends.length === 0
+        ? null
+        : friends.map((f) => (
+            <FriendCard
+              key={f.accountId}
+              friend={f}
+              sharing={new Set(outgoing.filter((s) => s.friendId === f.accountId).map((s) => s.kind))}
+              theyShare={incoming.filter((s) => s.ownerId === f.accountId).map((s) => s.kind)}
+              onToggle={(kind, on) => void toggle(f, kind, on)}
+              load={() => friendData(api, session, f.accountId)}
+              onRemove={() =>
+                void api
+                  .removeFriend(f.accountId)
+                  .then(load)
+                  .catch((err: unknown) => setMsg(failed(err, "friends")))
+              }
+            />
+          ))}
       <MsgLine msg={msg} />
     </>
   );
@@ -117,9 +115,6 @@ function Invite({ api, onAccepted }: { api: ReturnType<typeof sessionApi>; onAcc
   return (
     <section className="card">
       <h2>Add a friend</h2>
-      <p className="muted small">
-        A friend sees only what you switch on for them, as daily numbers for the last 90 days. Never notes, chats, photos or what you ate.
-      </p>
       {mine ? (
         <>
           <p className="pairing-code">{mine.code}</p>

@@ -186,7 +186,6 @@ export function GarminSync({ db, secrets, isNative, session, onChanged, onConnec
           onChanged(); // reschedules or cancels the notification
         }}
         label="Remind me when sync stops"
-        description={`A notification 3 days after the last successful sync${isNative ? "" : " (on the phone only)"}, usually a sign the key has expired. The app syncs when it opens and when you come back to it.`}
       />
     </section>
   );

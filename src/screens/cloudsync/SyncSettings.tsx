@@ -3,10 +3,9 @@ import type { SqlDriver } from "../../db/driver";
 import type { SecretStore } from "../../core/secretStore";
 import type { Me } from "../../core/syncWire";
 import { deviceFetch } from "../../platform/device";
-import { failed, MsgLine, plural, type Msg } from "../../ui/common";
+import { failed, MsgLine, type Msg } from "../../ui/common";
 import { StatusBadge } from "../../ui/controls";
 import { Icon } from "../../ui/icons";
-import { pendingPush } from "../../domain/cloudsync/cloudSync";
 import { approvePairing, lookUpPairing, parsePairingCode, sessionApi, type SyncSession } from "../../domain/cloudsync/session";
 import { lastCloudSync } from "../../domain/cloudsync/syncNow";
 import { ConnectPanel } from "./ConnectPanel";
@@ -22,7 +21,6 @@ interface Props {
 }
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "never");
-const mb = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MB`;
 
 /** Settings > Sync & devices (docs/users.md sections 2.2 and 2.5). */
 export function SyncSettings({ db, secrets, isNative, session, onSession, version }: Props) {
@@ -50,13 +48,11 @@ function Connected({ db, session, version }: { db: SqlDriver; session: SyncSessi
   const api = sessionApi(session, fetchFn);
   const [me, setMe] = useState<Me | null>(null);
   const [last, setLast] = useState<{ at: number | null; error: string | null }>({ at: null, error: null });
-  const [pending, setPending] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
 
   const load = useCallback(async () => {
     setLast(await lastCloudSync(db));
-    setPending(await pendingPush(db));
     try {
       setMe(await sessionApi(session, fetchFn).me());
     } catch (err) {
@@ -86,16 +82,12 @@ function Connected({ db, session, version }: { db: SqlDriver; session: SyncSessi
 
   return (
     <>
-      <section className="card">
-        <div className="card-head">
-          <h2>Sync</h2>
-          {last.error ? <StatusBadge status="warning">last sync failed</StatusBadge> : <StatusBadge status="good">connected</StatusBadge>}
-        </div>
-        <p className="muted small">
-          {me ? `${me.account.displayName} · ${me.account.email}` : session.email}. Last sync: {when(last.at)}.
-          {pending > 0 && ` ${plural(pending, "change")} waiting to go up.`}
-          {me && ` Server space: ${mb(me.usage.bytes)} of ${mb(me.usage.quotaBytes)}.`}
-        </p>
+      {/* One line: when it last synced (the owner's ask, 29 Dec 2026). */}
+      <section className="card row">
+        <h2 className="grow">Last sync</h2>
+        {last.error ? <StatusBadge status="warning">failed</StatusBadge> : <span className="muted">{when(last.at)}</span>}
+      </section>
+      <section className="card" hidden={!last.error && !msg}>
         {last.error && <p className="warning small">{last.error}</p>}
         <MsgLine msg={msg} />
       </section>
@@ -112,25 +104,27 @@ function Devices({ me, busy, onRemove }: { me: Me | null; busy: boolean; onRemov
     <section className="card">
       <h2>Devices</h2>
       <ul className="device-list">
-        {me.devices.map((d) => (
-          <li key={d.id} className="row">
-            <span className="grow">
-              <strong>{d.name}</strong>
-              {d.current && <span className="muted small"> (this one)</span>}
-              <br />
-              <span className="muted small">
-                {d.kind}, added by {d.addedBy} on {new Date(d.createdAt).toLocaleDateString()} · last seen {when(d.lastSeenAt)}
+        {/* A Claude sign-in holds a device token but is not a device: it shows in Connections (the owner's ask, 29 Dec 2026). */}
+        {me.devices
+          .filter((d) => d.addedBy !== "connector")
+          .map((d) => (
+            <li key={d.id} className="row">
+              <span className="grow">
+                <strong>{d.name}</strong>
+                {d.current && <span className="muted small"> (this one)</span>}
+                <br />
+                <span className="muted small">
+                  {d.kind}, added by {d.addedBy} on {new Date(d.createdAt).toLocaleDateString()} · last seen {when(d.lastSeenAt)}
+                </span>
               </span>
-            </span>
-            {!d.current && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => onRemove(d.id, d.name)}>
-                Remove
-              </button>
-            )}
-          </li>
-        ))}
+              {!d.current && (
+                <button type="button" className="secondary" disabled={busy} onClick={() => onRemove(d.id, d.name)}>
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
       </ul>
-      <p className="muted small">Remove a lost or stolen device at once: its token stops working on the next request.</p>
     </section>
   );
 }

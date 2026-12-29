@@ -6,14 +6,14 @@ import { failed, MsgLine, type Msg } from "../../ui/common";
 import { SecretInput } from "../../ui/controls";
 
 /** One of the account's sign-in details: its name, a word on what it is, and Change opening its form. */
-function SignInRow({ title, note, open, onToggle, children }: { title: string; note: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+function SignInRow({ title, note, open, onToggle, children }: { title: string; note?: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   // Profile's rows (as on Targets): the name with its note on the left, Change on the right.
   return (
     <li>
       <div className="v-target-row">
         <span>
           {title}
-          <span className="v-muted v-row-sub">{note}</span>
+          {note && <span className="v-muted v-row-sub">{note}</span>}
         </span>
         <button type="button" className="v-btn-2" aria-expanded={open} aria-label={title} onClick={onToggle}>
           Change
@@ -85,12 +85,7 @@ export function AccountSignIn({ secrets, session, onSession }: { secrets: Secret
             </button>
           </form>
         </SignInRow>
-        <SignInRow
-          title="Change password"
-          note="Logs in on a new phone or browser, and gets your data back if you lose every device."
-          open={open === "password"}
-          onToggle={() => toggle("password")}
-        >
+        <SignInRow title="Change password" open={open === "password"} onToggle={() => toggle("password")}>
           <form onSubmit={submitPassword} className="stack fade-in">
             <label>
               New password
