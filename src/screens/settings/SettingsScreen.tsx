@@ -258,7 +258,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
     ) : page === "profile" ? (
       <ProfileSettings db={db} onChanged={onChanged} secrets={secrets} session={session} onSession={onSession} />
     ) : page === "sync" ? (
-      <SyncSettings db={db} secrets={secrets} isNative={isNative} session={session} onSession={onSession} onSync={onSync} version={version} />
+      <SyncSettings db={db} secrets={secrets} isNative={isNative} session={session} onSession={onSession} version={version} />
     ) : page === "friends" ? (
       <FriendsSettings session={session} onConnect={() => onPage("sync")} onSync={onSync} />
     ) : page === "connections" ? (

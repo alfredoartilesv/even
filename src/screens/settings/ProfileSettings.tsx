@@ -1,6 +1,6 @@
 import { BodyUnits } from "./BodyUnits";
 import { Estimates } from "./Estimates";
-import { AccountSignIn } from "../cloudsync/AccountSignIn";
+import { AccountLeave, AccountSignIn } from "../cloudsync/AccountSignIn";
 import type { SecretStore } from "../../core/secretStore";
 import type { SyncSession } from "../../domain/cloudsync/session";
 import { fmtWeight, type WeightUnit } from "../../core/units";
@@ -207,6 +207,7 @@ export function ProfileSettings({
             <span className="v-muted">Account</span>
           </div>
           <AccountSignIn secrets={secrets} session={session} onSession={onSession} />
+          <AccountLeave secrets={secrets} session={session} onSession={onSession} />
         </>
       )}
     </div>
