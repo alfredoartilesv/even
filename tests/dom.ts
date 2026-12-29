@@ -112,7 +112,7 @@ export async function type(el: Element, value: string) {
 }
 
 /** Clicks every button in turn (but those that leave, sign out or delete), to reach each panel a screen opens. */
-export async function clickAround(m: Mounted, skip: RegExp = /sign out|disconnect|delete|remove|erase|reset/i, limit = 60) {
+export async function clickAround(m: Mounted, skip: RegExp = /sign out|log out|disconnect|delete|remove|erase|reset/i, limit = 60) {
   const seen = new Set<string>();
   for (let i = 0; i < limit; i++) {
     const next = [...m.el.querySelectorAll<HTMLElement>("button, [role=tab], [role=radio], summary")].find((b) => {

@@ -250,6 +250,26 @@ export async function changePassphrase(s: SyncSession, passphrase: string, opts:
   });
 }
 
+/**
+ * The account's sign-in email changes, proved with the current passphrase; this device's session
+ * keeps the new one. Returns the session as now saved.
+ */
+export async function changeEmail(
+  store: SecretStore,
+  s: SyncSession,
+  email: string,
+  passphrase: string,
+  opts: { fetchFn?: typeof fetch } = {},
+): Promise<SyncSession> {
+  const api = sessionApi(s, opts.fetchFn);
+  const { salt, iterations } = await syncApi(s.serverUrl, opts.fetchFn).recoveryStart(s.email);
+  const pass = await passphraseKeys(passphrase, salt, iterations);
+  await api.changeEmail(email, pass.verifier);
+  const next = { ...s, email: email.trim().toLowerCase() };
+  await saveSession(store, next);
+  return next;
+}
+
 /** This device leaves the account: its token is revoked and its keys forgotten. The data on it stays. */
 export async function disconnect(store: SecretStore, s: SyncSession, opts: { fetchFn?: typeof fetch } = {}): Promise<void> {
   try {

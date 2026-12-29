@@ -96,6 +96,7 @@ export function syncApi(baseUrl: string, fetchFn: typeof fetch = (...a) => fetch
     setDisplayName: (displayName: string) => call<{ ok: true }>("PUT", "/v1/me", { displayName }),
     deleteAccount: () => call<{ ok: true }>("DELETE", "/v1/me"),
     updateRecovery: (b: RecoveryUpdateBody) => call<{ ok: true }>("PUT", "/v1/me/recovery", b),
+    changeEmail: (email: string, verifier: string) => call<{ ok: true }>("PUT", "/v1/me/email", { email, verifier }),
     linkGoogle: (idToken: string) => call<{ ok: true }>("POST", "/v1/me/google", { idToken }),
     revokeDevice: (id: string) => call<{ ok: true }>("DELETE", `/v1/devices/${encodeURIComponent(id)}`),
     pairingInfo: (id: string) =>
