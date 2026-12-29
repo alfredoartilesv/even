@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround } from "./dom";
+import { layout, mount, demoDb, h, clickAround, click, find } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MeHome } from "../src/screens/me/MeHome";
@@ -46,4 +46,14 @@ test("the activity and goals views open on their own", async () => {
     await clickAround(m, undefined, 30);
     await m.unmount();
   }
+});
+
+test("How I feel is a tab beside Activities and Weight, under the page's own header", async () => {
+  layout("phone");
+  const db = await demoDb();
+  const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
+  await click(find(m.el, "How I feel"));
+  assert.match(m.text(), /Mood|mood/);
+  assert.equal(m.el.querySelectorAll(".v-page").length, 1, "one page, not a page inside a page");
+  await m.unmount();
 });

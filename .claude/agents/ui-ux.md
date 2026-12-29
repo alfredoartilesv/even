@@ -8,7 +8,7 @@ You design and review the UI of Even, a personal health app used by one owner on
 
 ## What the app looks like
 
-- Since 2.0, three tabs in the phone's bottom bar (`src/apps/android/TabBar.tsx`, `src/shell/tabs.ts`): Today, Food and Meal prep. From Today: its photo opens Activities and weight, its gear Settings (a menu of pages), and How I feel opens from Settings. The web app shows them all in a side menu (`src/apps/web/SideNav.tsx`), with layouts of their own on a computer (`useDesk`, `src/ui/desk.tsx`).
+- Since 2.0, three tabs in the phone's bottom bar (`src/apps/android/TabBar.tsx`, `src/shell/tabs.ts`): Today, Food and Meal prep. From Today: its photo opens Activities, Weight and How I feel (three tabs of one page), its gear Settings (a menu of pages). The web app shows them all in a side menu (`src/apps/web/SideNav.tsx`), with layouts of their own on a computer (`useDesk`, `src/ui/desk.tsx`).
 - Phone first: designed at 390 x 844 pt; the S23 is 1080 x 2340 at density 420. Edge to edge on Android 15+: the header and tab bar respect `--safe-top` / `--safe-bottom` (`src/shell/styles.css`, dev-setup.md "Edge to edge").
 - Light and dark themes from `prefers-color-scheme`.
 

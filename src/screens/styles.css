@@ -1377,25 +1377,6 @@ dl.facts dd {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
-dl.inventory {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 1rem;
-  margin: 0;
-}
-dl.inventory > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.85rem;
-}
-dl.inventory dd {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 
 .settings-page-title {
   margin: 0.4rem 0 1rem;
@@ -1887,37 +1868,6 @@ body[data-area="journal"] .screen > section > .segmented {
 }
 
 /* You > Profile, Height and weight (settings/BodyUnits.tsx). */
-.body-units {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.body-units h2 {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.body-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.body-row .segmented {
-  margin: 0;
-}
-/* The name on the left and its unit choice on the right, on one line even on a phone. */
-.body-head {
-  flex-wrap: nowrap;
-}
-.body-head > .grow {
-  flex-basis: 0;
-  min-width: 0;
-}
-.body-head .segmented {
-  flex: none;
-  width: 9.5rem;
-}
-
 /* Privacy and data: what was sent, in the board's tinted box. */
 .sent-box {
   list-style: none;
@@ -2077,7 +2027,7 @@ select optgroup {
  * of room wraps (the date under a workout's name, a unit toggle under its label) instead of
  * squeezing the label to a word a line.
  */
-:is(.row, .body-row) > .grow {
+.row > .grow {
   flex-basis: 8rem;
 }
 /* Three tiles two to a row leave one alone: on a phone it takes the whole row. */
@@ -2094,10 +2044,6 @@ select optgroup {
 /* Two buttons side by side while each has room; one under the other on a narrow phone. */
 .actions.two {
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-}
-/* What is on the phone: two columns while a label fits beside its count, one on a narrow phone. */
-dl.inventory {
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
 }
 
 /* The unit picker keeps room for its word and its arrow: its column is sized for it, the name takes the rest. */

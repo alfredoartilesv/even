@@ -55,7 +55,6 @@ export const SETTINGS_MENU: { title: string; items: MenuItem<SettingsPage | YouL
     items: [
       { id: "profile", label: "Profile", description: "Picture, name, body, units", icon: "user" },
       { id: "targets", label: "Targets", description: "Calories, protein, steps, drinks and your other goals", icon: "flame" },
-      { id: "feel", label: "How I feel", description: "Mood and energy, a month at a time", icon: "note" },
       { id: "friends", label: "Friends", description: "Who sees which daily numbers", icon: "user" },
     ],
   },
@@ -160,7 +159,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
     admin: "settings",
   };
   const v2groups: { title: string; ids: (SettingsPage | YouLink)[] }[] = [
-    { title: "Your health", ids: ["profile", "targets", "feel", "friends"] },
+    { title: "Your health", ids: ["profile", "targets", "friends"] },
     { title: "Data", ids: ["connections", "sync", "privacy"] },
     { title: "App", ids: admin ? ["about", "admin"] : ["about"] },
   ];
@@ -281,7 +280,7 @@ export function SettingsScreen({ db, secrets, isNative, version, page, onPage, o
     ) : page === "admin" ? (
       admin && session && <AdminSettings session={session} />
     ) : (
-      <AboutSettings db={db} onPrivacy={() => onPage("privacy")} />
+      <AboutSettings db={db} />
     );
   }
 }

@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import type { SqlDriver } from "../../db/driver";
 import { deviceId } from "../../db/settings";
-import { dataInventory, type InventoryRow } from "../../domain/settings/dataInventory";
 import { APP_VERSION, BUILD_TIME } from "../../platform/buildInfo";
 import { platformName } from "../../platform/device";
-import { SectionHeader, Segmented, type Choice } from "../../ui/layout";
+import { Segmented, type Choice } from "../../ui/layout";
 import { saveTheme, storedTheme, type Theme } from "../../ui/theme";
 import { Logo } from "../../ui/logo";
-import { InventoryGrid, PLATFORM } from "./summary";
+import { PLATFORM } from "./summary";
 
 const THEMES: Choice<Theme>[] = [
   { id: "system", label: "System" },
@@ -16,19 +15,18 @@ const THEMES: Choice<Theme>[] = [
 ];
 
 /**
- * Which app this is: version, build, where it runs, the facts a bug report needs, and what is stored.
+ * Which app this is: version, build, where it runs, the facts a bug report needs. What is stored is
+ * in Privacy and data only (the owner's ask, 29 Dec 2026: no list twice).
  * Its "Where your data goes" card went on 29 Dec 2026, at the owner's ask.
  */
-export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () => void }) {
+export function AboutSettings({ db }: { db: SqlDriver }) {
   const [theme, setTheme] = useState<Theme>(storedTheme);
   const [schema, setSchema] = useState<number | null>(null);
   const [device, setDevice] = useState<string | null>(null);
-  const [inventory, setInventory] = useState<InventoryRow[]>([]);
 
   useEffect(() => {
     void db.all<{ user_version: number }>("PRAGMA user_version").then((r) => setSchema(Number(r[0]?.user_version ?? 0)));
     void deviceId(db).then(setDevice);
-    void dataInventory(db).then(setInventory);
   }, [db]);
 
   const platform = PLATFORM[platformName] ?? platformName;
@@ -70,10 +68,6 @@ export function AboutSettings({ db, onPrivacy }: { db: SqlDriver; onPrivacy: () 
             </div>
           ))}
         </dl>
-      </section>
-      <section className="card span-12">
-        <SectionHeader title="On this phone" action="Privacy" onAction={onPrivacy} />
-        <InventoryGrid rows={inventory} />
       </section>
     </div>
   );
