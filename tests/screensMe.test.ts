@@ -147,19 +147,25 @@ test("Activities, every way to pick a run: a dot, another dot, the same dot, the
   Element.prototype.scrollIntoView = scroll;
 });
 
-test("Activities tells months and weeks apart with different hues, the same January every year", async () => {
+test("Activities keeps its chart shades and parts the month list with a different hue a month", async () => {
   layout("phone");
-  const { monthTone, WEEK_TONE, TONE } = await import("../src/screens/me/runParts");
+  const { monthShade, monthTone, WEEK_TONE, TONE } = await import("../src/screens/me/runParts");
   const year = Array.from({ length: 12 }, (_, i) => monthTone(`2026-${String(i + 1).padStart(2, "0")}-15`));
-  assert.equal(new Set(year).size, 12, "twelve months, twelve hues");
+  assert.equal(new Set(year).size, 12, "twelve months, twelve hues in the list");
   assert.equal(monthTone("2025-01-03"), monthTone("2026-01-20"), "a month keeps its hue from year to year");
+  assert.match(monthShade(0, 3), /var\(--v-meal-prep\)/, "the chart's oldest month is amber");
+  assert.equal(monthShade(0, 1), monthShade(2, 3), "a single month, like the latest, is the app's blue");
   assert.equal(new Set(WEEK_TONE).size, 4);
   assert.equal(new Set(TONE).size, 3);
   const db = await demoDb();
   const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
   await click(find(m.el, "Activities"));
   assert.ok(await waitForText(m, /Run, /));
-  const keys = [...m.el.querySelectorAll<HTMLElement>(".v-legend .v-key")].map((k) => k.style.background);
-  assert.equal(new Set(keys).size, keys.length, "no two months alike in the legend");
+  const bars = [...m.el.querySelectorAll<HTMLElement>(".v-run-month")].map((s) => s.style.getPropertyValue("--tone"));
+  assert.ok(bars.length > 0 && bars.every(Boolean), "every month in the list has its bar");
+  assert.ok(
+    bars.every((c, i) => i === 0 || c !== bars[i - 1]),
+    "neighbouring months never alike",
+  );
   await m.unmount();
 });

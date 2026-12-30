@@ -2403,9 +2403,33 @@ button.v-year-tile {
 .v-target-edit span {
   width: 10px;
 }
+/* Each month in the list behind a bar of its own hue, so months part at a glance (30 Dec 2026). */
+.v-run-month {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 4px solid var(--tone, var(--v-track-strong));
+  border-radius: 2px;
+}
+/* The month's title on a band of its hue, so it stands out from the runs under it. */
+.v-run-month > .v-h-row {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--tone, var(--v-track-strong)) 38%, transparent);
+}
+.v-run-month > .v-h-row .v-h2 {
+  color: var(--v-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.v-run-month > .v-h-row .v-muted {
+  color: var(--v-ink);
+}
 .v-run-month .v-run-row {
   margin: 0;
   border-top: 0;
+}
+.v-run-month .v-run-row:last-child {
+  border-bottom: 0;
 }
 .v-run-row[aria-pressed="true"] {
   background: var(--v-soft);
