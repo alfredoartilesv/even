@@ -10,7 +10,7 @@ import { addMeasurement, deleteMeasurement } from "../../domain/journal/entries"
 import { timeZone, today } from "../../ui/common";
 import { listGoals } from "../../domain/me/goals";
 import { loadIdentity } from "../../domain/settings/profile";
-import { aSpan, monthTone, pace, paceAxis, PeriodBar, RunCard, RunRow, TONE, WEEK_TONE, type APeriod } from "./runParts";
+import { aSpan, monthShade, monthTone, pace, paceAxis, PeriodBar, RunCard, RunRow, TONE, WEEK_TONE, type APeriod } from "./runParts";
 import { ActivitiesDesk, WeightDesk } from "./MeDesk";
 import { useDesk } from "../../ui/wide";
 import { Scrub } from "../../ui/scrub";
@@ -137,12 +137,12 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
   const time = runs.reduce((a, w) => a + (w.durationS ?? 0), 0);
   const longest = runs.reduce<Workout | null>((a, w) => (!a || w.distanceM! > a.distanceM! ? w : a), null);
   const firstDay = runs.length ? runs[runs.length - 1].day : null;
-  // 4 weeks is coloured week by week, the latest darkest; 7 days this month against older (the owner, 23 Dec); Year one shade a month.
   const byWeek = period === "28";
   const byMonth = period === "year";
   const weekOf = (day: string) => Math.min(3, Math.floor((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${span.from}T12:00:00Z`)) / (7 * 86_400_000)));
   const monthsShown = [...new Set(runs.map((w) => w.day.slice(0, 7)))].sort();
-  const color = (w: Workout) => (byWeek ? WEEK_TONE[weekOf(w.day)] : byMonth ? monthTone(w.day) : TONE[dotTone(w.day, now)]);
+  const shade = (m: string) => monthShade(monthsShown.indexOf(m), monthsShown.length);
+  const color = (w: Workout) => (byWeek ? WEEK_TONE[weekOf(w.day)] : byMonth ? shade(w.day.slice(0, 7)) : TONE[dotTone(w.day, now)]);
   const picked = byMonth && month && monthsShown.includes(month) ? month : null;
   // Older runs first, so the later, darker ones sit on top; a picked month on top of all.
   const drawn = [...runs].sort((a, b) => Number(a.day.slice(0, 7) === picked) - Number(b.day.slice(0, 7) === picked) || a.day.localeCompare(b.day));
@@ -237,7 +237,7 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
                       onClick={() => (setMonth(picked === m ? null : m), open && open.day.slice(0, 7) !== m && setOpen(null))}
                       style={{ opacity: picked && picked !== m ? 0.5 : 1 }}
                     >
-                      <i className="v-key" style={{ background: monthTone(m), borderRadius: "50%" }} />
+                      <i className="v-key" style={{ background: shade(m), borderRadius: "50%" }} />
                       {monthName(`${m}-01`).slice(0, 3)}
                     </button>
                   ))
@@ -260,8 +260,8 @@ function Activities({ db, version }: { db: SqlDriver; version: number }) {
           </section>
           <div className="v-col">
             {(open ? [] : months).map((g) => (
-              <section key={g.m} aria-label={monthName(`${g.m}-01`)} className="v-run-month">
-                <div className="v-h-row" style={{ margin: "14px 0 2px" }}>
+              <section key={g.m} aria-label={monthName(`${g.m}-01`)} className="v-run-month" style={{ ["--tone" as string]: monthTone(g.m) }}>
+                <div className="v-h-row" style={{ margin: "0 0 2px" }}>
                   <h2 className="v-h2" style={{ margin: 0 }}>
                     {monthName(`${g.m}-01`)}
                   </h2>
