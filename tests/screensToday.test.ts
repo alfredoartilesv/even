@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround, find, findAll, click } from "./dom";
+import { layout, mount, demoDb, h, clickAround, find, findAll, click, clockAt } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TodayScreen } from "../src/screens/today/TodayScreen";
@@ -59,6 +59,7 @@ test("the bell lists a failed sync and the notices", async () => {
 });
 
 test("a day opened in 7 days fills each bar to its target: at or over it the bar is full, under it the share of the target", async () => {
+  const back = clockAt("2026-06-17"); // a week of the demo away from New Year
   layout("phone");
   const db = await demoDb();
   const m = await mount(h(TodayScreen, props(db)));
@@ -81,4 +82,5 @@ test("a day opened in 7 days fills each bar to its target: at or over it the bar
   }
   assert.ok(checked >= 7 && full >= 1, `bars checked: ${checked}, full: ${full}`);
   await m.unmount();
+  back();
 });

@@ -29,14 +29,14 @@ export async function recordSnapshot(db: SqlDriver, source: string, day: string,
   const snap = { total: v(METRICS.total), active: v(METRICS.active), bmr: v(METRICS.bmr), steps: v(METRICS.steps) };
   if (snap.total === null && snap.steps === null) return false;
   const [last] = await db.all<{ total_kcal: number | null; steps: number | null; active_kcal: number | null }>(
-    "SELECT total_kcal, active_kcal, steps FROM energy_snapshots WHERE local_day = ? AND source = ? ORDER BY synced_at_ms DESC LIMIT 1",
+    "SELECT total_kcal, active_kcal, steps FROM energy_snapshots WHERE local_day = ? AND source = ? AND deleted_at IS NULL ORDER BY synced_at_ms DESC LIMIT 1",
     [day, source],
   );
   if (last && last.total_kcal === snap.total && last.steps === snap.steps && last.active_kcal === snap.active) return false;
   await db.run(
-    `INSERT INTO energy_snapshots (id, source, local_day, synced_at_ms, total_kcal, active_kcal, bmr_kcal, steps, created_at, origin_device_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [uuidv7(nowMs), source, day, nowMs, snap.total, snap.active, snap.bmr, snap.steps, nowMs, await deviceId(db, nowMs)],
+    `INSERT INTO energy_snapshots (id, source, local_day, synced_at_ms, total_kcal, active_kcal, bmr_kcal, steps, created_at, updated_at, origin_device_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [uuidv7(nowMs), source, day, nowMs, snap.total, snap.active, snap.bmr, snap.steps, nowMs, nowMs, await deviceId(db, nowMs)],
   );
   log.debug("energy snapshot kept");
   return true;
@@ -45,7 +45,7 @@ export async function recordSnapshot(db: SqlDriver, source: string, day: string,
 /** The day's snapshots, oldest first. */
 export async function daySnapshots(db: SqlDriver, day: string): Promise<EnergySnapshot[]> {
   const rows = await db.all<{ synced_at_ms: number; total_kcal: number | null; active_kcal: number | null; bmr_kcal: number | null; steps: number | null }>(
-    "SELECT synced_at_ms, total_kcal, active_kcal, bmr_kcal, steps FROM energy_snapshots WHERE local_day = ? ORDER BY synced_at_ms",
+    "SELECT synced_at_ms, total_kcal, active_kcal, bmr_kcal, steps FROM energy_snapshots WHERE local_day = ? AND deleted_at IS NULL ORDER BY synced_at_ms",
     [day],
   );
   return rows.map((r) => ({ atMs: r.synced_at_ms, totalKcal: r.total_kcal, activeKcal: r.active_kcal, bmrKcal: r.bmr_kcal, steps: r.steps }));

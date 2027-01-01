@@ -1,4 +1,4 @@
-import { layout, mount, demoDb, h, clickAround, click, find, settle, waitForText } from "./dom";
+import { layout, mount, demoDb, h, clickAround, click, find, settle, waitForText, clockAt } from "./dom";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MeHome } from "../src/screens/me/MeHome";
@@ -64,6 +64,7 @@ test("How I feel is a tab beside Activities and Weight, under the page's own hea
 });
 
 test("a run picked from the list opens under the chart, alone; hiding it brings the list back", async () => {
+  const back = clockAt("2026-06-17"); // mid-year: the demo year has months of runs
   layout("phone");
   const db = await demoDb();
   const m = await mount(h(MeHome, { db, version: 0, accountName: "Sam", onBack: noop, onChanged: noop }));
@@ -77,9 +78,11 @@ test("a run picked from the list opens under the chart, alone; hiding it brings 
   await click(m.el.querySelector<HTMLElement>('[aria-label="Hide the run"]')!);
   assert.ok(m.el.querySelectorAll(".v-run-row").length > 0, "the list is back");
   await m.unmount();
+  back();
 });
 
 test("Activities, every way to pick a run: a dot, another dot, the same dot, the chart, a month, the period", async () => {
+  const back = clockAt("2026-06-17"); // mid-year: the demo year has months of runs
   layout("phone");
   // As Android's WebView: a smooth scrollIntoView returns a Promise. Returned from an effect it crashed the page (30 Dec 2026).
   const scroll = Element.prototype.scrollIntoView;
@@ -144,10 +147,12 @@ test("Activities, every way to pick a run: a dot, another dot, the same dot, the
   await settle(10);
   assert.equal(card(), null, "a new period starts with no pick");
   await m.unmount();
+  back();
   Element.prototype.scrollIntoView = scroll;
 });
 
 test("Activities keeps its chart shades and parts the month list with a different hue a month", async () => {
+  const back = clockAt("2026-06-17"); // mid-year: the demo year has months of runs
   layout("phone");
   const { monthShade, monthTone, WEEK_TONE, TONE } = await import("../src/screens/me/runParts");
   const year = Array.from({ length: 12 }, (_, i) => monthTone(`2026-${String(i + 1).padStart(2, "0")}-15`));
@@ -168,4 +173,5 @@ test("Activities keeps its chart shades and parts the month list with a differen
     "neighbouring months never alike",
   );
   await m.unmount();
+  back();
 });

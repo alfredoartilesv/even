@@ -33,7 +33,7 @@ src/
     driver.ts                      SqlDriver interface
     tx.ts                          withTransaction (nests by joining the outer transaction)
     migrate.ts, migrations.ts      runner and the Vite import of migrations/*.sql
-    migrations/0001..0020_*.sql    schema (section 4)
+    migrations/0001..0021_*.sql    schema (section 4)
     settings.ts                    app_settings get/set, deviceId
   platform/                        the only code that imports Capacitor plugins at runtime
     openDatabase.ts                encryption secret, connection, migrate

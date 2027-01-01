@@ -23,6 +23,7 @@ import {
   type WriteTool,
 } from "./actions.js";
 import { day, tool } from "./tools.js";
+import { deleteCalorieReadingsTool } from "./energyActions.js";
 
 /**
  * Tools that change or delete what is already in the owner's food and drink logs. Only the health
@@ -35,7 +36,7 @@ import { day, tool } from "./tools.js";
  * back (both only while the row is as the action left it). Deletes are soft deletes, as in the app.
  * Writes go through the functions the screens use (food.ts, alcohol.ts).
  *
- * Scope: food entries, drink entries and drink types. Saved meals (their photo makes a delete hard
+ * Scope: food entries, drink entries, drink types and Garmin's calorie readings (energyActions.ts). Saved meals (their photo makes a delete hard
  * to reverse exactly), recipes, shopping and everything else stay with the owner.
  */
 
@@ -411,5 +412,13 @@ const deleteDrinkTypeTool: WriteTool = {
 };
 
 /** Fixed order. Not part of WRITE_TOOLS: the Chat tab never gets them (see the header). */
-export const EDIT_TOOLS: WriteTool[] = [updateFoodTool, deleteFoodTool, updateDrinkTool, deleteDrinkTool, updateDrinkTypeTool, deleteDrinkTypeTool];
+export const EDIT_TOOLS: WriteTool[] = [
+  updateFoodTool,
+  deleteFoodTool,
+  updateDrinkTool,
+  deleteDrinkTool,
+  updateDrinkTypeTool,
+  deleteDrinkTypeTool,
+  deleteCalorieReadingsTool,
+];
 export const EDIT_TOOLS_BY_NAME = new Map(EDIT_TOOLS.map((t) => [t.definition.name, t]));
