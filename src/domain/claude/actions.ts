@@ -44,7 +44,7 @@ type ActionRow =
   | { op: "food_edit"; table: "food_entries"; id: string; stamp: number; before: FoodSnapshot }
   | { op: "drink_edit"; table: "drink_entries"; id: string; stamp: number; before: DrinkSnapshot }
   | { op: "drink_type_edit"; table: "drink_types"; id: string; stamp: number; before: DrinkTypeSnapshot }
-  | { op: "restore"; table: "food_entries" | "drink_entries" | "drink_types"; id: string; stamp: number };
+  | { op: "restore"; table: "food_entries" | "drink_entries" | "drink_types" | "energy_snapshots"; id: string; stamp: number };
 
 /** A row's columns before an edit, as stored (UTC ms and the offset it was logged with). */
 export interface FoodSnapshot {
@@ -92,7 +92,7 @@ const OP_TABLES: Record<ActionRow["op"], readonly string[]> = {
   food_edit: ["food_entries"],
   drink_edit: ["drink_entries"],
   drink_type_edit: ["drink_types"],
-  restore: ["food_entries", "drink_entries", "drink_types"],
+  restore: ["food_entries", "drink_entries", "drink_types", "energy_snapshots"],
 };
 
 export interface ActionContext {

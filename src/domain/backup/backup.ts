@@ -252,7 +252,7 @@ export async function mergeRows(db: SqlDriver, t: BackupTable, fileColumns: stri
   const onConflict =
     lww && updatable.length > 0
       ? `ON CONFLICT (${t.key.join(", ")}) DO UPDATE SET ${updatable.map((c) => `${c} = excluded.${c}`).join(", ")}
-         WHERE excluded.updated_at > ${t.name}.updated_at`
+         WHERE excluded.updated_at > COALESCE(${t.name}.updated_at, 0)`
       : `ON CONFLICT (${t.key.join(", ")}) DO NOTHING`;
 
   const perBatch = Math.max(1, Math.floor(MAX_PARAMS / cols.length));

@@ -46,7 +46,7 @@ export const CONNECTOR_TEXT: Record<ConnectorScope, string> = {
   "claude.connector":
     "Claude's apps can ask Even about your data while connected. Even's server opens it only to answer, and what Claude gets follows your Claude plan's terms.",
   "claude.connector_changes": "Food, drinks, meal prep, shopping, measurements, notes and goals. Claude asks first; you can edit or delete them.",
-  "claude.connector_edits": "In your food and drink logs and drink types. Claude asks first.",
+  "claude.connector_edits": "In your food and drink logs, drink types and calorie readings. Claude asks first.",
 };
 
 const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, string> = {
@@ -56,7 +56,8 @@ const CONSENT_POLICY_VERSION: Record<ConsentScope | ConnectorScope, string> = {
   "claude.notes": "2026-10-25",
   "claude.connector": "2026-10-31",
   "claude.connector_changes": "2026-12-29",
-  "claude.connector_edits": "2026-12-29",
+  // 2027-01-01: also the calorie readings (delete_calorie_readings), so the owner is asked again.
+  "claude.connector_edits": "2027-01-01",
 };
 
 export const ALL_SCOPES = Object.keys(CONSENT_TEXT) as ConsentScope[];

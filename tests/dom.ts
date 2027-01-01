@@ -134,6 +134,28 @@ export async function demoDb() {
 
 export const h = createElement;
 
+/**
+ * Runs the clock as if it were `day` at noon, still ticking, so a test that needs the demo's runs
+ * or a full week does not fail on 1 January (the demo year then has one day). Returns the way back.
+ */
+export function clockAt(day: string): () => void {
+  const Real = Date;
+  const offset = Real.parse(`${day}T12:00:00Z`) - Real.now();
+  class Shifted extends Real {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) super(Real.now() + offset);
+      else super(...(args as [string]));
+    }
+    static override now() {
+      return Real.now() + offset;
+    }
+  }
+  globalThis.Date = Shifted as DateConstructor;
+  return () => {
+    globalThis.Date = Real;
+  };
+}
+
 /** Waits until the text shows (slow work such as a backup's key derivation), up to a limit. */
 export async function waitForText(m: Mounted, re: RegExp, ms = 20_000) {
   const end = Date.now() + ms;

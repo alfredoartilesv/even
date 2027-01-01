@@ -133,6 +133,20 @@ test("a table without updated_at (the burned-so-far snapshots) syncs, and the re
   assert.equal((await foods(b)).length, 1);
 });
 
+test("a calorie reading removed on one device is removed on the other, also one made before it had updated_at", async () => {
+  const { a, b } = await twoDevices();
+  await a.db.run(
+    "INSERT INTO energy_snapshots (id, source, local_day, synced_at_ms, total_kcal, active_kcal, bmr_kcal, steps, created_at, origin_device_id) VALUES ('s', 'garmin', '2026-01-01', 5, 900, 300, 600, 4000, 5, 'a')",
+  );
+  await a.sync(1_001);
+  await b.sync(1_002);
+  await b.db.run("UPDATE energy_snapshots SET deleted_at = 2000, updated_at = 2000 WHERE id = 's'");
+  await b.sync(2_001);
+  await a.sync(2_002);
+  const [snap] = await a.db.all<{ deleted_at: number | null }>("SELECT deleted_at FROM energy_snapshots WHERE id = 's'");
+  assert.equal(Number(snap.deleted_at), 2000);
+});
+
 test("a full-size food photo syncs (it used to stop every sync)", async () => {
   const { a, b } = await twoDevices();
   const data = Buffer.alloc(1_500_000, 7).toString("base64"); // MAX_PHOTO_BYTES
